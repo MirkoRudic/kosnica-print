@@ -10,7 +10,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 1. Pokretanje
 - Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
-- Ugasi (dole levo/u zaglavlju) → gasi server; zatvaranje prozora ga ne gasi.
+- Ugasi (dole levo/u zaglavlju) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
 
 ## 2. Slike
 - Uvezi ili prevuci sliku (JPEG, PNG, HEIC, PDF — prva strana 400 dpi) → slika postaje tekuća i ide na vrh liste. Beli rub skenera se skida.

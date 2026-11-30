@@ -4,6 +4,6 @@ izlaz/
 __pycache__/
 *.pyc
 *.txt
-!zahtevi.txt
+!requirements.txt
 .env
 instaliraj_git.*

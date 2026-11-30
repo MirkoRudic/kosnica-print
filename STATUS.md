@@ -1,9 +1,10 @@
 # Košnica Print — stanje (26.11.2026)
 
-Verzija **1.2.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.3.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 30.11 (1.3.0): sopstveni prozor (WebView2, P3) umesto Edge --app; X gasi app (P4). `zahtevi.txt` → `requirements.txt` (update pokreće pip i instalira pywebview).
 - 24.11: repo i ažuriranje iz app (V2/V3), Edge `--app` + ikonica pored sata (P3/P4), folder premešten u `Desktop\VAJB`.
 - 19.11: Tabler ikonice, dnevnik `applog` po danu, oblačići `data-savet`, verzija i `/health`, ime Košnica Print, `sastavi.py`.
 

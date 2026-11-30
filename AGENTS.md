@@ -25,7 +25,8 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `version.py` | kopija iz `moduli/`; `APP_NAME` i `VERSION` se podižu pri slanju na git |
 | `stl_mere.py` | merenje prozora rama iz STL fajla |
 | `sastavi.py` | sastavlja `static/index.html` iz delova |
-| `prozor.py` | P3/P4: Edge `--app` (profil `podaci/edge`), ikonica pored sata (pystray), gašenje zatvara prozor |
+| `prozor.py` | P3/P4: sopstveni prozor (`appwindow.py`, VAJB modul, WebView2, localStorage u `podaci/webview`; server tada ide u svoju nit, prozor na glavnu), Edge `--app` (profil `podaci/edge`) ako WebView2 nije dostupan ili uz `--edge`; ikonica pored sata (pystray), X i Ugasi gase app |
+| `requirements.txt` | paketi (do 1.3.0 se zvao `zahtevi.txt`; preimenovan da `update.py` pokrene pip kad se promeni) |
 | `PripremaMagneta.vbs` | pokretanje bez konzole; prečicu „Košnica Print“ na Desktopu pravi/osvežava pri svakom pokretanju |
 
 ### Interfejs

@@ -734,6 +734,15 @@ def obrisi_dnevnik():
                     "fajlova": dnevnik.broj_fajlova()})
 
 
+@app.post("/api/prikazi")
+def prikazi():
+    """Drugi start (prečica dok app radi) dovodi sopstveni prozor napred."""
+    if prozor.VLASTITI["da"]:
+        prozor.appwindow.show()
+        return jsonify({"ok": True})
+    return jsonify({"ok": False})
+
+
 @app.get("/health")
 def health():
     """P2: potvrda da na ovom portu stoji ova aplikacija (pid i version za version.js, V3)."""
@@ -1115,7 +1124,15 @@ if __name__ == "__main__":
         sys.argv.append("--bez-pregledaca")
     # Dvoklik dok vec radi: ne rusi se na "port zauzet", samo otvori prozor.
     elif vec_radi(port):
-        prozor.otvori(url)
+        import urllib.request
+        try:
+            z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
+                                       method="POST")
+            prikazan = b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")
+        except Exception:
+            prikazan = False
+        if not prikazan:
+            prozor.otvori(url)
         sys.exit(0)
 
     d, r = _stanje()
@@ -1124,7 +1141,9 @@ if __name__ == "__main__":
           % (r.naziv, r.prozor_s, r.prozor_v, r.rez_s, r.rez_v))
     print("  kalibracija %.2f %%" % profili.stampac_iz(d)["kalibracija"])
     print("  otvori      http://127.0.0.1:%d" % port)
-    if "--bez-pregledaca" not in sys.argv:
+    vlastiti = prozor.vlastiti_dostupan()
+    dnevnik.upisi("prozor", "sopstveni (WebView2)" if vlastiti else "Edge --app")
+    if "--bez-pregledaca" not in sys.argv and not vlastiti:
         threading.Timer(1.0, prozor.otvori, args=(url,)).start()
 
     def ugasi_iz_ikonice():
@@ -1133,4 +1152,17 @@ if __name__ == "__main__":
         os._exit(0)
     prozor.ikonica(url, ugasi_iz_ikonice)
     dnevnik.upisi("start", version.label(), port=port)
+    if vlastiti:
+        # prozor mora na glavnu nit, server ide u svoju; restart posle azuriranja otvara novi prozor
+        threading.Thread(target=lambda: app.run(host="127.0.0.1", port=port, debug=False, threaded=True,
+                                                use_reloader=False), name="server", daemon=True).start()
+        try:
+            prozor.vlastiti(url, ugasi_iz_ikonice)
+        except Exception as e:
+            dnevnik.upisi("prozor", "sopstveni nije uspeo, Edge --app: %s" % e)
+            prozor.VLASTITI["da"] = False
+            prozor.otvori(url)
+            while True:
+                time.sleep(3600)
+        os._exit(0)
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

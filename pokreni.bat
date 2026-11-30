@@ -78,7 +78,7 @@ if not errorlevel 1 goto :pokreni
 
 echo Skidam biblioteke, prvi put traje minut-dva...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip --quiet
-".venv\Scripts\python.exe" -m pip install -r zahtevi.txt
+".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :greska
 
 rem ---------------------------------------------------------------

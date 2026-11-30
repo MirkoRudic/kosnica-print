@@ -1,13 +1,32 @@
-"""Prozor aplikacije (RULES.md P3, P4): Edge --app sa sopstvenim profilom, ikonica pored sata
-(Otvori / Ugasi), a gašenje zatvara i prozor."""
+"""Prozor aplikacije (RULES.md P3, P4): sopstveni prozor (appwindow.py, WebView2), a Edge --app sa
+sopstvenim profilom kad WebView2 nije dostupan; ikonica pored sata (Otvori / Ugasi), gašenje zatvara i prozor."""
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import webbrowser
 
+import appwindow
+
 OVDE = os.path.dirname(os.path.abspath(__file__))
 NASLOV = "Košnica Print"
+VLASTITI = {"da": False}     # radi sopstveni prozor (appwindow)
+
+
+def vlastiti_dostupan():
+    return os.name == "nt" and "--edge" not in sys.argv and appwindow.available()
+
+
+def vlastiti(url, ugasi):
+    """Sopstveni prozor na glavnoj niti, do zatvaranja; X gasi app (P4)."""
+    VLASTITI["da"] = True
+
+    def zatvaranje():
+        threading.Thread(target=ugasi, name="gasenje", daemon=True).start()
+        return True
+    appwindow.run(url, NASLOV, os.path.join(OVDE, "kosnica.ico"), os.path.join(OVDE, "podaci", "webview"),
+                  closing=zatvaranje)
 
 
 def _prozori():
@@ -34,6 +53,9 @@ def _prozori():
 
 def otvori(url):
     """Postojeći prozor ide u prvi plan; inače novi Edge --app prozor."""
+    if VLASTITI["da"]:
+        appwindow.show()
+        return
     try:
         h = _prozori()
         if h:
@@ -57,6 +79,9 @@ def otvori(url):
 
 def zatvori():
     """P4: posle gašenja zatvara se i prozor (WM_CLOSE)."""
+    if VLASTITI["da"]:
+        appwindow.destroy()
+        return
     try:
         import ctypes
         for h in _prozori():
