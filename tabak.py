@@ -20,10 +20,10 @@ from reportlab.pdfgen import canvas
 from obrada import Ram
 
 
-def koliko_stane(ram: Ram, t: dict, faktor: float = 1.0) -> tuple[int, int, bool]:
-    """Vrati (kolona, redova, uspravno) za najbolji raspored na tabaku."""
+def koliko_stane(ram: Ram, t: dict, faktor: float = 1.0, lenjir: bool = False) -> tuple[int, int, bool]:
+    """Vrati (kolona, redova, uspravno) za najbolji raspored na tabaku (lenjir zauzima 22 mm visine)."""
     uw = t["sirina"] - 2 * t["ivica"]
-    uh = t["visina"] - 2 * t["ivica"]
+    uh = t["visina"] - 2 * t["ivica"] - (22.0 if lenjir else 0.0)
     best = (0, 0, False)
     for uspravno in (False, True):
         w = (ram.puna_v if uspravno else ram.puna_s) * faktor
@@ -39,7 +39,7 @@ def raspored(ram: Ram, t: dict, faktor: float = 1.0, lenjir: bool | None = None)
     """Stvaran raspored na tabaku, sa oduzetim prostorom za lenjir."""
     if lenjir is None:
         lenjir = t.get("lenjir", True)
-    k, r, uspravno = koliko_stane(ram, t, faktor)
+    k, r, uspravno = koliko_stane(ram, t, faktor, lenjir)
     pw = (ram.puna_v if uspravno else ram.puna_s) * faktor
     ph = (ram.puna_s if uspravno else ram.puna_v) * faktor
     prostor_v = t["visina"] - 2 * t["ivica"] - (22.0 if lenjir else 0.0)
