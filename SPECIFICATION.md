@@ -17,14 +17,14 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
-- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
+- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; jasnoća (podrazumevano 30) se primenjuje uvek — do 1.5.0 baš 30 nije imala dejstvo, pa ranije sačuvane pripreme sada izlaze malo kontrastnije), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
 - Zatamnjenje pokazuje deo slike koji ispada iz prozora rama (bez natpisa „odsečeno“).
 
 ## 3. Tabak i štampa
 - Tabak: raspored na A4 po profilu rama, crtice za rez, broj kopija; Margina i Razmak vidljivi.
 - Štampaj (uvek dole desno) → dijalog pre štampe: obim (podrazumevano **tekuća slika**), štampač, papir (tri imena; ceo spisak drajvera samo uz `svi_papiri`), kopije, pregled sa pravom slikom.
 - Posle štampe → zasebna poruka o uspehu (nije isti prozor kao potvrda).
-- Kalibracija se primenjuje pri izradi tabaka, nikad u dijalogu štampe. Kontrolni list se štampa sa trenutnim faktorom, pa upisana mera ispravlja trenutni faktor (ponovna provera samo dotera); mera dalja od ±10 % od 150 mm se odbija sa porukom.
+- Kalibracija se primenjuje pri izradi tabaka, nikad u dijalogu štampe. Kontrolni list se štampa sa trenutnim faktorom, pa se upisana mera računa od faktora kojim je list odštampan (ponovna provera samo dotera; isti upis dvaput daje isti faktor); mera dalja od ±10 % od 150 mm i ukupni faktor van 85–115 % se odbijaju sa porukom.
 - Raspored bira orijentaciju sa već oduzetim mestom za lenjir. Ram koji sa napustom ne staje na list se ne prihvata. Podešavanje štampača važi samo za ovu app, nikad za sistem.
 - PDF tabaka ide u `izlaz/` (`magneti_YYYYMMDD_HHMMSS.pdf`).
 

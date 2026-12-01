@@ -18,10 +18,25 @@ class KalibracijaTest(unittest.TestCase):
         for s in (1.01, 0.985):
             fresh(); self.c = __import__("server").app.test_client()
             for _ in range(4):
+                self.c.post("/api/kontrolni", json={}, headers=H)
                 r = self.c.post("/api/kalibracija", json={"izmereno": self.measure(s)}, headers=H)
                 self.assertEqual(r.status_code, 200)
                 printed = 150.0 * profili.faktor(profili.ucitaj()) * s
                 self.assertAlmostEqual(printed, 150.0, delta=0.15, msg=f"s={s}")
+
+    def test_same_measurement_twice_is_the_same(self):
+        """Clicking "Upiši meru" twice with the same number must not move the factor again (krug 2)."""
+        self.c.post("/api/kontrolni", json={}, headers=H)  # the sheet is printed with the current factor
+        izm = self.measure(1.03)
+        a = self.c.post("/api/kalibracija", json={"izmereno": izm}, headers=H).get_json()["faktor"]
+        b = self.c.post("/api/kalibracija", json={"izmereno": izm}, headers=H).get_json()["faktor"]
+        self.assertEqual(a, b)
+
+    def test_total_factor_bounded(self):
+        for _ in range(6):
+            self.c.post("/api/kontrolni", json={}, headers=H)
+            self.c.post("/api/kalibracija", json={"izmereno": 140}, headers=H)
+        self.assertLessEqual(profili.faktor(profili.ucitaj()), 1.15)
 
     def test_absurd_measurement_refused(self):
         for izm in (1, 0, -5, 400):

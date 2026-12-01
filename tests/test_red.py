@@ -43,3 +43,26 @@ class PresetiTekucaTest(unittest.TestCase):
             r = c.get(url, headers=H)
             px = Image.open(io.BytesIO(r.data)).convert("RGB").resize((1, 1)).getpixel((0, 0))
             self.assertGreater(px[0], px[2], url)
+
+
+class RedKvarTest(unittest.TestCase):
+    def test_broken_red_deletes_nothing(self):
+        s = fresh()
+        put = os.path.join(s.RADNA, "x_foto.jpg"); open(put, "wb").write(b"x")
+        open(s.RED_FAJL, "w").write('{"redosled": ["a7f0')
+        s.ucitaj_red()
+        self.assertTrue(os.path.exists(put))
+        self.assertTrue(os.path.exists(s.RED_FAJL + ".pokvaren"))
+
+    def test_parallel_saves_never_fail(self):
+        s = fresh()
+        import threading
+        greske = []
+        orig = s.dnevnik.greska
+        s.dnevnik.greska = lambda *a, **k: greske.append(a)
+        try:
+            th = [threading.Thread(target=lambda: [s._sacuvaj_red() for _ in range(40)]) for _ in range(8)]
+            [t.start() for t in th]; [t.join() for t in th]
+        finally:
+            s.dnevnik.greska = orig
+        self.assertEqual(greske, [])

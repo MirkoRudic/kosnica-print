@@ -48,8 +48,16 @@ app = Flask(__name__, static_folder=None)
 RED_FAJL = os.path.join(OVDE, "podaci", "red.json")
 
 
+_RED_BRAVA = threading.Lock()
+
+
 def _sacuvaj_red() -> None:
     """Nedavno i podešavanja svake slike preživljavaju restart i ažuriranje (UI16). Atomski upis (F8)."""
+    with _RED_BRAVA:
+        _upisi_red()
+
+
+def _upisi_red() -> None:
     put = RED_FAJL
     tmp = put + ".cuva"
     try:
@@ -77,7 +85,12 @@ def ucitaj_red() -> None:
     except FileNotFoundError:
         pass  # prvi start
     except (OSError, ValueError, AttributeError, TypeError) as e:
-        dnevnik.greska("red", e, "red slika nije učitan")
+        dnevnik.greska("red", e, "red slika nije učitan; radne kopije ostaju")
+        try:
+            os.replace(RED_FAJL, RED_FAJL + ".pokvaren")
+        except OSError as e2:
+            dnevnik.greska("red", e2, "pokvaren red.json nije sklonjen")
+        return  # bez reda se ne zna šta je višak: ništa se ne briše
     u_redu = {os.path.abspath(s["putanja"]) for s in SLIKE.values()}
     for ime in os.listdir(RADNA):
         put = os.path.abspath(os.path.join(RADNA, ime))
@@ -188,13 +201,17 @@ def kalibracija():
         izm = 0.0
     d, _ = _stanje()
     L = d["tabak"].get("lenjir_duzina", 150.0)
-    staro = profili.faktor(d)
+    st = profili.stampac_iz(d)
+    staro = st.get("kalibracija_lista", st.get("kalibracija", 100.0)) / 100.0  # faktor sa kojim je list odštampan
     if not (0.9 * L <= izm <= 1.1 * L):
         return jsonify({"ok": False, "poruka": "Izmereno %.1f mm je predaleko od %.0f mm. Izmeri lenjir na "
                         "kontrolnom listu ponovo." % (izm, L)}), 400
     # Kontrolni list je odštampan sa trenutnim faktorom, pa nova mera ispravlja stari faktor, ne zamenjuje ga
     # (pre 1.5.0 je svaka druga kalibracija vraćala grešku).
     f = round(staro * profili.iz_merenja(izm, L), 2)
+    if not (85.0 <= f <= 115.0):
+        return jsonify({"ok": False, "poruka": "Ukupna ispravka bi bila %.1f %%. Odštampaj novi kontrolni list "
+                        "i izmeri njega." % f}), 400
     profili.stampac_iz(d)["kalibracija"] = f
     profili.sacuvaj(d)
     dnevnik.upisi("kalibracija", "izmereno %.1f mm" % izm, faktor=round(f, 3))
@@ -425,12 +442,21 @@ def pdf():
     return jsonify(info)
 
 
+@profili.menja
+def _zapamti_kontrolni(d):
+    """Faktor kojim je kontrolni list odštampan: od njega se računa upisana mera (ponovljen upis = isti faktor)."""
+    d2 = profili.ucitaj()
+    profili.stampac_iz(d2)["kalibracija_lista"] = profili.stampac_iz(d).get("kalibracija", 100.0)
+    profili.sacuvaj(d2)
+
+
 @app.post("/api/kontrolni")
 def kontrolni():
     d, r = _stanje()
     ime = "kalibracija.pdf"
     put = tabak.kontrolni_list(r, d["tabak"], os.path.join(IZLAZ, ime),
                                faktor=profili.faktor(d))
+    _zapamti_kontrolni(d)
     return jsonify({"ime": ime, "putanja": put})
 
 
@@ -518,6 +544,7 @@ def kontrolni_stampa():
     try:
         izv = stampa_win.odstampaj_kontrolni(r, d["tabak"], profili.faktor(d), ime,
                                              medij=medij, ulaz=ulaz)
+        _zapamti_kontrolni(d)
         izv["ok"] = True
         return jsonify(izv)
     except Exception as e:
