@@ -218,25 +218,22 @@ __SPRAJT__
   <div class="dij-glava"><b>Podešavanja</b>
     <button class="tiho" id="zatvori-pod"><svg class="ik"><use href="#i-x"/></svg></button></div>
   <div class="dij-telo">
-    <div class="dvokolona">
-
+    <div data-sn="Izgled">
       <div class="grupa celo">
-        <span class="nalepnica">Izgled</span>
+        <span class="nalepnica" data-vsn-title>Izgled</span>
         <div class="teme" id="teme">
           <button class="tema-dugme" data-tema="svetla">Svetla</button>
           <button class="tema-dugme" data-tema="tamna">Tamna</button>
           <button class="tema-dugme" data-tema="sepija">Sepija</button>
         </div>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Ramovi" class="dvokolona">
       <div class="grupa">
         <span class="nalepnica">Ramovi</span>
         <div class="lista-ramova" id="lista-ramova"></div>
         <button class="sporedno" id="nov-ram">Nov ram</button>
       </div>
-
       <div class="grupa">
         <span class="nalepnica" id="naslov-rama">Mere rama</span>
         <div class="polje"><span>Naziv</span><input type="text" id="r-naziv"></div>
@@ -257,11 +254,10 @@ __SPRAJT__
         <input type="file" id="stl-fajl" accept=".stl" hidden>
         <p class="poruka" id="poruka-rama"></p>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Štampač">
       <div class="grupa celo">
-        <span class="nalepnica">Štampač</span>
+        <span class="nalepnica" data-vsn-title>Štampač</span>
         <div class="dvoje">
           <div class="polje"><span>Uređaj</span><select id="izbor-stampaca"></select></div>
           <div class="polje"><span>Papir</span><select id="izbor-papira"></select></div>
@@ -271,11 +267,10 @@ __SPRAJT__
           iz drugih programa ostaje nepromenjeno.</p>
         <label class="cek"><input type="checkbox" id="p-svi-papiri"> Prikaži sve tipove papira iz drajvera</label>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Kalibracija">
       <div class="grupa celo">
-        <span class="nalepnica">Kalibracija</span>
+        <span class="nalepnica" data-vsn-title>Kalibracija</span>
         <p class="poruka">Odštampaj kontrolni list, izmeri liniju šublerom i unesi
           koliko si stvarno izmerio.</p>
         <div class="dvoje">
@@ -290,30 +285,27 @@ __SPRAJT__
         </div>
         <label class="cek"><input type="checkbox" id="p-lenjir"> Lenjir i na listovima sa slikama</label>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Biblioteka">
       <div class="grupa celo">
-        <span class="nalepnica">Biblioteka</span>
+        <span class="nalepnica" data-vsn-title>Biblioteka</span>
         <div class="red" style="gap:6px">
           <input type="text" id="p-biblioteka" style="flex:1">
           <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
         </div>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Dnevnik">
       <div class="grupa celo">
-        <span class="nalepnica">Dnevnik</span>
+        <span class="nalepnica" data-vsn-title>Dnevnik</span>
         <div class="verzija"><span class="mono" id="pod-dnevnik-mb">—</span></div>
         <button class="sporedno" id="dugme-dnevnik">
           <svg class="ik"><use href="#i-dnevnik"/></svg>Dnevnik</button>
       </div>
-
-      <hr class="crta celo">
-
+    </div>
+    <div data-sn="Verzija">
       <div class="grupa celo">
-        <span class="nalepnica">Verzija</span>
+        <span class="nalepnica" data-vsn-title>Verzija</span>
         <div id="ver-box"><b id="oznaka-verzije" hidden>—</b></div>
       </div>
     </div>
