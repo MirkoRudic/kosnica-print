@@ -206,7 +206,7 @@ dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var
   color:var(--tekst);box-shadow:var(--senka);max-height:90dvh}
 dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 #dij-podesavanja{width:min(900px,94vw)}
-#dij-podesavanja .vsn-pane>.dvokolona{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+#dij-podesavanja .vsn-pane>.dvokolona{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 20px}
 @media (max-width:640px){ #dij-podesavanja .vsn-pane>.dvokolona{grid-template-columns:1fr} }
 #dij-stampa{width:min(480px,92vw)}
 #dij-poruka{width:min(400px,90vw)}
