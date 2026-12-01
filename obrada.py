@@ -355,7 +355,7 @@ def primeni_preset(im: Image.Image, p: Podesavanja) -> Image.Image:
     puta izmedju, a ne kao neki treci efekat.
     """
     if p.preset == "original":
-        return jasnoca(im, p.jasnoca) if p.jasnoca != 30 else im
+        return jasnoca(im, p.jasnoca)  # bez izuzetka za 30: pre 1.5.0 je baš podrazumevana vrednost bila bez dejstva
     fn = PRESETI.get(p.preset, PRESETI["original"])[1]
     obradjena = fn(im)
     j = max(0, min(100, int(p.jacina_preseta)))
