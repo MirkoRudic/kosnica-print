@@ -1,91 +1,74 @@
 # Košnica Print
 
-Lokalna aplikacija za pripremu i štampu fotografija za 3D štampane magnetne ramove.
+Lokalna aplikacija za pripremu i štampu fotografija za 3D štampane ramove i magnete.
 
-Interfejs se otvara u pregledaču, ali pregledač **samo crta**. Obrada slike i
-izvoz rade u Python procesu na tvom računaru, pa između slike i štampača nema
-nikoga ko bi je skalirao. To je bio ceo razlog za ovu aplikaciju.
+Prozor samo crta interfejs. Obrada slike i izvoz rade u Python procesu na računaru,
+pa između slike i štampača nema ničega što bi je skaliralo. To je ceo razlog za aplikaciju.
 
 ---
 
-## Pokretanje
+## Pokretanje i gašenje
 
-Dupli klik na prečicu **Košnica Print** na Desktopu (prečica se ranije zvala „Priprema magneta“).
+Dupli klik na prečicu **Košnica Print** na Desktopu. App se otvara u svom prozoru
+(ako WebView2 nije dostupan, u Edge prozoru) na `http://127.0.0.1:8733`.
 
-Ne otvara se nikakav crni prozor — server radi u pozadini, a aplikacija se
-otvara u tvom podrazumevanom pregledaču na `http://127.0.0.1:8733`.
+**Gašenje:** X na prozoru, dugme za gašenje dole levo pored Podešavanja, ili ikonica pored sata → Ugasi.
+Dvostruko pokretanje samo dovede postojeći prozor napred.
 
-**Za gašenje** klikni dugme **Ugasi** dole desno u aplikaciji. Zatvaranje
-samog prozora pregledača ne gasi server, samo sklanja prikaz.
-
-Ako dvaput pokreneš, neće se buniti — samo otvori prozor na već pokrenutom.
+Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja i ažuriranja.
 
 ### Kad nešto ne radi
 
-Pokreni **`pokreni.bat`** u folderu aplikacije. To je ista stvar, ali sa
-vidljivim prozorom u kom se čitaju poruke o greškama. Taj prozor je server,
-pa se zatvaranjem gasi i aplikacija.
+Pokreni **`pokreni.bat`** u folderu aplikacije: isto pokretanje, ali sa vidljivim prozorom
+u kom se čitaju greške. Taj prozor je server, pa se njegovim zatvaranjem gasi i aplikacija.
+Dnevnik je i u Podešavanja → Dnevnik.
 
 ---
 
 ## Kako se radi
 
-1. **Uvezi slike** — skenirani crteži ili fotografije, može više odjednom.
-2. Slika se odmah uklapa u prozor rama: **centrirano, od ivice do ivice**.
-   Aplikacija ne traži subjekat i ne kadrira umesto tebe.
-3. Klizačima **Vodoravno / Uspravno / Zum** pomeri kadar gde hoćeš.
-4. Izaberi **preset** ako treba, podesi **boju**.
-5. **Napravi PDF** — slaže koliko komada stane na A4, sa linijama reza.
+1. **Uvezi** slike: JPG, PNG, HEIC, TIFF, WebP, BMP ili PDF (prva strana). Više odjednom.
+2. Slika se uklapa u prozor rama od ivice do ivice; kadar se pomera prevlačenjem i zumom,
+   a ima i rotaciju i ogledalo.
+3. Po želji: **Automatski sredi sliku**, preset (sličice su na izabranoj slici), boja.
+4. **Štampaj** ili **Napravi PDF umesto štampe**: app slaže koliko komada staje na A4, sa crticama za rez.
 
-Režeš po zamišljenoj liniji koja spaja dve naspramne crtice. Ta linija prolazi
-kroz obojeni deo — boja ide 3 mm preko reza namerno, da promašaj skalpela ne
-ostavi belu prugu.
+Seče se po zamišljenoj liniji između dve naspramne crtice. Slika ide preko reza (napust),
+da promašaj skalpela ne ostavi belu prugu. Beli rub PDF skena se skida sam; za skenirane
+JPG/PNG uključi to u Podešavanja → Biblioteka.
 
 ---
 
-## Kalibracija
+## Kalibracija (po štampaču)
 
-Radi se jednom po štampaču i papiru.
+1. Podešavanja → Kalibracija → **Odštampaj kontrolni list** (linija od 150 mm).
+2. Izmeri liniju **šublerom**. Razlika od 1 mm na 150 je 0,7 %, dovoljno da slika ne uđe u prorez.
+3. **Upiši meru.** Faktor se primenjuje pri pripremi slike, ne u drajveru.
 
-1. **Kalibracioni list** pravi A4 sa linijom od tačno 150 mm.
-2. Odštampaj ga, pa je **izmeri šublerom**, ne lenjirom. Razlika od jednog
-   milimetra na 150 je 0.7 %, a toliko je dovoljno da slika ne uđe u prorez.
-3. Upiši izmereno u podešavanja. Faktor se od tada primenjuje **pri
-   renderovanju**, ne u dijalogu za štampu, pa radi kroz bilo koji put do papira.
+Kontrolni list se štampa sa trenutnim faktorom, pa ponovna provera samo dotera faktor
+(od 1.5.0; ranije je svaka druga kalibracija vraćala grešku). Kad je kalibrisano, linija izlazi 150,0 mm.
 
 ---
 
 ## Profili ramova
 
-Mere se čuvaju u `podaci/profili.json` i mogu se menjati rukom.
-
-Ključno: mere su **izmerene na odštampanom ramu**, ne projektovane. PLA se
-skuplja oko 0.7 %, pa je prozor projektovan na 69.60 × 48.00 izašao
-69.10 × 47.70. Kad odštampaš novi ram, izmeri prozor šublerom i upiši.
-
-Rez slike se izvodi iz toga: prorez u ramu minus 0.4 mm zazora, jer sečeš ručno.
-
----
-
-## Šta još nije povezano
-
-**Direktna štampa na Epson.** Taj sloj (`win32print`, hvatanje `DEVMODE` bloka
-sa podešavanjima drajvera) ne može da se napiše naslepo — greške u njemu se ne
-vide iz koda nego tek kad papir izađe pogrešan. Piše se na mašini sa štampačem.
-
-Do tada: izvezi PDF i odštampaj ga kao i do sada, sa zaključanim procentom.
-Geometrija u PDF-u je tačna, to je provereno — marke su na 73.100 × 51.700 mm.
+Podešavanja → Ramovi. Mere se upisuju **izmerene na odštampanom ramu**, ne projektovane:
+PLA se skuplja oko 0,7 % (prozor projektovan 69,60 × 48,00 izašao je 69,10 × 47,70).
+Postoji i „Izmeri iz STL-a“. Ram koji sa napustom ne staje na list se ne prihvata.
 
 ---
 
 ## Fajlovi
 
 ```
-server.py        lokalni server i API
-obrada.py        nivoi, lokalni kontrast, kadar, napust, preseti
-tabak.py         raspored na A4, linije reza, lenjir, PDF
-profili.py       profili ramova i kalibracija
-static/          interfejs
-podaci/          profili.json i uvezene slike
+server.py        lokalni server i API (Flask, 127.0.0.1:8733)
+obrada.py        nivoi, jasnoća, kadar, napust, preseti, uvoz (PDF, HEIC)
+tabak.py         raspored na A4, crtice za rez, lenjir, PDF
+stampa_win.py    direktna štampa na Windows-u
+profili.py       ramovi, štampači, kalibracija (podaci/profili.json)
+biblioteka.py    sačuvane pripreme u biblioteci
+static/          interfejs (index.html se sastavlja: python sastavi.py)
+podaci/          profili.json, red.json (Nedavno), radne kopije slika, dnevnik
 izlaz/           napravljeni PDF-ovi
+tests/           python -m unittest discover tests
 ```

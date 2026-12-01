@@ -8,27 +8,30 @@ Priprema fotografija za ramiće i magnete i štampa na Epson L18050 u radionici 
 Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 
 ## 1. Pokretanje
-- Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
+- Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (WebView2; bez njega Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
-- Ugasi (dole levo/u zaglavlju) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
+- Ugasi (dole levo, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
 
 ## 2. Slike
-- Uvezi ili prevuci sliku (JPEG, PNG, HEIC, PDF — prva strana 400 dpi) → slika postaje tekuća i ide na vrh liste. Beli rub skenera se skida.
+- Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Biblioteka → „Skini beli rub i kod skeniranih slika“.
+- Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
-- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na mojoj slici), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
+- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
 - Zatamnjenje pokazuje deo slike koji ispada iz prozora rama (bez natpisa „odsečeno“).
 
 ## 3. Tabak i štampa
 - Tabak: raspored na A4 po profilu rama, crtice za rez, broj kopija; Margina i Razmak vidljivi.
 - Štampaj (uvek dole desno) → dijalog pre štampe: obim (podrazumevano **tekuća slika**), štampač, papir (tri imena; ceo spisak drajvera samo uz `svi_papiri`), kopije, pregled sa pravom slikom.
 - Posle štampe → zasebna poruka o uspehu (nije isti prozor kao potvrda).
-- Kalibracija se primenjuje pri izradi tabaka, nikad u dijalogu štampe. Podešavanje štampača važi samo za ovu app, nikad za sistem.
+- Kalibracija se primenjuje pri izradi tabaka, nikad u dijalogu štampe. Kontrolni list se štampa sa trenutnim faktorom, pa upisana mera ispravlja trenutni faktor (ponovna provera samo dotera); mera dalja od ±10 % od 150 mm se odbija sa porukom.
+- Raspored bira orijentaciju sa već oduzetim mestom za lenjir. Ram koji sa napustom ne staje na list se ne prihvata. Podešavanje štampača važi samo za ovu app, nikad za sistem.
 - PDF tabaka ide u `izlaz/` (`magneti_YYYYMMDD_HHMMSS.pdf`).
 
 ## 4. Biblioteka i podešavanja
-- Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo.
-- Podešavanja (zupčanik): profili ramova, štampač i kalibracija (kontrolni list → šubler → upis mere), tema (svetla/tamna/sepija), Dnevnik, Verzija i ažuriranje.
+- Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo. U fascikli pripreme drvo nudi samo izvor (pregled.jpg je sličica); otvara se pod imenom pripreme.
+- Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Biblioteka (fascikla, beli rub), Dnevnik, Verzija i ažuriranje.
+- Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
 ## Namerno ne radi
 - Nema `alert/confirm/prompt` ni sistemskih oblačića; sve u dizajnu app.

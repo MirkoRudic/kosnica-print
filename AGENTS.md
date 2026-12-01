@@ -26,6 +26,8 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `stl_mere.py` | merenje prozora rama iz STL fajla |
 | `sastavi.py` | sastavlja `static/index.html` iz delova |
 | `prozor.py` | P3/P4: sopstveni prozor (`appwindow.py`, VAJB modul, WebView2, localStorage u `podaci/webview`; server tada ide u svoju nit, prozor na glavnu), Edge `--app` (profil `podaci/edge`) ako WebView2 nije dostupan ili uz `--edge`; ikonica pored sata (pystray), X i Ugasi gase app |
+| `localguard.py` | F9 (VAJB 1.0): `before_request` u `server.py` odbija tuđ Host i izmene sa tuđe stranice |
+| `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9 (svoj `podaci/tmp/tests`) |
 | `requirements.txt` | paketi (do 1.3.0 se zvao `zahtevi.txt`; preimenovan da `update.py` pokrene pip kad se promeni) |
 | `PripremaMagneta.vbs` | pokretanje bez konzole; prečicu „Košnica Print“ na Desktopu pravi/osvežava pri svakom pokretanju |
 
@@ -33,7 +35,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 
 `static/index.html` se **ne menja ručno** — sastavlja se iz
 `deo_glava.html` (CSS) + `deo_telo.html` (markup, `__SPRAJT__`) +
-`deo_skripta.html` (JS), sa `ikone.svg` ulepljenim umesto `__SPRAJT__`.
+`appwindow.js` (VAJB modul, P3) + `deo_skripta.html` (JS), sa `ikone.svg` ulepljenim umesto `__SPRAJT__`.
 Posle svake izmene dela: `python sastavi.py`.
 
 Ikonice su **Tabler Icons 3.31.0** (MIT), kao inline sprajt. `i-znak` nije
@@ -58,13 +60,20 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 | Šifra | Izuzetak i zašto |
 |---|---|
-| **F1** | folderi se zovu `podaci/` i `izlaz/`, ne `data/`. Suština je ispoštovana — ništa ne izlazi iz foldera aplikacije. Preimenovanje bi tražilo migraciju profila i biblioteke, pa se ne dira. Dnevnik je u `podaci/logs/`. |
+| **F1** | folderi se zovu `podaci/` i `izlaz/`, ne `data/`. Iz foldera aplikacije izlazi samo biblioteka (podrazumevano `Documents\Foto Ramići`, Mirko je bira). Radne kopije uvezenih slika su u `podaci/slike/`; one koje nisu u redu (`podaci/red.json`) brišu se pri startu. Preimenovanje bi tražilo migraciju profila i biblioteke, pa se ne dira. Dnevnik je u `podaci/logs/`. |
 | **P2** | port **8733**, van opsega 8800–8899. Upisan takav u `APPLICATIONS.md`; menjanje bi tražilo i prečicu, `.vbs` i bukmarke. |
 | **UI1** | ne koristi `moduli/static/base.css` — aplikacija ima svoju paletu sa tri teme (svetla/tamna/sepija). Pravila UI1 i UI8 su rešena u `deo_glava.html`. |
 | **UI4** | ne koristi `moduli/static/dialog.js` — dijalozi su sopstveni `<dialog>` elementi u stilu aplikacije (`poruka`, `potvrdi`, `pitajNaziv`). Nema `alert/confirm/prompt` ni `title=`; oblačići idu kroz `data-savet`. |
 | **UI11** | nema otiska u adresi jer CSS i JS nisu zasebni fajlovi — ulepljeni su u `index.html`. |
-| **F2** | `profili.py` nije `moduli/settings.py` jer nosi i profile ramova i štampača sa kalibracijom, ne samo podešavanja. |
-| — | `tempdir.py` i `runlock.py` se ne koriste: aplikacija ne pravi privremene fajlove (izlaz ide u `izlaz/`), a drugi klik se rešava proverom porta pre pokretanja. |
+| **F2** | `profili.py` nije `moduli/settings.py` jer nosi i profile ramova i štampača sa kalibracijom, ne samo podešavanja. Isto ponašanje kao modul: atomski upis, `.rezerva`, pokvaren fajl → `.pokvaren.json` + rezerva; rute koje menjaju profile drže `profili.BRAVA` (`@profili.menja`). |
+| — | `tempdir.py` i `runlock.py` se ne koriste: radne kopije su u `podaci/slike/` (čiste se pri startu), STL za merenje privremeno u `izlaz/`, a drugi klik se rešava proverom porta pre pokretanja. |
+| **V5** | (odluka 01.12.2026, QA) nema samoinstalacije: provera i „Ažuriraj odmah“ u Podešavanja → Verzija (V3), ili `/api/update` posle pusha. Isto kao Nadzor. |
+| **P1** | (01.12.2026) radi kao `pythonw.exe` iz git klona; prečicu pravi `PripremaMagneta.vbs`; sopstveni .exe tek uz P8. |
+| **P4/UI18** | (01.12.2026) nema zaglavlja: logo levo gore, Podešavanja i Ugasi dole levo (SPEC §1); Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
+| **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
+| **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. |
+| **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
+| **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
 ## Još nije urađeno
 

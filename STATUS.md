@@ -1,9 +1,11 @@
 # Košnica Print — stanje (01.12.2026)
 
-Verzija **1.4.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.5.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 01.12 (1.5.0, pun QA, `QUALITY_REPORT.md`): F9 localguard; kalibracija više ne vraća faktor na 100 % pri ponovnoj proveri; profili.json atomski + brava + rezerva; red slika preživljava restart; PDF najviše 7000 px (A1 je obarao app); beli rub skena; raspored sa lenjirom; jasnoća 30; Raster/Plakat isti u pregledu i otisku; biblioteka (putanje, pregled.jpg, duga imena); sličice preseta na izabranoj slici; uzak prozor; appwindow.js (desni klik); update.py 1.4; prvi testovi (`tests/`); PROCITAJ.md osvežen.
+- 01.12 (1.4.2–1.4.3): update — ponovni pull kad ga prekine istovremena provera.
 - 01.12 (1.4.1): favicon strane sa ikonicom app (P3).
 
 - 01.12 (1.4.0): Podešavanja u dve kolone (UI12, settingsnav.js 1.0); version.js 1.3 sa svojim dugmetom (bilo sistemsko); appwindow 1.3 (ikonica u traci zadataka, restart posle ažuriranja ne zapinje).
@@ -23,4 +25,5 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Stari `podaci/dnevnik.log` može da se obriše.
 
 ## Nije provereno
-- Ništa novo od 1.2.0.
+- Na računaru u radionici: sopstveni prozor (1.3.0), pip pri promeni requirements, restart posle ažuriranja, Edge rezerva.
+- 1.5.0 na Windows-u: štampa posle izmene rasporeda (lenjir), kalibracija novom formulom (sledeća provera kontrolnim listom treba da izađe 150,0 mm).
