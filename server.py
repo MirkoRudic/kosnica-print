@@ -113,15 +113,24 @@ def podaci():
 
 
 @app.post("/api/podaci")
+@profili.menja
 def sacuvaj_podatke():
     d = request.get_json(force=True, silent=True)
     if not isinstance(d, dict) or "ramovi" not in d:
         return jsonify({"ok": False, "poruka": "Prazna ili nepotpuna podešavanja."}), 400
+    try:  # pokvarena podešavanja bi oborila app i pri sledećem startu
+        if not isinstance(d["ramovi"], list) or not d["ramovi"]:
+            raise TypeError("ramovi")
+        profili.ram_iz(d), profili.stampac_iz(d), profili.faktor(d)
+        tabak.raspored(profili.ram_iz(d), d["tabak"], profili.faktor(d))
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as e:
+        return jsonify({"ok": False, "poruka": "Podešavanja nisu ispravna (%s)." % e}), 400
     profili.sacuvaj(d)
     return jsonify({"ok": True})
 
 
 @app.post("/api/kalibracija")
+@profili.menja
 def kalibracija():
     izm = float((request.get_json(force=True, silent=True) or {}).get("izmereno", 150.0))
     d, _ = _stanje()
@@ -418,6 +427,7 @@ def stampaci():
 
 
 @app.post("/api/stampac")
+@profili.menja
 def podesi_stampac():
     """Pamti izbor stampaca, tipa papira i ulaza."""
     t = request.get_json(force=True, silent=True) or {}
@@ -611,6 +621,7 @@ def preset_slika(kljuc):
 # ------------------------------------------------------------- ramovi
 
 @app.post("/api/ram")
+@profili.menja
 def sacuvaj_ram():
     """Dodaj nov ram ili prepisi postojeci. `indeks` = -1 znaci nov."""
     t = request.get_json(force=True, silent=True) or {}
@@ -634,6 +645,11 @@ def sacuvaj_ram():
         return jsonify({"ok": False,
                         "poruka": "Rez mora biti veći od prozora, inače nema preklopa."}), 400
 
+    r_nov = profili.Ram(naziv=nov["naziv"], prozor_s=nov["prozor_s"], prozor_v=nov["prozor_v"],
+                        rez_s=nov["rez_s"], rez_v=nov["rez_v"], napust=nov["napust"], ostro=nov["ostro"])
+    if tabak.raspored(r_nov, d["tabak"], profili.faktor(d))["po_tabaku"] < 1:
+        return jsonify({"ok": False, "poruka": "Ram sa napustom ne staje na list (%.0f×%.0f mm)."
+                        % (d["tabak"]["sirina"], d["tabak"]["visina"])}), 400
     i = int(t.get("indeks", -1))
     if 0 <= i < len(d["ramovi"]):
         d["ramovi"][i] = nov
@@ -651,6 +667,7 @@ def sacuvaj_ram():
 
 
 @app.post("/api/izaberi_ram/<int:i>")
+@profili.menja
 def izaberi_ram(i):
     d = profili.ucitaj()
     if not (0 <= i < len(d["ramovi"])):
@@ -662,6 +679,7 @@ def izaberi_ram(i):
 
 
 @app.delete("/api/ram/<int:i>")
+@profili.menja
 def obrisi_ram(i):
     d = profili.ucitaj()
     if len(d["ramovi"]) <= 1:
@@ -707,6 +725,7 @@ def iz_stl():
 # ------------------------------------------------------------- podesavanja
 
 @app.post("/api/app")
+@profili.menja
 def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
@@ -992,6 +1011,7 @@ def biblioteka_obrisi(fascikla):
 # ------------------------------------------------------------- tabak
 
 @app.post("/api/tabak_maks")
+@profili.menja
 def tabak_maks():
     """
     Nadji razmak i ivicu pri kojima na list stane najvise komada.

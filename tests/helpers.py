@@ -1,0 +1,24 @@
+"""Tests use their own podaci/tmp/tests folder (F1), never the real podaci/profili.json."""
+import os
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import profili  # noqa: E402
+
+D = ROOT / "podaci" / "tmp" / "tests"
+
+
+def fresh():
+    shutil.rmtree(D, ignore_errors=True)
+    D.mkdir(parents=True)
+    profili.MAPA, profili.FAJL = str(D), str(D / "profili.json")
+    import server
+    server.RADNA = str(D / "slike")
+    os.makedirs(server.RADNA, exist_ok=True)
+    return server
+
+
+H = {"Host": "127.0.0.1:8733"}

@@ -8,11 +8,17 @@ PLA se skuplja oko 0.7% i to se ne racuna unapred nego meri.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
+import shutil
+import threading
 from dataclasses import asdict
 
+import applog
 from obrada import Ram
+
+log = applog.get("profili")
 
 MAPA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "podaci")
 FAJL = os.path.join(MAPA, "profili.json")
@@ -66,19 +72,64 @@ def _osiguraj():
         sacuvaj(PODRAZUMEVANO)
 
 
-def ucitaj() -> dict:
-    _osiguraj()
-    with open(FAJL, "r", encoding="utf-8") as f:
+BRAVA = threading.RLock()  # jedan upis/čitanje profila u isto vreme (Flask radi u više niti)
+
+
+def menja(f):
+    """Ruta koja učita, izmeni i sačuva profile drži bravu ceo put, da se dva zahteva ne pregaze (F2)."""
+    @functools.wraps(f)
+    def omot(*a, **k):
+        with BRAVA:
+            return f(*a, **k)
+    return omot
+
+
+def _procitaj(put: str) -> dict:
+    with open(put, "r", encoding="utf-8") as f:
         d = json.load(f)
-    for k, v in PODRAZUMEVANO.items():      # dopuni ako je fajl stariji
-        d.setdefault(k, v)
+    if not isinstance(d, dict) or not isinstance(d.get("ramovi"), list) or not d["ramovi"]:
+        raise ValueError("profili bez ramova")
     return d
 
 
+def ucitaj() -> dict:
+    with BRAVA:
+        _osiguraj()
+        try:
+            d = _procitaj(FAJL)
+        except (OSError, ValueError) as e:
+            # pokvaren fajl (prekinut upis, ručna izmena): ostaje sa strane, radi se sa rezervom (F8)
+            log.error("profili.json nije ispravan (%s), koristi se rezerva", e)
+            try:
+                os.replace(FAJL, FAJL + ".pokvaren.json")
+            except OSError as e2:
+                log.error("pokvaren profili.json nije sklonjen: %s", e2)
+            try:
+                d = _procitaj(FAJL + ".rezerva")
+            except (OSError, ValueError):
+                d = json.loads(json.dumps(PODRAZUMEVANO))
+            sacuvaj(d)
+        for k, v in PODRAZUMEVANO.items():      # dopuni ako je fajl stariji
+            d.setdefault(k, v)
+        return d
+
+
 def sacuvaj(d: dict) -> None:
-    os.makedirs(MAPA, exist_ok=True)
-    with open(FAJL, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
+    """Atomski upis (F8): privremeni fajl + os.replace; prethodna ispravna verzija ostaje kao .rezerva."""
+    with BRAVA:
+        os.makedirs(MAPA, exist_ok=True)
+        tmp = FAJL + ".cuva"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        if os.path.exists(FAJL):
+            try:
+                _procitaj(FAJL)
+                shutil.copyfile(FAJL, FAJL + ".rezerva")
+            except (OSError, ValueError):
+                pass  # trenutni fajl je pokvaren: ne postaje rezerva
+        os.replace(tmp, FAJL)
 
 
 def app_iz(d: dict) -> dict:
