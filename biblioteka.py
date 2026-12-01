@@ -40,6 +40,14 @@ def _bezbedno(ime: str) -> str:
     return ime[:80] or "priprema"
 
 
+def _postojeca(koren: str, fascikla: str) -> str:
+    """Putanja postojeće pripreme po TAČNOM imenu fascikle (ne skraćenom); nikad van korena biblioteke."""
+    f = (fascikla or "").strip()
+    if not f or f in (".", "..") or any(z in f for z in '/\\:') or f != os.path.basename(f):
+        raise ValueError("neispravno ime fascikle: %r" % fascikla)
+    return os.path.join(koren, f)
+
+
 def _jedinstveno(koren: str, ime: str) -> str:
     kandidat, n = ime, 2
     while os.path.exists(os.path.join(koren, kandidat)):
@@ -64,8 +72,12 @@ def sacuvaj(koren: str, naziv: str, izvor_putanja: str, pod: dict,
     dobija broj na kraju. Prepisivanje se trazi izricito, preko `prepisi`.
     """
     osiguraj(koren)
-    fas = prepisi if prepisi else _jedinstveno(koren, _bezbedno(naziv))
-    put = os.path.join(koren, fas)
+    if prepisi:  # samo postojeća priprema u ovoj biblioteci, po tačnom imenu
+        put = _postojeca(koren, prepisi)
+        if not os.path.isfile(os.path.join(put, "priprema.json")):
+            raise ValueError("nema pripreme %r za prepisivanje" % prepisi)
+    else:
+        put = os.path.join(koren, _jedinstveno(koren, _bezbedno(naziv)))
     os.makedirs(put, exist_ok=True)
 
     nastavak = os.path.splitext(izvor_putanja)[1].lower() or ".jpg"
@@ -82,8 +94,8 @@ def sacuvaj(koren: str, naziv: str, izvor_putanja: str, pod: dict,
         p.convert("RGB").save(os.path.join(put, "pregled.jpg"), quality=86)
 
     zapis = {
-        "naziv": naziv or fas,
-        "fascikla": fas,
+        "naziv": naziv or os.path.basename(put),
+        "fascikla": os.path.basename(put),
         "izvor": os.path.basename(cilj),
         "izvorno_ime": os.path.basename(izvor_putanja),
         "podesavanja": pod,
@@ -96,7 +108,10 @@ def sacuvaj(koren: str, naziv: str, izvor_putanja: str, pod: dict,
 
 
 def obrisi(koren: str, fascikla: str) -> bool:
-    put = os.path.join(koren, _bezbedno(fascikla))
+    try:
+        put = _postojeca(koren, fascikla)
+    except ValueError:
+        return False
     if not os.path.isdir(put) or not os.path.exists(os.path.join(put, "priprema.json")):
         return False
     shutil.rmtree(put)
@@ -127,7 +142,10 @@ def spisak(koren: str) -> list[dict]:
 
 
 def ucitaj(koren: str, fascikla: str) -> dict | None:
-    put = os.path.join(koren, _bezbedno(fascikla))
+    try:
+        put = _postojeca(koren, fascikla)
+    except ValueError:
+        return None
     fajl = os.path.join(put, "priprema.json")
     if not os.path.isfile(fajl):
         return None

@@ -859,8 +859,9 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 
 def _unutar(koren: str, rel: str) -> str:
     """Sprečava izlazak iz fascikle biblioteke preko ../ ."""
-    pun = os.path.abspath(os.path.join(koren, rel or ""))
-    if not pun.startswith(os.path.abspath(koren)):
+    k = os.path.abspath(koren)
+    pun = os.path.abspath(os.path.join(k, rel or ""))
+    if os.path.commonpath([k, pun]) != k:  # ne startswith: "Foto Ramići stare" počinje sa "Foto Ramići"
         raise ValueError("izlazak iz biblioteke")
     return pun
 
