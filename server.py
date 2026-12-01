@@ -45,6 +45,56 @@ os.makedirs(IZLAZ, exist_ok=True)
 app = Flask(__name__, static_folder=None)
 
 
+RED_FAJL = os.path.join(OVDE, "podaci", "red.json")
+
+
+def _sacuvaj_red() -> None:
+    """Nedavno i podešavanja svake slike preživljavaju restart i ažuriranje (UI16). Atomski upis (F8)."""
+    put = RED_FAJL
+    tmp = put + ".cuva"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"redosled": list(REDOSLED), "slike": {i: SLIKE[i] for i in REDOSLED if i in SLIKE}},
+                      f, ensure_ascii=False)
+        os.replace(tmp, put)
+    except (OSError, TypeError, ValueError) as e:
+        dnevnik.greska("red", e, "red slika nije sačuvan")
+
+
+def ucitaj_red() -> None:
+    """Pri startu: vrati red slika; radne kopije koje niko ne koristi se brišu (F1)."""
+    try:
+        with open(RED_FAJL, "r", encoding="utf-8") as f:
+            z = json.load(f)
+        for i in z.get("redosled", []):
+            s = z.get("slike", {}).get(i)
+            if s and os.path.isfile(s.get("putanja", "")) and i not in SLIKE:
+                p = Podesavanja().__dict__.copy()
+                p.update({k: v for k, v in (s.get("pod") or {}).items() if k in p})
+                s["pod"] = p
+                SLIKE[i] = s
+                REDOSLED.append(i)
+    except FileNotFoundError:
+        pass  # prvi start
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        dnevnik.greska("red", e, "red slika nije učitan")
+    u_redu = {os.path.abspath(s["putanja"]) for s in SLIKE.values()}
+    for ime in os.listdir(RADNA):
+        put = os.path.abspath(os.path.join(RADNA, ime))
+        if os.path.isfile(put) and put not in u_redu:
+            try:
+                os.remove(put)
+            except OSError as e:
+                dnevnik.greska("red", e, "radna kopija nije obrisana: " + ime)
+
+
+@app.after_request
+def _posle(odg):
+    if request.method in ("POST", "DELETE") and request.path.startswith("/api/"):
+        _sacuvaj_red()
+    return odg
+
+
 @app.before_request
 def _samo_svoj_prozor():
     """F9 (localguard 1.0): tuđ Host (DNS rebinding) i izmene sa tuđe stranice (CSRF) se odbijaju."""
@@ -1177,6 +1227,7 @@ if __name__ == "__main__":
             prozor.otvori(url)
         sys.exit(0)
 
+    ucitaj_red()  # posle provere da li app već radi: drugi klik ne dira radne kopije
     d, r = _stanje()
     print("Priprema magneta")
     print("  ram        %s  (prozor %.2f x %.2f, rez %.2f x %.2f)"

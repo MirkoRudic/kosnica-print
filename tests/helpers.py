@@ -17,6 +17,8 @@ def fresh():
     profili.MAPA, profili.FAJL = str(D), str(D / "profili.json")
     import server
     server.RADNA = str(D / "slike")
+    server.RED_FAJL = str(D / "red.json")
+    server.SLIKE.clear(); server.REDOSLED.clear()
     os.makedirs(server.RADNA, exist_ok=True)
     return server
 
