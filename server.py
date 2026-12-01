@@ -62,10 +62,11 @@ def _upisi_red() -> None:
     tmp = put + ".cuva"
     try:
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"redosled": list(REDOSLED), "slike": {i: SLIKE[i] for i in REDOSLED if i in SLIKE}},
-                      f, ensure_ascii=False)
+            red = list(REDOSLED)
+            slike = {i: dict(SLIKE[i]) for i in red if i in SLIKE}  # snimak: druga ruta može da menja SLIKE
+            json.dump({"redosled": red, "slike": slike}, f, ensure_ascii=False)
         os.replace(tmp, put)
-    except (OSError, TypeError, ValueError) as e:
+    except (OSError, TypeError, ValueError, RuntimeError, KeyError) as e:
         dnevnik.greska("red", e, "red slika nije sačuvan")
 
 
@@ -208,6 +209,7 @@ def kalibracija():
                         "kontrolnom listu ponovo." % (izm, L)}), 400
     # Kontrolni list je odštampan sa trenutnim faktorom, pa nova mera ispravlja stari faktor, ne zamenjuje ga
     # (pre 1.5.0 je svaka druga kalibracija vraćala grešku).
+    st.setdefault("kalibracija_lista", round(staro * 100.0, 2))  # list odštampan pre 1.5.0: ova osnova važi i za sledeći upis
     f = round(staro * profili.iz_merenja(izm, L), 2)
     if not (85.0 <= f <= 115.0):
         return jsonify({"ok": False, "poruka": "Ukupna ispravka bi bila %.1f %%. Odštampaj novi kontrolni list "
@@ -446,7 +448,7 @@ def pdf():
 def _zapamti_kontrolni(d):
     """Faktor kojim je kontrolni list odštampan: od njega se računa upisana mera (ponovljen upis = isti faktor)."""
     d2 = profili.ucitaj()
-    profili.stampac_iz(d2)["kalibracija_lista"] = profili.stampac_iz(d).get("kalibracija", 100.0)
+    profili.stampac_iz(d2, d.get("izabrani_stampac"))["kalibracija_lista"] = profili.stampac_iz(d).get("kalibracija", 100.0)
     profili.sacuvaj(d2)
 
 

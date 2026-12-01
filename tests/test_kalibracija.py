@@ -32,6 +32,12 @@ class KalibracijaTest(unittest.TestCase):
         b = self.c.post("/api/kalibracija", json={"izmereno": izm}, headers=H).get_json()["faktor"]
         self.assertEqual(a, b)
 
+    def test_old_sheet_twice_is_the_same(self):
+        """No control sheet printed since 1.5.0 (old sheet in the workshop): the same measure twice = same factor."""
+        a = self.c.post("/api/kalibracija", json={"izmereno": 153}, headers=H).get_json()["faktor"]
+        b = self.c.post("/api/kalibracija", json={"izmereno": 153}, headers=H).get_json()["faktor"]
+        self.assertEqual(a, b)
+
     def test_total_factor_bounded(self):
         for _ in range(6):
             self.c.post("/api/kontrolni", json={}, headers=H)
