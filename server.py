@@ -24,6 +24,7 @@ from flask import (Flask, jsonify, request, send_file, send_from_directory)
 from PIL import Image, ImageDraw
 
 import biblioteka
+import localguard
 import dnevnik
 import profili
 import tabak
@@ -42,6 +43,16 @@ os.makedirs(RADNA, exist_ok=True)
 os.makedirs(IZLAZ, exist_ok=True)
 
 app = Flask(__name__, static_folder=None)
+
+
+@app.before_request
+def _samo_svoj_prozor():
+    """F9 (localguard 1.0): tuđ Host (DNS rebinding) i izmene sa tuđe stranice (CSRF) se odbijaju."""
+    r = localguard.check(request.host, request.method, request.headers.get("Origin"),
+                         request.headers.get("Sec-Fetch-Site"))
+    if r:
+        dnevnik.upisi("odbijen zahtev", f"{request.method} {request.path}: {r}")
+        return jsonify(ok=False, error="nedozvoljen zahtev"), 403
 SLIKE: dict[str, dict] = {}          # id -> {ime, putanja, pod, priprema}
 REDOSLED: list[str] = []             # najnovije prvo
 _KES_IZVOR: dict[str, tuple] = {}    # sid -> (kljuc, jpeg bajtovi)
