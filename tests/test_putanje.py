@@ -48,3 +48,22 @@ class PutanjeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PripremaIzBibliotekeTest(unittest.TestCase):
+    """pregled.jpg in a saved preparation is not offered and never gets the settings applied twice (C2)."""
+    def test_pregled_not_listed_and_opens_source(self):
+        s = fresh()
+        koren = str(D / "lib2"); os.makedirs(koren)
+        img = str(D / "b.jpg")
+        from PIL import Image
+        Image.new("RGB", (300, 200), "green").save(img)
+        biblioteka.sacuvaj(koren, "Moja", img, {"rotacija": 90}, {}, pregled=Image.new("RGB", (30, 20)))
+        c = s.app.test_client()
+        c.post("/api/app", json={"biblioteka": koren}, headers=H)
+        imena = [x["ime"] for x in c.get("/api/pregledaj?put=Moja", headers=H).get_json()["slike"]]
+        self.assertNotIn("pregled.jpg", imena)
+        r = c.post("/api/otvori_iz_biblioteke", json={"put": "Moja/pregled.jpg"}, headers=H).get_json()
+        sl = s.SLIKE[r["slika"]["id"]]
+        self.assertTrue(os.path.basename(sl["putanja"]).startswith("izvor."))
+        self.assertEqual(sl["ime"], "Moja")

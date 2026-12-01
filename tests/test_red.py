@@ -29,3 +29,17 @@ class RedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PresetiTekucaTest(unittest.TestCase):
+    """Preset thumbnails show the selected photo, not the last imported one (C4)."""
+    def test_thumbnail_of_selected(self):
+        s = fresh(); c = s.app.test_client()
+        for boja, ime in (("red", "crvena.jpg"), ("blue", "plava.jpg")):
+            b = io.BytesIO(); Image.new("RGB", (80, 60), boja).save(b, "JPEG"); b.seek(0)
+            c.post("/api/uvoz", data={"fajl": (b, ime)}, headers=H, content_type="multipart/form-data")
+        crvena = s.REDOSLED[1]
+        for url in (f"/api/preset_slika/original?sid={crvena}", f"/api/popuna_slika/boja?sid={crvena}"):
+            r = c.get(url, headers=H)
+            px = Image.open(io.BytesIO(r.data)).convert("RGB").resize((1, 1)).getpixel((0, 0))
+            self.assertGreater(px[0], px[2], url)

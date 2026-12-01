@@ -596,12 +596,20 @@ def stampaj():
 
 # ------------------------------------------------------------- preseti
 
-def _uzorak() -> Image.Image:
-    """Slika na kojoj se prikazuju preseti. Prva iz reda, pa ugradjeni uzorak."""
-    for sid in REDOSLED:
+def _izabrana() -> str | None:
+    """Slika koju korisnik gleda (?sid=), inače prva iz reda (C4: ranije uvek prva)."""
+    sid = request.args.get("sid")
+    if sid in SLIKE:
+        return sid
+    return REDOSLED[0] if REDOSLED else None
+
+
+def _uzorak(prvi: str | None = None) -> Image.Image:
+    """Slika na kojoj se prikazuju preseti: izabrana, pa prva iz reda, pa ugradjeni uzorak."""
+    for sid in ([prvi] if prvi else []) + REDOSLED:
         if sid in SLIKE and os.path.isfile(SLIKE[sid]["putanja"]):
             try:
-                im = ucitaj(SLIKE[sid]["putanja"])
+                im = _mala(sid).copy()  # smanjena kopija iz keša, ne ponovno čitanje celog fajla
                 im.thumbnail((420, 420))
                 return im
             except Exception:
@@ -623,7 +631,7 @@ def popuna_slika(kljuc):
     if kljuc not in POPUNE:
         return jsonify({"greska": "nema te popune"}), 404
     d, r = _stanje()
-    sid = REDOSLED[0] if REDOSLED else None
+    sid = _izabrana()
     boja = (SLIKE[sid]["pod"].get("boja_popune") if sid else None) or "#FFFFFF"
     oznaka = "%s:%s:%s:%s" % (sid or "uzorak", kljuc, boja, r.naziv)
     if oznaka not in _KES_PRESETA:
@@ -665,9 +673,10 @@ def preset_slika(kljuc):
     """Slicica jednog preseta. Kesira se dok se red ne promeni."""
     if kljuc not in PRESETI:
         return jsonify({"greska": "nema tog preseta"}), 404
-    oznaka = (REDOSLED[0] if REDOSLED else "uzorak") + ":" + kljuc
+    sid = _izabrana()
+    oznaka = (sid or "uzorak") + ":" + kljuc
     if oznaka not in _KES_PRESETA:
-        im = PRESETI[kljuc][1](_uzorak())
+        im = PRESETI[kljuc][1](_uzorak(sid))
         b = io.BytesIO()
         im.convert("RGB").save(b, "JPEG", quality=84)
         if len(_KES_PRESETA) > 40:
@@ -929,8 +938,11 @@ def pregledaj():
         return jsonify({"ok": True, "koren": koren, "put": "", "fascikle": [],
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
+    priprema = os.path.isfile(os.path.join(pun, "priprema.json"))
     try:
         for ime in sorted(os.listdir(pun)):
+            if priprema and not ime.lower().startswith("izvor."):
+                continue  # pregled.jpg je već obrađena sličica: otvorena kao slika bi se obradila dvaput
             p = os.path.join(pun, ime)
             if os.path.isdir(p):
                 fascikle.append({"ime": ime,
@@ -981,16 +993,23 @@ def otvori_iz_biblioteke():
     pod = None
     fas = os.path.dirname(pun)
     zapis = os.path.join(fas, "priprema.json")
-    oznaka = None
+    oznaka, ime = None, None
     if os.path.isfile(zapis):
         try:
             with open(zapis, "r", encoding="utf-8") as f:
                 z = json.load(f)
             pod = z.get("podesavanja")
             oznaka = os.path.basename(fas)
-        except Exception:
-            pass
-    nova = _upisi(os.path.basename(pun), pun, pod, oznaka)
+            if not os.path.basename(pun).lower().startswith("izvor."):
+                # podešavanja pripreme važe samo za izvor, nikad za pregled.jpg
+                kand = [os.path.join(fas, f) for f in os.listdir(fas) if f.lower().startswith("izvor.")]
+                if not kand:
+                    return jsonify({"ok": False, "poruka": "Priprema nema izvornu sliku."}), 404
+                pun = kand[0]
+            ime = z.get("naziv") or oznaka
+        except Exception as e:
+            dnevnik.greska("biblioteka", e, "priprema.json nije pročitan")
+    nova = _upisi(ime if oznaka else os.path.basename(pun), pun, pod, oznaka)
     dnevnik.upisi("biblioteka", "otvoreno " + os.path.basename(pun))
     return jsonify({"ok": True, "slika": nova})
 

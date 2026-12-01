@@ -622,6 +622,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <button class="sporedno" id="kal-stampaj" style="flex:1">Odštampaj kontrolni list</button>
           <button class="glavno" id="kal-upisi" style="flex:1">Upiši meru</button>
         </div>
+        <p class="poruka" id="poruka-kal"></p>
         <label class="cek"><input type="checkbox" id="p-lenjir"> Lenjir i na listovima sa slikama</label>
       </div>
     </div>
@@ -632,6 +633,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <input type="text" id="p-biblioteka" style="flex:1">
           <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
         </div>
+        <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
       </div>
     </div>
     <div data-sn="Dnevnik">
@@ -980,7 +982,7 @@ function crtajRed(){
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
     b.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); ukloni(s.id); return; }
-      TEKUCA=s.id; crtajRed();
+      TEKUCA=s.id; crtajRed(); osveziPresete();
     };
     l.appendChild(b);
   });
@@ -1389,9 +1391,9 @@ $('#auto-sve').onclick = async ()=>{
 /* ============================================ preseti */
 function osveziPresete(){
   $$('.plocica[data-preset] img').forEach(im=>{
-    im.src='/api/preset_slika/'+im.closest('.plocica').dataset.preset+'?t='+Date.now(); });
+    im.src='/api/preset_slika/'+im.closest('.plocica').dataset.preset+'?sid='+(TEKUCA||'')+'&t='+Date.now(); });
   $$('.plocica[data-popuna] img').forEach(im=>{
-    im.src='/api/popuna_slika/'+im.closest('.plocica').dataset.popuna+'?t='+Date.now(); });
+    im.src='/api/popuna_slika/'+im.closest('.plocica').dataset.popuna+'?sid='+(TEKUCA||'')+'&t='+Date.now(); });
 }
 function crtajPresete(){
   const d=$('#plocice-preseta'); d.innerHTML='';
@@ -1699,6 +1701,7 @@ function napuniPodesavanja(){
   $$('.tema-dugme').forEach(b=> b.classList.toggle('aktivna', b.dataset.tema===a.tema));
   $('#p-biblioteka').value=a.biblioteka||'';
   $('#p-svi-papiri').checked=!!a.svi_papiri;
+  $('#p-obrezi-rub').checked=!!a.obrezi_rub;
   $('#p-lenjir').checked=!!d.tabak.lenjir;
   const st=d.stampaci[d.izabrani_stampac];
   $('#k-faktor').value=(st.kalibracija/100).toFixed(4)+'  ('+st.kalibracija.toFixed(2)+' %)';
@@ -1809,10 +1812,11 @@ $('#kal-stampaj').onclick = async ()=>{
 };
 $('#kal-upisi').onclick = async ()=>{
   const v=+$('#k-izmereno').value;
-  if(!(v>50 && v<400)){ $('#poruka-rama').textContent='Unesi izmerenu dužinu u milimetrima.'; return; }
+  if(!(v>50 && v<400)){ $('#poruka-kal').textContent='Unesi izmerenu dužinu u milimetrima.'; return; }
   const r=await (await fetch('/api/kalibracija',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({izmereno:v})})).json();
-  if(!r.ok){ $('#poruka-rama').textContent=r.poruka||'Kalibracija nije upisana.'; return; }
+  if(!r.ok){ $('#poruka-kal').textContent=r.poruka||'Kalibracija nije upisana.'; return; }
+  $('#poruka-kal').textContent='Upisano: faktor '+(r.faktor/100).toFixed(4)+'.';
   await povuci(); napuniPodesavanja();
 };
 $('#sacuvaj-pod').onclick = async ()=>{
@@ -1821,6 +1825,7 @@ $('#sacuvaj-pod').onclick = async ()=>{
       tema:document.documentElement.dataset.tema,
       biblioteka:$('#p-biblioteka').value.trim()||null,
       svi_papiri:$('#p-svi-papiri').checked,
+      obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
   dij.close();
