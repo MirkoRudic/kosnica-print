@@ -1810,8 +1810,9 @@ $('#kal-stampaj').onclick = async ()=>{
 $('#kal-upisi').onclick = async ()=>{
   const v=+$('#k-izmereno').value;
   if(!(v>50 && v<400)){ $('#poruka-rama').textContent='Unesi izmerenu dužinu u milimetrima.'; return; }
-  await fetch('/api/kalibracija',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({izmereno:v})});
+  const r=await (await fetch('/api/kalibracija',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({izmereno:v})})).json();
+  if(!r.ok){ $('#poruka-rama').textContent=r.poruka||'Kalibracija nije upisana.'; return; }
   await povuci(); napuniPodesavanja();
 };
 $('#sacuvaj-pod').onclick = async ()=>{

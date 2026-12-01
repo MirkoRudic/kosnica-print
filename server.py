@@ -132,9 +132,19 @@ def sacuvaj_podatke():
 @app.post("/api/kalibracija")
 @profili.menja
 def kalibracija():
-    izm = float((request.get_json(force=True, silent=True) or {}).get("izmereno", 150.0))
+    try:
+        izm = float((request.get_json(force=True, silent=True) or {}).get("izmereno", 150.0))
+    except (TypeError, ValueError):
+        izm = 0.0
     d, _ = _stanje()
-    f = profili.iz_merenja(izm, d["tabak"].get("lenjir_duzina", 150.0))
+    L = d["tabak"].get("lenjir_duzina", 150.0)
+    staro = profili.faktor(d)
+    if not (0.9 * L <= izm <= 1.1 * L):
+        return jsonify({"ok": False, "poruka": "Izmereno %.1f mm je predaleko od %.0f mm. Izmeri lenjir na "
+                        "kontrolnom listu ponovo." % (izm, L)}), 400
+    # Kontrolni list je odštampan sa trenutnim faktorom, pa nova mera ispravlja stari faktor, ne zamenjuje ga
+    # (pre 1.5.0 je svaka druga kalibracija vraćala grešku).
+    f = round(staro * profili.iz_merenja(izm, L), 2)
     profili.stampac_iz(d)["kalibracija"] = f
     profili.sacuvaj(d)
     dnevnik.upisi("kalibracija", "izmereno %.1f mm" % izm, faktor=round(f, 3))
