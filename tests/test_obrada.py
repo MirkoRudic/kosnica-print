@@ -48,3 +48,31 @@ class RasterTest(unittest.TestCase):
             f[:3] = 0
             return int(np.argmax(f))
         self.assertLessEqual(abs(period(a) - period(b)), 2, (period(a), period(b)))
+
+
+class PdfTest(unittest.TestCase):
+    def _pdf(self, w_mm, h_mm, rect_mm):
+        import pymupdf
+        from tests.helpers import D
+        D.mkdir(parents=True, exist_ok=True)
+        put = str(D / f"sken_{w_mm}.pdf")
+        doc = pymupdf.open(); pt = 72 / 25.4
+        pg = doc.new_page(width=w_mm * pt, height=h_mm * pt)
+        x0, y0, x1, y1 = [v * pt for v in rect_mm]
+        pg.draw_rect(pymupdf.Rect(x0, y0, x1, y1), color=(0.1, 0.1, 0.1), fill=(0.1, 0.1, 0.1))
+        doc.save(put); doc.close()
+        return put
+
+    def test_big_page_limited(self):
+        """A 583x825 mm page is not rendered at 400 dpi (9000x13000 px, >1 GB) (C1)."""
+        from obrada import MAX_PDF_PX, ucitaj
+        im = ucitaj(self._pdf(583, 825, (50, 50, 533, 775)))
+        self.assertLessEqual(max(im.size), MAX_PDF_PX)
+
+    def test_white_scanner_edge_removed(self):
+        """SPEC: the white scanner edge is taken off - no white band left around the photo (C5)."""
+        from obrada import ucitaj
+        im = ucitaj(self._pdf(210, 297, (60, 80, 150, 200)))
+        a = np.asarray(im.convert("L"))
+        for kraj in (a[0, :], a[-1, :], a[:, 0], a[:, -1]):
+            self.assertLess(float(kraj.mean()), 100.0)

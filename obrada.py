@@ -82,6 +82,7 @@ class Podesavanja:
 # ----------------------------------------------------------------------
 
 PDF_DPI = 400
+MAX_PDF_PX = 7000   # duža strana renderovanog PDF-a: A4 na 400 dpi je 4677; A1 bi bez granice bio 13000 px i >4 GB RAM
 
 
 def _iz_pdf(putanja: str, dpi: int = PDF_DPI) -> Image.Image:
@@ -99,6 +100,7 @@ def _iz_pdf(putanja: str, dpi: int = PDF_DPI) -> Image.Image:
             if d.page_count < 1:
                 raise ValueError("PDF nema nijednu stranu.")
             s = d.load_page(0)
+            dpi = min(dpi, MAX_PDF_PX * 72.0 / max(1.0, s.rect.width, s.rect.height))
             m = fitz.Matrix(dpi / 72.0, dpi / 72.0)
             p = s.get_pixmap(matrix=m, alpha=False)
             return Image.frombytes("RGB", (p.width, p.height), p.samples)
@@ -128,9 +130,10 @@ def _skini_praznu_ivicu(im: Image.Image, prag: int = 247) -> Image.Image:
         return im
     y0, y1 = int(np.argmax(red)), len(red) - int(np.argmax(red[::-1]))
     x0, x1 = int(np.argmax(kol)), len(kol) - int(np.argmax(kol[::-1]))
-    d = max(2, min(im.size) // 200)                  # vrati malo vazduha
-    x0, y0 = max(0, x0 - d), max(0, y0 - d)
-    x1, y1 = min(im.size[0], x1 + d), min(im.size[1], y1 + d)
+    # SPEC: beli rub se skida. Pre 1.5.0 se vraćalo min/200 px „vazduha“, koji je završio u prozoru rama
+    # (≈0,6 mm, napust ogledalom ga udvostruči). Sada se seče 1 px unutra, da ne ostane ni poluprazna ivica.
+    x0, y0 = min(x0 + 1, x1 - 1), min(y0 + 1, y1 - 1)
+    x1, y1 = max(x1 - 1, x0 + 1), max(y1 - 1, y0 + 1)
     if (x1 - x0) < 32 or (y1 - y0) < 32:
         return im
     return im.crop((x0, y0, x1, y1))
