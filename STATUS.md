@@ -4,6 +4,8 @@ Verzija **1.4.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Deskt
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 01.12 (1.4.1): favicon strane sa ikonicom app (P3).
+
 - 01.12 (1.4.0): Podešavanja u dve kolone (UI12, settingsnav.js 1.0); version.js 1.3 sa svojim dugmetom (bilo sistemsko); appwindow 1.3 (ikonica u traci zadataka, restart posle ažuriranja ne zapinje).
 - 30.11 (1.3.0): sopstveni prozor (WebView2, P3) umesto Edge --app; X gasi app (P4). `zahtevi.txt` → `requirements.txt` (update pokreće pip i instalira pywebview).
 - 24.11: repo i ažuriranje iz app (V2/V3), Edge `--app` + ikonica pored sata (P3/P4), folder premešten u `Desktop\VAJB`.
