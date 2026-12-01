@@ -31,3 +31,20 @@ class JasnocaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RasterTest(unittest.TestCase):
+    """Preview works on a 1400 px copy, the print on the full image: the raster must look the same (A3)."""
+    def test_preview_and_print_same_dot_size(self):
+        from obrada import _raster
+        big = slika().resize((2800, 2100))
+        small = big.resize((1400, 1050), Image.LANCZOS)
+        a = np.asarray(_raster(small).convert("L").resize((700, 525), Image.LANCZOS), np.float32)
+        b = np.asarray(_raster(big).convert("L").resize((700, 525), Image.LANCZOS), np.float32)
+        # dot period through the mean autocorrelation along a row
+        def period(x):
+            r = x.mean(0) - x.mean()
+            f = np.abs(np.fft.rfft(r))
+            f[:3] = 0
+            return int(np.argmax(f))
+        self.assertLessEqual(abs(period(a) - period(b)), 2, (period(a), period(b)))

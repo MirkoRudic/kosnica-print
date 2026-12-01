@@ -300,14 +300,24 @@ def _toniraj(im: Image.Image, tamna, svetla) -> Image.Image:
     return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
 
 
+REF_STRANA = 1400.0  # pregled radi nad izvorom smanjenim na ovoliko (server.MALA_STRANA); otisak nad punim
+
+
+def _merilo(im: Image.Image) -> float:
+    """Efekti u pikselima rastu sa slikom, da pregled i otisak izgledaju isto (SPEC §2)."""
+    return max(im.size) / REF_STRANA
+
+
 def _plakat(im: Image.Image) -> Image.Image:
-    m = jasnoca(im, 40).filter(ImageFilter.GaussianBlur(1.8))
+    m = jasnoca(im, 40).filter(ImageFilter.GaussianBlur(1.8 * _merilo(im)))
     m = ImageEnhance.Color(m).enhance(1.7)
     return ImageOps.posterize(m, 3)
 
 
-def _raster(im: Image.Image, cel: int = 6) -> Image.Image:
-    """Klasican raster pod 45 stepeni."""
+def _raster(im: Image.Image, cel: float | None = None) -> Image.Image:
+    """Klasican raster pod 45 stepeni; tačka je 6 px na slici od 1400 px, srazmerno na većoj."""
+    if cel is None:
+        cel = max(2.0, 6.0 * _merilo(im))
     g = np.asarray(_siva(im)).astype(np.float32) / 255.0
     H, W = g.shape
     S = 3
