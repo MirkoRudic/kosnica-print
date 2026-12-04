@@ -21,6 +21,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 ## Otvoreno
 - Zaglavlje sa vrstama štampe: simulacija https://claude.ai/artifact/RkGhZyXcBS8hQoQKwLVXQv čeka potvrdu (pitanje: zupčanik dole levo ili u zaglavlju).
 - Sadržaj tabova Magneti i Šolja nije definisan.
+- **Prelom** (letci, lifleti, vizitke, plakati — 04.12.2026): simulacija https://claude.ai/artifact/R3GnRBifTo8HnpBkKQZ7af čeka potvrdu (R11). Dogovoreno: zaseban modul (editor ide i na sajt), naši fontovi izdvojeni + set Google fontova + uvoz svog fonta. Predlog tehnike: Fabric.js samo crta i čuva scenu (JSON u mm); PDF za štampu pravi Python (reportlab, fontovi ugrađeni, slike iz originala) — pravilo „ništa od obrade u pregledaču“ ostaje.
 - Tunnel: pre otvaranja spolja — Ugasi samo sa 127.0.0.1, sakriti „Izaberi fasciklu…“.
 - Stari `podaci/dnevnik.log` može da se obriše.
 
