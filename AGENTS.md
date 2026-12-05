@@ -62,7 +62,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 |---|---|
 | **F1** | folderi se zovu `podaci/` i `izlaz/`, ne `data/`. Iz foldera aplikacije izlazi samo biblioteka (podrazumevano `Documents\Foto Ramići`, Mirko je bira). Radne kopije uvezenih slika su u `podaci/slike/`; one koje nisu u redu (`podaci/red.json`) brišu se pri startu. Preimenovanje bi tražilo migraciju profila i biblioteke, pa se ne dira. Dnevnik je u `podaci/logs/`. |
 | **P2** | port **8733**, van opsega 8800–8899. Upisan takav u `APPLICATIONS.md`; menjanje bi tražilo i prečicu, `.vbs` i bukmarke. |
-| **UI1** | ne koristi `moduli/static/base.css` — aplikacija ima svoju paletu sa tri teme (svetla/tamna/sepija). Pravila UI1 i UI8 su rešena u `deo_glava.html`. |
+| **UI1** | ne koristi `moduli/static/base.css` — aplikacija ima svoju paletu sa tri teme (svetla/tamna/sepija). UI8 je rešen u `deo_glava.html`; UI1 `overflow-y:scroll;scrollbar-gutter:stable` samo u uskom `@media` (≤860 px, strana skroluje) — širok raspored namerno nema skrol strane (skroluju kolone). Skraćivanje sa „…“ (PR6) još nije uklonjeno. |
 | **UI4** | ne koristi `moduli/static/dialog.js` — dijalozi su sopstveni `<dialog>` elementi u stilu aplikacije (`poruka`, `potvrdi`, `pitajNaziv`). Nema `alert/confirm/prompt` ni `title=`; oblačići idu kroz `data-savet`. |
 | **UI11** | nema otiska u adresi jer CSS i JS nisu zasebni fajlovi — ulepljeni su u `index.html`. |
 | **F2** | `profili.py` nije `moduli/settings.py` jer nosi i profile ramova i štampača sa kalibracijom, ne samo podešavanja. Isto ponašanje kao modul: atomski upis, `.rezerva`, pokvaren fajl → `.pokvaren.json` + rezerva; rute koje menjaju profile drže `profili.BRAVA` (`@profili.menja`). |
