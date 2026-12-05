@@ -1,3 +1,39 @@
+# Košnica Print — pun QA (R20), 05.12.2026
+
+**Pokrivenost 281/281 (OK 211, NALAZ 64, NE MOŽE 6); sveži prolaz: čist (drugi).**
+
+Polazna verzija 1.5.0 (`main`, c49afa5), popravke na grani `qa-2026-12-05` → **1.5.2**. Na `main` ništa nije išlo (tiho ažuriranje u radionici ne vuče popravke dok se grana ne pogleda).
+
+## Ukratko
+| Nađeno | Potvrđeno (P0/P1 ≥ 80) | Popravljeno | Ostalo | Krugova |
+|---|---|---|---|---|
+| 46 nalaza od 5 pregledača + 1 P1 / 14 P2 iz svežih prolaza | 13 od 13 proverenih (+ S1) | 9 (+ localguard 1.2) | P2 spisak ispod; L1 kalibracija (P1, sigurnost 75) | 2 (sveži prolaz 1: S1; sveži prolaz 2: čist) |
+
+## Popravljeno (svaka sa testom koji pada bez nje)
+- **K1/PR1** uzak prozor (< 860 px) nije mogao da se skroluje — Štampaj, kartice, Podešavanja nedostupni (`test_uzak`).
+- **K3 + S1** margina/razmak/ram pri kojima na list ne staje nijedan magnet: sada odbijeno na svim putevima (izbor, izmena, brisanje rama, margina, razmak, kalibracija, Iskoristi list do kraja, `/api/podaci`) jednom proverom `_ne_staje`; PDF/štampa kažu razlog; Štampaj ne piše „1 otisak“ kad je 0 (`test_tabak_ivica`, `test_ram_staje`).
+- **L2** `provera.py` je menjao Mirkova podešavanja (ivica, razmak, ram) — sada samo `probno=1` (`test_provera`).
+- **PR2/L9** `priprema.json` atomski sa rezervom; stari izvor se ne briše pre nego što je novi upisan (F8; izuzetak: jedna `.rezerva` pored fajla, upisano u AGENTS) (`test_biblioteka`).
+- **PR3** greške ruta (500) idu u dnevnik sa tracebackom; korisnik dobija kratku poruku na srpskom, ne tekst izuzetka (`test_greske`).
+- **PR4** appwindow 1.4: drugi start dovodi prozor napred (`allow_foreground`) — *nije provereno na Windows-u*.
+- **PR5** restart posle ažuriranja po V2: bind proba porta do 15 s, pa gašenje starog procesa — *taskkill nije proveren na Windows-u*.
+- **localguard 1.0 → 1.2** (iz vajb-osnova): tuđa stranica se odbija i za GET (bilo je samo za POST).
+
+## Ostalo (nije popravljano)
+- **L1 (P1, sigurnost 75):** mera sa lenjira na listu **sa slikama** deli se faktorom poslednjeg kontrolnog lista, ne faktorom kojim je taj list odštampan — tačno izmerenih 150,0 mm vraća staru grešku (sledeći otisak 151,49 mm). Treba Mirkova potvrda da li se ta mera koristi.
+- **D3 (P1, 70):** SPEC „Nije provereno“ ne navodi šta nije provereno na pravom računaru (samo STATUS).
+- P2: PR6 imena sa „…“ (UI1); D1/PR15 ATTEMPTS bez datuma; K2 dvoklik Sačuvaj ram → dva rama; K4 dvoklik na pripremu u Biblioteci; K5 tekuća slika/kartica posle osvežavanja; K6 izmene u poslednjih 120 ms; K8 klik van dijaloga; K9 papir prikazan ≠ sačuvan; K10 glif ⚠; L3/L13 API bez provere tipova (500); L4 nestao fajl obara PDF celog reda; L5 dva PDF-a u istoj sekundi isto ime; L7 negativan napust; L8 keš sličica popune; L10 `stariji_od=0`; L11 testovi pišu u pravi dnevnik; L12 update.py (popravljeno u modulu update 1.5 na grani vajb-osnova, kopija ovde još 1.4); L14 pregled pripreme dugog imena; B1 nema `X-Frame-Options`; B2 `izvor` iz priprema.json; B3 brisanje iz reda proverava putanju podniskom; PR7–PR14; svez: Iskoristi list do kraja ne uzima trenutne vrednosti, negativna margina kroz API, SPEC „< 860“ a granica je ≤ 860.
+
+## Proveri ti
+1. **Štampa na pravom štampaču** (najviše se koristi): Ramić → Štampaj → izaberi štampač i papir → odštampa se onoliko magneta koliko piše u dijalogu → ako ne, pošalji snimak dijaloga i `podaci/logs` dnevnik.
+2. **Ažuriranje u radionici:** Podešavanja → Verzija → Ažuriraj odmah (kad grana uđe u main) → za ≤ 20 s prozor se sam osveži, u Task Manager-u jedan proces → ako ne, dnevnik.
+3. **Prečica i prozor:** dvoklik na „Košnica Print“ → prozor bez adresne trake, ikonica pored sata; ponovni dvoklik dok radi → isti prozor napred; X → app se ugasi i ikonica nestane → ako ne, snimak + dnevnik.
+4. **Izaberi… fascikla biblioteke:** Podešavanja → Biblioteka → Izaberi… → Windows prozor ispred app → putanja upisana → ako ne, snimak.
+
+Potrošnja: 5 pregledača + 2 potvrde + 2 kruga popravki + 2 sveža prolaza; zajedno sa ostale 4 app ~45 agenata, ~8 M tokena, ~2,5 h.
+
+---
+
 # Košnica Print — pun QA (R20), 01.12.2026
 
 Polazna verzija 1.4.3 (`main`, 7ef360c), popravke na grani `qa-2026-12-01` → 1.5.0. Postupak: `vajb-osnova/moduli/qa/QUALITY_ASSURANCE.md`.
