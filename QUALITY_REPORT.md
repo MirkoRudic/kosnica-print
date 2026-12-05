@@ -30,7 +30,7 @@ Polazna verzija 1.5.0 (`main`, c49afa5), popravke na grani `qa-2026-12-05` → *
 3. **Prečica i prozor:** dvoklik na „Košnica Print“ → prozor bez adresne trake, ikonica pored sata; ponovni dvoklik dok radi → isti prozor napred; X → app se ugasi i ikonica nestane → ako ne, snimak + dnevnik.
 4. **Izaberi… fascikla biblioteke:** Podešavanja → Biblioteka → Izaberi… → Windows prozor ispred app → putanja upisana → ako ne, snimak.
 
-Potrošnja: 5 pregledača + 2 potvrde + 2 kruga popravki + 2 sveža prolaza; zajedno sa ostale 4 app 40 agenata, ~8 M tokena, ~2,5 h.
+Potrošnja: 5 pregledača + 2 potvrde + 2 kruga popravki + 2 sveža prolaza; zajedno sa ostale 4 app 40 agenata, ~8 M tokena, ~2 h 10 min.
 
 ---
 
