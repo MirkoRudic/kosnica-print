@@ -1257,6 +1257,29 @@ def vec_radi(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _health(url: str) -> dict | None:
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "/health", timeout=2) as o:
+            return json.loads(o.read())
+    except Exception:
+        return None  # nema servera ili nije ova app: pozivalac odlučuje šta dalje
+
+
+def prikazi_postojeci(url: str) -> bool:
+    """P3: drugi start (Windows mu je dao prvi plan) prenosi to pravo na pokrenutu app, pa tek onda /api/prikazi."""
+    import urllib.request
+    pid = (_health(url) or {}).get("pid")
+    if pid:
+        prozor.appwindow.allow_foreground(pid)
+    try:
+        z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
+                                   method="POST")
+        return b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")
+    except Exception:
+        return False  # stari server bez /api/prikazi ili ne odgovara: otvara se prozor (prozor.otvori)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8733))
     url = "http://127.0.0.1:%d" % port
@@ -1279,14 +1302,7 @@ if __name__ == "__main__":
         sys.argv.append("--bez-pregledaca")
     # Dvoklik dok vec radi: ne rusi se na "port zauzet", samo otvori prozor.
     elif vec_radi(port):
-        import urllib.request
-        try:
-            z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
-                                       method="POST")
-            prikazan = b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")
-        except Exception:
-            prikazan = False
-        if not prikazan:
+        if not prikazi_postojeci(url):
             prozor.otvori(url)
         sys.exit(0)
 
