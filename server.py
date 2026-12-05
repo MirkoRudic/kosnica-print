@@ -160,6 +160,17 @@ def _stanje():
 
 # ----------------------------------------------------------------- interfejs
 
+def _ne_staje(d: dict, i: int | None = None, lenjir: bool | None = None) -> str | None:
+    """S1/K3: jedna provera za svaki put koji menja ram, tabak ili kalibraciju — poruka ako ne staje nijedan magnet."""
+    r = profili.ram_iz(d, i)
+    t = d["tabak"]
+    if tabak.raspored(r, t, profili.faktor(d), lenjir)["po_tabaku"] >= 1:
+        return None
+    return ("Ram „%s“ sa napustom ne staje na list %.0f×%.0f mm uz marginu %g mm i razmak %g mm — "
+            "ne staje nijedan magnet. Smanji marginu ili izaberi manji ram."
+            % (r.naziv, t["sirina"], t["visina"], t["ivica"], t["razmak"]))
+
+
 @app.get("/")
 def pocetna():
     return send_from_directory(os.path.join(OVDE, "static"), "index.html")
@@ -201,9 +212,11 @@ def sacuvaj_podatke():
         if not isinstance(d["ramovi"], list) or not d["ramovi"]:
             raise TypeError("ramovi")
         profili.ram_iz(d), profili.stampac_iz(d), profili.faktor(d)
-        tabak.raspored(profili.ram_iz(d), d["tabak"], profili.faktor(d))
+        nema = _ne_staje(d)
     except (KeyError, TypeError, ValueError, IndexError, AttributeError) as e:
         return jsonify({"ok": False, "poruka": "Podešavanja nisu ispravna (%s)." % e}), 400
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     return jsonify({"ok": True})
 
@@ -230,6 +243,9 @@ def kalibracija():
         return jsonify({"ok": False, "poruka": "Ukupna ispravka bi bila %.1f %%. Odštampaj novi kontrolni list "
                         "i izmeri njega." % f}), 400
     profili.stampac_iz(d)["kalibracija"] = f
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("kalibracija", "izmereno %.1f mm" % izm, faktor=round(f, 3))
     return jsonify({"ok": True, "faktor": f})
@@ -443,6 +459,10 @@ def pdf():
 
     d, r = _stanje()
     f = profili.faktor(d)
+    lenjir = bool(telo.get("lenjir", d["tabak"].get("lenjir", True)))
+    nema = _ne_staje(d, lenjir=lenjir)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema, "greska": nema}), 400
     slike = []
     for sid in redosled:
         if sid not in SLIKE:
@@ -453,8 +473,7 @@ def pdf():
 
     ime = "magneti_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
     put = os.path.join(IZLAZ, ime)
-    info = tabak.slozi_pdf(slike, r, d["tabak"], put, faktor=f,
-                           lenjir=bool(telo.get("lenjir", d["tabak"].get("lenjir", True))))
+    info = tabak.slozi_pdf(slike, r, d["tabak"], put, faktor=f, lenjir=lenjir)
     info["ime"] = ime
     return jsonify(info)
 
@@ -589,7 +608,7 @@ def pre_stampe():
     f = profili.faktor(d)
     rasp = tabak.raspored(r, d["tabak"], f, bool(t.get("lenjir", d["tabak"].get("lenjir", True))))
     ukupno = len(ids) * kopija
-    po = max(1, rasp["po_tabaku"])
+    po = rasp["po_tabaku"]                          # 0 kad ništa ne staje: ne prikazuj 1 list
     try:
         import stampa_win
         s = profili.stampac_iz(d)
@@ -600,8 +619,9 @@ def pre_stampe():
     except Exception:
         ime, papir, dostupna = "—", "—", False
     return jsonify({"ok": True, "slika": len(ids), "kopija": kopija,
-                    "otisaka": ukupno, "po_tabaku": po,
-                    "tabaka": max(1, math.ceil(ukupno / po)),
+                    "otisaka": ukupno if po else 0, "po_tabaku": po,
+                    "tabaka": max(1, math.ceil(ukupno / po)) if po else 0,
+                    "poruka": _ne_staje(d, lenjir=bool(t.get("lenjir", d["tabak"].get("lenjir", True)))),
                     "stampac": ime, "papir": papir, "stampa_moguca": dostupna})
 
 
@@ -622,6 +642,9 @@ def stampaj():
     kopija = max(1, int(t.get("kopija", 1)))
     lenjir = bool(t.get("lenjir", d["tabak"].get("lenjir", True)))
     f = profili.faktor(d)
+    nema = _ne_staje(d, lenjir=lenjir)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     ime, medij, ulaz = _cilj(d)
     try:
         slike = _otisci(ids, kopija, r)
@@ -758,17 +781,15 @@ def sacuvaj_ram():
         return jsonify({"ok": False,
                         "poruka": "Rez mora biti veći od prozora, inače nema preklopa."}), 400
 
-    r_nov = profili.Ram(naziv=nov["naziv"], prozor_s=nov["prozor_s"], prozor_v=nov["prozor_v"],
-                        rez_s=nov["rez_s"], rez_v=nov["rez_v"], napust=nov["napust"], ostro=nov["ostro"])
-    if tabak.raspored(r_nov, d["tabak"], profili.faktor(d))["po_tabaku"] < 1:
-        return jsonify({"ok": False, "poruka": "Ram sa napustom ne staje na list (%.0f×%.0f mm)."
-                        % (d["tabak"]["sirina"], d["tabak"]["visina"])}), 400
     i = int(t.get("indeks", -1))
     if 0 <= i < len(d["ramovi"]):
         d["ramovi"][i] = nov
     else:
         d["ramovi"].append(nov)
         i = len(d["ramovi"]) - 1
+    nema = _ne_staje(d, i)                          # i kad se menja ram koji nije izabran
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     if t.get("izaberi", True):
         d["izabrani_ram"] = i
     profili.sacuvaj(d)
@@ -786,6 +807,9 @@ def izaberi_ram(i):
     if not (0 <= i < len(d["ramovi"])):
         return jsonify({"ok": False, "poruka": "Nema tog rama."}), 404
     d["izabrani_ram"] = i
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("ram", "izabran " + d["ramovi"][i].get("naziv", "?"))
     return jsonify({"ok": True, "izabrani_ram": i})
@@ -800,7 +824,12 @@ def obrisi_ram(i):
     if not (0 <= i < len(d["ramovi"])):
         return jsonify({"ok": False, "poruka": "Nema tog rama."}), 404
     obrisan = d["ramovi"].pop(i)
+    if i < d["izabrani_ram"]:                       # izabrani ram ostaje izabran i posle pomeranja
+        d["izabrani_ram"] -= 1
     d["izabrani_ram"] = min(d["izabrani_ram"], len(d["ramovi"]) - 1)
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": "Posle brisanja bi bio izabran drugi ram. " + nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("ram", "obrisan " + obrisan.get("naziv", "?"))
     return jsonify({"ok": True, "ramovi": d["ramovi"], "izabrani_ram": d["izabrani_ram"]})
@@ -847,9 +876,10 @@ def podesi_app():
         if k in t:
             a[k] = t[k]
     nov = dict(d["tabak"], **{k: t[k] for k in ("ivica", "razmak", "lenjir", "lenjir_duzina") if k in t})
-    if any(k in t for k in ("ivica", "razmak", "lenjir")) and \
-            tabak.raspored(profili.ram_iz(d), nov, profili.faktor(d))["po_tabaku"] < 1:
-        return jsonify({"ok": False, "poruka": "Sa tom marginom i razmakom ne staje nijedan magnet."}), 400
+    if nov != d["tabak"]:                           # tema/fascikla se čuvaju i na profilu starije verzije bez mesta
+        nema = _ne_staje(dict(d, tabak=nov))
+        if nema:
+            return jsonify({"ok": False, "poruka": nema}), 400
     d["tabak"] = nov
     profili.sacuvaj(d)
     dnevnik.upisi("podesavanja", "", **{k: v for k, v in t.items() if k != "biblioteka"})
@@ -1163,6 +1193,9 @@ def tabak_maks():
                         "ivica": ivica, "razmak": razmak})
     d["tabak"]["ivica"] = ivica
     d["tabak"]["razmak"] = razmak
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("tabak", "najgušći raspored", ivica=ivica, razmak=razmak,
                   po_tabaku=rasp["po_tabaku"])

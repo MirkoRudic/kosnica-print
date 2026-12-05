@@ -1563,10 +1563,10 @@ function sveIdeve(){
 }
 async function osveziSazetak(){
   const ids=sveIdeve(), kop=+$('#s-kopija').value;
-  const R=PODACI.raspored, po=Math.max(1,R.po_tabaku);
-  const uk=ids.length*kop;
+  const R=PODACI.raspored, po=R.po_tabaku;
+  const uk=po ? ids.length*kop : 0;                 // S1: kad ništa ne staje, nema ni otisaka ni listova
   $('#s-otisaka').textContent=uk;
-  $('#s-tabaka').textContent=Math.max(1, Math.ceil(uk/po));
+  $('#s-tabaka').textContent=po ? Math.max(1, Math.ceil(uk/po)) : 0;
   $('#pregled-stampe').src='/api/pregled/'+(ids[0]||TEKUCA)+'?dpi=100&t='+Date.now();
 }
 $('#dugme-stampaj').onclick = async ()=>{
@@ -1586,6 +1586,10 @@ $('#dugme-stampaj').onclick = async ()=>{
     $('#s-stampac').innerHTML='<option>—</option>';
     $('#s-papir').innerHTML='<option>—</option>';
     $('#s-poruka').textContent='Štampa nije dostupna na ovoj mašini — napravi PDF.';
+    $('#stampa-potvrdi').disabled=true;
+  }
+  if(!PODACI.raspored.po_tabaku){
+    $('#s-poruka').textContent='Na list ne staje nijedan magnet — smanji marginu u Tabaku ili izaberi manji ram.';
     $('#stampa-potvrdi').disabled=true;
   }
   $('#s-kopija').max=Math.max(1,PODACI.raspored.po_tabaku);
@@ -1627,7 +1631,7 @@ $('#dugme-pdf').onclick = async ()=>{
       body:JSON.stringify({ids:RED.map(s=>s.id), kopija:+$('#kopija').value,
                            lenjir:$('#lenjir').checked})})).json();
     if(r.ime) window.open('/api/preuzmi/'+r.ime,'_blank');
-    else poruka(r.greska||'PDF nije napravljen.');
+    else poruka(r.poruka||r.greska||'PDF nije napravljen.', 'PDF nije napravljen');
   }catch(e){ poruka('PDF nije napravljen: '+e); }
   b.disabled=false; b.textContent='Napravi PDF umesto štampe';
 };
@@ -1732,8 +1736,9 @@ function crtajListuRamova(){
       +'<b>'+ucini(r.naziv)+'</b><span class="mono">'
       +r.prozor_s.toFixed(1)+'×'+r.prozor_v.toFixed(1)+'</span>';
     b.onclick=async ()=>{
+      const o=await (await fetch('/api/izaberi_ram/'+i,{method:'POST'})).json();
+      if(!o.ok){ poruka(o.poruka||'Ram nije izabran.', 'Ram nije izabran'); return; }   // S1
       RAM_INDEKS=i;
-      await fetch('/api/izaberi_ram/'+i,{method:'POST'});
       await povuci();
       crtajListuRamova(); napuniPoljaRama();
       IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziPresete();
