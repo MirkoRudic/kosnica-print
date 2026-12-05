@@ -52,6 +52,10 @@ ikonica nego znak aplikacije, pa je svoj.
 - Stari dnevnik `podaci/dnevnik.log` je ostao od pre prelaska na `applog`;
   može da se obriše ručno.
 
+## „Staje bar jedan magnet“ (S1)
+
+Svaka ruta koja menja ram, izabrani ram, tabak ili kalibraciju pre `profili.sacuvaj` zove `_ne_staje(d)` (server.py) i vraća 400 sa njenom porukom. Nova ruta te vrste — isto, i test u `tests/test_ram_staje.py`.
+
 ## Ažuriranje (V2/V3)
 
 Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `update.py` (kopija iz Nadzora), `/api/update`, `server.py --restart`. Verzija u `version.py`. `--restart` gasi stari server kroz `ugasi_stari` (bind proba do 15 s, pa `taskkill` pid-a iz `/health`); ako port ostane zauzet, novi server se ne diže (red u dnevniku). Drugi start: `prikazi_postojeci` (`allow_foreground(pid)` pa `/api/prikazi`).
