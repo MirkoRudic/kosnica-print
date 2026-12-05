@@ -45,6 +45,21 @@ os.makedirs(IZLAZ, exist_ok=True)
 app = Flask(__name__, static_folder=None)
 
 
+def _greska(radnja: str, e: BaseException, poruka: str, kod: int = 500, kontekst: str = ""):
+    """L4: pun traceback u dnevnik (sa rutom), korisniku kratka poruka na srpskom, bez teksta izuzetka."""
+    dnevnik.greska(radnja, e, ("%s %s %s" % (request.method, request.path, kontekst)).strip())
+    return jsonify({"ok": False, "poruka": poruka, "greska": poruka}), kod
+
+
+@app.errorhandler(Exception)
+def _neuhvacena(e):
+    """L5: greška koju ruta nije uhvatila ide u dnevnik (pod pythonw nema stderr), ne kao HTML 500."""
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    return _greska("ruta", e, "Nešto nije uspelo. Detalji su u dnevniku.")
+
+
 RED_FAJL = os.path.join(OVDE, "podaci", "red.json")
 
 
@@ -511,7 +526,7 @@ def stampaci():
                         "ulazi": stampa_win.izvori_papira(ime),
                         "medij": medij, "ulaz": ulaz})
     except Exception as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Ne mogu da pročitam štampače.", kontekst=str(ime))
 
 
 @app.post("/api/stampac")
@@ -550,7 +565,7 @@ def kontrolni_stampa():
         izv["ok"] = True
         return jsonify(izv)
     except Exception as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Kontrolni list nije odštampan.", kontekst=str(ime))
 
 
 def _otisci(ids, kopija, ram):
@@ -615,8 +630,8 @@ def stampaj():
                                           lenjir=lenjir, probno=bool(t.get("probno")),
                                           medij=medij, ulaz=ulaz)
     except Exception as e:
-        dnevnik.greska("stampa", e, "%d slika na %s" % (len(ids), ime))
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.",
+                       kontekst="%d slika na %s" % (len(ids), ime))
     izv["ok"] = True
     dnevnik.upisi("stampa", "%d otisaka na %d tabaka, %s" %
                   (len(slike), izv.get("tabaka", 1), ime))
@@ -677,7 +692,7 @@ def popuna_slika(kljuc):
             jezgro = smesti(mala, px(r.prozor_s), px(r.prozor_v), p)
             puna = napust(jezgro, r, p.dpi, kljuc, boja)
         except Exception as e:
-            return jsonify({"greska": str(e)}), 500
+            return _greska("popuna", e, "Pregled popune nije napravljen.", kontekst=str(kljuc))
         w, h = puna.size
         rub = h * (r.napust + r.preklop_v) / r.puna_v        # napust + preklop, u px
         visina = max(8, int(rub * 2.4))
@@ -812,7 +827,7 @@ def iz_stl():
                              "Unesi mere ručno.")
         return jsonify(izv)
     except Exception as e:
-        return jsonify({"ok": False, "poruka": "Ne mogu da pročitam STL: %s" % e}), 400
+        return _greska("stl", e, "Ne mogu da pročitam STL.", kod=400)
     finally:
         try:
             os.remove(put)
@@ -984,7 +999,7 @@ def pregledaj():
                               "put": os.path.join(rel, ime).replace("\\", "/"),
                               "bajtova": os.path.getsize(p)})
     except OSError as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("biblioteka", e, "Ne mogu da pročitam fasciklu.")
     return jsonify({"ok": True, "koren": koren, "put": rel.replace("\\", "/"),
                     "gore": os.path.dirname(rel.rstrip("/")).replace("\\", "/") if rel else None,
                     "fascikle": fascikle, "slike": slike})
@@ -1085,8 +1100,7 @@ def biblioteka_sacuvaj():
                                 "ostro": r.ostro},
                                pregled=im, prepisi=t.get("prepisi") or None)
     except Exception as e:
-        dnevnik.greska("priprema", e, naziv)
-        return jsonify({"ok": False, "poruka": "Ne mogu da snimim: %s" % e}), 500
+        return _greska("priprema", e, "Ne mogu da snimim pripremu. Detalji su u dnevniku.", kontekst=naziv)
     s["priprema"] = z["fascikla"]
     dnevnik.upisi("priprema", "sačuvana " + z["fascikla"])
     return jsonify({"ok": True, "zapis": z})
