@@ -27,7 +27,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `sastavi.py` | sastavlja `static/index.html` iz delova |
 | `prozor.py` | P3/P4: sopstveni prozor (`appwindow.py`, VAJB modul, WebView2, localStorage u `podaci/webview`; server tada ide u svoju nit, prozor na glavnu), Edge `--app` (profil `podaci/edge`) ako WebView2 nije dostupan ili uz `--edge`; ikonica pored sata (pystray), X i Ugasi gase app |
 | `localguard.py` | F9 (VAJB 1.0): `before_request` u `server.py` odbija tuđ Host i izmene sa tuđe stranice |
-| `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9 (svoj `podaci/tmp/tests`) |
+| `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9, biblioteka (F8), greške ruta, restart (svoj `podaci/tmp/tests`). UI testovi (Playwright, preskaču se bez njega) dižu server na test podacima u niti: `helpers.serve(9118)`. |
 | `requirements.txt` | paketi (do 1.3.0 se zvao `zahtevi.txt`; preimenovan da `update.py` pokrene pip kad se promeni) |
 | `PripremaMagneta.vbs` | pokretanje bez konzole; prečicu „Košnica Print“ na Desktopu pravi/osvežava pri svakom pokretanju |
 
@@ -54,7 +54,11 @@ ikonica nego znak aplikacije, pa je svoj.
 
 ## Ažuriranje (V2/V3)
 
-Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `update.py` (kopija iz Nadzora), `/api/update`, `server.py --restart`. Verzija u `version.py`.
+Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `update.py` (kopija iz Nadzora), `/api/update`, `server.py --restart`. Verzija u `version.py`. `--restart` gasi stari server kroz `ugasi_stari` (bind proba do 15 s, pa `taskkill` pid-a iz `/health`); ako port ostane zauzet, novi server se ne diže (red u dnevniku). Drugi start: `prikazi_postojeci` (`allow_foreground(pid)` pa `/api/prikazi`).
+
+## Greške ruta (L4/L5)
+
+Neuhvaćena greška ide kroz `@app.errorhandler(Exception)` u dnevnik (`ruta`, sa putanjom); pod `pythonw` nema stderr, pa bez toga ne ostaje trag. Rute vraćaju `_greska(radnja, e, poruka)` — kratka srpska poruka, nikad `str(e)`. `provera.py` (koren app) samo čita: `PORT=<port> python provera.py`.
 
 ## Izuzeci od RULES.md
 
