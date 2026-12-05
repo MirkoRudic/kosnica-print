@@ -1,8 +1,7 @@
 """UI1/K1: on a narrow window the page scrolls, so Štampaj below the editor can be reached (Playwright)."""
-import threading
 import unittest
 
-from tests.helpers import fresh
+from tests.helpers import serve
 
 try:
     from playwright.sync_api import sync_playwright
@@ -16,10 +15,7 @@ PORT = 9118
 class UzakProzorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from werkzeug.serving import make_server
-        s = fresh()
-        cls.srv = make_server("127.0.0.1", PORT, s.app, threaded=True)
-        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.srv = serve(PORT)
 
     @classmethod
     def tearDownClass(cls):

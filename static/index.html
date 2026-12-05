@@ -1492,15 +1492,17 @@ function osveziTabak(){
 }
 $('#kopija').oninput = ()=>{ $('#v-kopija').textContent=$('#kopija').value; osveziTabak(); };
 $('#lenjir').onchange = async ()=>{
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({lenjir:$('#lenjir').checked})});
+  const r=await (await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({lenjir:$('#lenjir').checked})})).json();
+  if(!r.ok){ $('#lenjir').checked=!$('#lenjir').checked; poruka(r.poruka||'Nije sačuvano.','Tabak'); return; }
   $('#p-lenjir').checked=$('#lenjir').checked; await povuci();
 };
 async function upisiTabak(){
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await (await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({ivica:Math.max(3,+$('#t-ivica').value||10),
-                         razmak:Math.max(5,+$('#t-razmak').value||12)})});
-  await povuci();
+                         razmak:Math.max(5,+$('#t-razmak').value||12)})})).json();
+  await povuci();                       // vraća sačuvanu vrednost u polje i kad je odbijeno
+  if(!r.ok) poruka(r.poruka||'Nije sačuvano.','Tabak');
 }
 $('#t-ivica').onchange=upisiTabak;
 $('#t-razmak').onchange=upisiTabak;
@@ -1831,13 +1833,14 @@ $('#kal-upisi').onclick = async ()=>{
   await povuci(); napuniPodesavanja();
 };
 $('#sacuvaj-pod').onclick = async ()=>{
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await (await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
       tema:document.documentElement.dataset.tema,
       biblioteka:$('#p-biblioteka').value.trim()||null,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
-      lenjir:$('#p-lenjir').checked})});
+      lenjir:$('#p-lenjir').checked})})).json();
+  if(!r.ok){ poruka(r.poruka||'Nije sačuvano.','Podešavanja'); return; }
   await povuci(); await crtajDrvo(); povuciStampac();
   dij.close();
 };

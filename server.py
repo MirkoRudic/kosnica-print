@@ -831,9 +831,11 @@ def podesi_app():
     for k in ("tema", "biblioteka", "svi_papiri", "obrezi_rub", "skupljanje"):
         if k in t:
             a[k] = t[k]
-    for k in ("ivica", "razmak", "lenjir", "lenjir_duzina"):
-        if k in t:
-            d["tabak"][k] = t[k]
+    nov = dict(d["tabak"], **{k: t[k] for k in ("ivica", "razmak", "lenjir", "lenjir_duzina") if k in t})
+    if any(k in t for k in ("ivica", "razmak", "lenjir")) and \
+            tabak.raspored(profili.ram_iz(d), nov, profili.faktor(d))["po_tabaku"] < 1:
+        return jsonify({"ok": False, "poruka": "Sa tom marginom i razmakom ne staje nijedan magnet."}), 400
+    d["tabak"] = nov
     profili.sacuvaj(d)
     dnevnik.upisi("podesavanja", "", **{k: v for k, v in t.items() if k != "biblioteka"})
     return jsonify({"ok": True, "app": a, "tabak": d["tabak"]})
@@ -1184,7 +1186,7 @@ def tabak_pregled():
     niz = []
     for sid in ids:
         niz.extend([sid] * kopija)
-    po_tabaku = max(1, k * red)
+    po_tabaku = k * red                            # 0 kad ništa ne staje (pokvaren profil): prazan list
     prvi = niz[:po_tabaku]
 
     kes = {}

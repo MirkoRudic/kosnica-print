@@ -24,3 +24,12 @@ def fresh():
 
 
 H = {"Host": "127.0.0.1:8733"}
+
+
+def serve(port):
+    """Server on fresh test data in a thread, for Playwright tests; call .shutdown() at the end."""
+    import threading
+    from werkzeug.serving import make_server
+    srv = make_server("127.0.0.1", port, fresh().app, threaded=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
