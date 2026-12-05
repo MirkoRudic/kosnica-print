@@ -1027,8 +1027,7 @@ def otvori_iz_biblioteke():
     oznaka, ime = None, None
     if os.path.isfile(zapis):
         try:
-            with open(zapis, "r", encoding="utf-8") as f:
-                z = json.load(f)
+            z = biblioteka.procitaj_pripremu(zapis)          # pokvaren → .rezerva (F8)
             pod = z.get("podesavanja")
             oznaka = os.path.basename(fas)
             if not os.path.basename(pun).lower().startswith("izvor."):

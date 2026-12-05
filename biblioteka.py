@@ -21,6 +21,8 @@ import re
 import shutil
 import time
 
+import dnevnik
+
 OVDE = os.path.dirname(os.path.abspath(__file__))
 PODACI = os.path.join(OVDE, "podaci")
 
@@ -82,11 +84,11 @@ def sacuvaj(koren: str, naziv: str, izvor_putanja: str, pod: dict,
 
     nastavak = os.path.splitext(izvor_putanja)[1].lower() or ".jpg"
     cilj = os.path.join(put, "izvor" + nastavak)
+    # F8: novi izvor prvo pod privremenim imenom; stari izvor i priprema.json ostaju dok novi nisu celi
+    tmp = None
     if os.path.abspath(izvor_putanja) != os.path.abspath(cilj):
-        for stari in os.listdir(put):
-            if stari.startswith("izvor."):
-                os.remove(os.path.join(put, stari))
-        shutil.copy2(izvor_putanja, cilj)
+        tmp = os.path.join(put, "novi-izvor" + nastavak + ".cuva")
+        shutil.copy2(izvor_putanja, tmp)
 
     if pregled is not None:
         p = pregled.copy()
@@ -102,9 +104,57 @@ def sacuvaj(koren: str, naziv: str, izvor_putanja: str, pod: dict,
         "ram": ram,
         "izmenjeno": time.time(),
     }
-    with open(os.path.join(put, "priprema.json"), "w", encoding="utf-8") as f:
-        json.dump(zapis, f, ensure_ascii=False, indent=2)
+    try:
+        _upisi(os.path.join(put, "priprema.json"), zapis)
+    except BaseException:
+        if tmp:
+            os.remove(tmp)
+        raise
+    if tmp:
+        os.replace(tmp, cilj)
+        for stari in os.listdir(put):
+            if stari.startswith("izvor.") and stari != os.path.basename(cilj):
+                os.remove(os.path.join(put, stari))
     return zapis
+
+
+def _upisi(fajl: str, zapis: dict) -> None:
+    """F8: privremeni fajl + os.replace; prethodna ispravna verzija ostaje kao .rezerva (kao profili.sacuvaj)."""
+    tmp = fajl + ".cuva"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(zapis, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass  # pola-upisan privremeni fajl: original je ionako netaknut
+        raise
+    if os.path.exists(fajl):
+        try:
+            _procitaj(fajl)
+            shutil.copyfile(fajl, fajl + ".rezerva")
+        except (OSError, ValueError):
+            pass  # trenutni fajl je pokvaren: ne postaje rezerva
+    os.replace(tmp, fajl)
+
+
+def _procitaj(fajl: str) -> dict:
+    with open(fajl, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def procitaj_pripremu(fajl: str) -> dict:
+    """Pokvaren priprema.json → .rezerva, uz red u dnevniku (L6); bez rezerve izuzetak ide dalje."""
+    try:
+        return _procitaj(fajl)
+    except (OSError, ValueError) as e:
+        dnevnik.greska("biblioteka", e, "priprema.json nije pročitan: %s" % fajl)
+        z = _procitaj(fajl + ".rezerva")
+        dnevnik.upisi("biblioteka", "učitana rezerva", fajl=fajl)
+        return z
 
 
 def obrisi(koren: str, fascikla: str) -> bool:
@@ -130,9 +180,9 @@ def spisak(koren: str) -> list[dict]:
         if not os.path.isfile(fajl):
             continue
         try:
-            with open(fajl, "r", encoding="utf-8") as f:
-                z = json.load(f)
-        except Exception:
+            z = procitaj_pripremu(fajl)
+        except (OSError, ValueError) as e:
+            dnevnik.greska("biblioteka", e, "priprema bez ispravne rezerve, nije u spisku: %s" % ime)
             continue
         z["fascikla"] = ime
         z["ima_pregled"] = os.path.isfile(os.path.join(put, "pregled.jpg"))
@@ -149,8 +199,7 @@ def ucitaj(koren: str, fascikla: str) -> dict | None:
     fajl = os.path.join(put, "priprema.json")
     if not os.path.isfile(fajl):
         return None
-    with open(fajl, "r", encoding="utf-8") as f:
-        z = json.load(f)
+    z = procitaj_pripremu(fajl)
     z["fascikla"] = fascikla
     z["putanja_izvora"] = os.path.join(put, z.get("izvor", ""))
     if not os.path.isfile(z["putanja_izvora"]):
