@@ -1266,6 +1266,63 @@ def _health(url: str) -> dict | None:
         return None  # nema servera ili nije ova app: pozivalac odlučuje šta dalje
 
 
+def port_slobodan(port: int) -> bool:
+    """V2: tek slobodan port znači da starog servera nema (prestane da odgovara pre nego što pusti port)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform == "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # kao werkzeug: TIME_WAIT ne smeta
+        s.bind(("127.0.0.1", port))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def _cekaj_port(port: int, sekundi: float) -> bool:
+    kraj = time.time() + sekundi
+    while True:
+        if port_slobodan(port):
+            return True
+        if time.time() >= kraj:
+            return False
+        time.sleep(0.2)
+
+
+def ugasi_stari(port: int, cekaj: float = 15.0) -> bool:
+    """V2 (kao ghostcut.pyw stop_old): /api/ugasi, pa bind proba do `cekaj` s; ako stari i dalje drži port,
+    gasi se njegov pid (iz /health) i port se proverava još 5 s. False = port zauzet, novi server se ne diže."""
+    import urllib.request
+    url = "http://127.0.0.1:%d" % port
+    pid = (_health(url) or {}).get("pid")
+    try:
+        z = urllib.request.Request(url + "/api/ugasi", data=b'{"ostavi_prozor": true}',
+                                   headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(z, timeout=3).read()
+    except Exception as e:
+        dnevnik.upisi("restart", "stari server ne odgovara na /api/ugasi", razlog=type(e).__name__)
+    if _cekaj_port(port, cekaj):
+        return True
+    if pid and int(pid) != os.getpid():
+        dnevnik.upisi("restart", "stari server nije pustio port za %.0f s, gasim ga" % cekaj, pid=pid)
+        try:
+            if sys.platform == "win32":
+                import subprocess
+                subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, creationflags=0x08000000)
+            else:
+                import signal
+                os.kill(int(pid), signal.SIGTERM)
+        except OSError as e:
+            dnevnik.greska("restart", e, "stari server (pid %s) nije ugašen" % pid)
+        if _cekaj_port(port, 5.0):
+            return True
+    dnevnik.applog.get("restart").error("port %d je i dalje zauzet, novi server se ne pokreće", port)
+    return False
+
+
 def prikazi_postojeci(url: str) -> bool:
     """P3: drugi start (Windows mu je dao prvi plan) prenosi to pravo na pokrenutu app, pa tek onda /api/prikazi."""
     import urllib.request
@@ -1287,18 +1344,10 @@ if __name__ == "__main__":
     update.init(OVDE_APP, version_file="version.py", launcher="server.py")
 
     if "--restart" in sys.argv:
-        # posle azuriranja: stari server se gasi (prozor ostaje i sam se ucita), pa se dize novi
-        import urllib.request
-        try:
-            z = urllib.request.Request(url + "/api/ugasi", data=b'{"ostavi_prozor": true}',
-                                       headers={"Content-Type": "application/json"}, method="POST")
-            urllib.request.urlopen(z, timeout=3).read()
-        except Exception:
-            pass
-        for _ in range(60):
-            if not vec_radi(port):
-                break
-            time.sleep(0.5)
+        # posle azuriranja: stari server se gasi (prozor ostaje i sam se ucita), pa se dize novi (V2)
+        if not ugasi_stari(port):
+            print("Port %d je i dalje zauzet; novi server se ne pokreće (vidi dnevnik)." % port, file=sys.stderr)
+            sys.exit(1)
         sys.argv.append("--bez-pregledaca")
     # Dvoklik dok vec radi: ne rusi se na "port zauzet", samo otvori prozor.
     elif vec_radi(port):
