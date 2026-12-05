@@ -126,7 +126,7 @@ def _posle(odg):
 
 @app.before_request
 def _samo_svoj_prozor():
-    """F9 (localguard 1.0): tuđ Host (DNS rebinding) i izmene sa tuđe stranice (CSRF) se odbijaju."""
+    """F9 (localguard 1.2): tuđ Host (DNS rebinding) i svaki zahtev sa tuđe stranice (CSRF, i GET) se odbijaju."""
     r = localguard.check(request.host, request.method, request.headers.get("Origin"),
                          request.headers.get("Sec-Fetch-Site"))
     if r:
