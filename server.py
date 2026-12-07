@@ -14,6 +14,7 @@ import io
 import json
 import math
 import os
+import shutil
 import socket
 import sys
 import threading
@@ -908,12 +909,8 @@ def azuriranje():
 
 # ------------------------------------------------------------- izbor fascikle
 
-@app.post("/api/izaberi_fasciklu")
-def izaberi_fasciklu():
-    """
-    Otvori sistemski prozor za izbor fascikle. Radi zato sto server zivi
-    na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
-    """
+def _izbor_fascikle(naslov: str, pocetak: str | None) -> tuple[str | None, str | None]:
+    """Sistemski prozor za izbor fascikle -> (putanja ili None ako je otkazano, greška)."""
     rezultat = {}
 
     def dijalog():
@@ -923,8 +920,7 @@ def izaberi_fasciklu():
             k = tkinter.Tk()
             k.withdraw()
             k.attributes("-topmost", True)
-            p = filedialog.askdirectory(title="Izaberi fasciklu za biblioteku",
-                                        initialdir=_koren() or os.path.expanduser("~"))
+            p = filedialog.askdirectory(title=naslov, initialdir=pocetak or os.path.expanduser("~"))
             k.destroy()
             rezultat["put"] = p or None
         except Exception as e:
@@ -933,14 +929,74 @@ def izaberi_fasciklu():
     n = threading.Thread(target=dijalog)
     n.start()
     n.join(timeout=180)
-    if "greska" in rezultat:
-        dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=rezultat["greska"])
+    return rezultat.get("put"), rezultat.get("greska")
+
+
+@app.post("/api/izaberi_fasciklu")
+def izaberi_fasciklu():
+    """
+    Otvori sistemski prozor za izbor fascikle. Radi zato sto server zivi
+    na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
+    """
+    put, greska = _izbor_fascikle("Izaberi fasciklu za biblioteku", _koren())
+    if greska:
+        dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka":
                         "Sistemski izbor fascikle nije dostupan, upiši putanju ručno."}), 501
-    put = rezultat.get("put")
     if not put:
         return jsonify({"ok": False, "otkazano": True})
     return jsonify({"ok": True, "putanja": os.path.normpath(put)})
+
+
+def uvezi_fasciklu_u(izvor: str, koren: str) -> dict:
+    """
+    Kopiraj slike iz fascikle (i podfascikli) u biblioteku, pod istim imenom.
+    Original se ne dira; ime koje već postoji dobija „ (2)“, „ (3)“...
+    """
+    izvor, koren = os.path.abspath(izvor), os.path.abspath(koren)
+    if not os.path.isdir(izvor):
+        raise ValueError("Fascikla ne postoji.")
+    try:
+        zajedno = os.path.commonpath([izvor, koren]) in (izvor, koren)
+    except ValueError:                      # različiti diskovi (C: i D:)
+        zajedno = False
+    if zajedno:
+        raise ValueError("Ta fascikla je već deo biblioteke (ili biblioteka nje).")
+    osnova = os.path.basename(izvor.rstrip("\\/")) or "Uvezeno"
+    cilj, i = os.path.join(koren, osnova), 2
+    while os.path.exists(cilj):
+        cilj, i = os.path.join(koren, "%s (%d)" % (osnova, i)), i + 1
+    n = 0
+    for gde, fascikle, fajlovi in os.walk(izvor):
+        fascikle[:] = sorted(f for f in fascikle if not f.startswith("."))
+        for ime in sorted(fajlovi):
+            if os.path.splitext(ime)[1].lower() not in SLIKOVNI:
+                continue
+            dest = os.path.join(cilj, os.path.relpath(gde, izvor), ime)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copy2(os.path.join(gde, ime), dest)
+            n += 1
+    os.makedirs(cilj, exist_ok=True)
+    return {"ime": os.path.basename(cilj), "put": os.path.basename(cilj), "slika": n}
+
+
+@app.post("/api/biblioteka/uvezi_fasciklu")
+def biblioteka_uvezi_fasciklu():
+    """Plus u Biblioteci: izaberi fasciklu na računaru, njene slike se kopiraju u biblioteku."""
+    put, greska = _izbor_fascikle("Uvezi fasciklu u biblioteku", os.path.expanduser("~"))
+    if greska:
+        dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
+        return jsonify({"ok": False, "poruka": "Sistemski izbor fascikle nije dostupan."}), 501
+    if not put:
+        return jsonify({"ok": False, "otkazano": True})
+    try:
+        os.makedirs(_koren(), exist_ok=True)
+        r = uvezi_fasciklu_u(put, _koren())
+    except (OSError, ValueError) as e:
+        dnevnik.greska("biblioteka", e, "uvoz fascikle " + put)
+        return jsonify({"ok": False, "poruka": str(e)}), 400
+    dnevnik.upisi("biblioteka", "uvezena fascikla " + r["ime"], slika=r["slika"])
+    return jsonify({"ok": True, **r})
 
 
 # ------------------------------------------------------------- biblioteka

@@ -36,6 +36,11 @@
   <path d="M16 7l0 10l5 0l-5 -10"/>
   <path d="M8 7l0 10l-5 0l5 -10"/>
 </symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: plus -->
+  <path d="M12 5l0 14"/><path d="M5 12l14 0"/>
+</symbol>
 <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: x -->

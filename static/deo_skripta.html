@@ -370,6 +370,18 @@ async function crtajDrvo(){
   await napuniGranu(deca, '', 1);
 }
 
+$('#uvezi-fasciklu').onclick = async ()=>{
+  const b=$('#uvezi-fasciklu'); b.disabled=true;
+  let r;
+  try{ r=await (await fetch('/api/biblioteka/uvezi_fasciklu',{method:'POST'})).json(); }
+  catch(e){ r={ok:false, poruka:String(e)}; }
+  b.disabled=false;
+  if(r.otkazano) return;
+  if(!r.ok){ poruka(r.poruka||'Fascikla nije uvezena.'); return; }
+  await crtajDrvo();
+  if(!r.slika) poruka('U fascikli „'+r.ime+'“ nema slika koje umem da otvorim.','Biblioteka');
+};
+
 /* ============================================ uvoz */
 $('#dugme-uvezi').onclick = ()=> $('#fajlovi').click();
 $('#fajlovi').onchange = e=>{ posaljiFajlove(e.target.files); e.target.value=''; };

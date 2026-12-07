@@ -67,3 +67,25 @@ class PripremaIzBibliotekeTest(unittest.TestCase):
         sl = s.SLIKE[r["slika"]["id"]]
         self.assertTrue(os.path.basename(sl["putanja"]).startswith("izvor."))
         self.assertEqual(sl["ime"], "Moja")
+
+
+class UvozFasciklaTest(unittest.TestCase):
+    """Plus u Biblioteci: slike iz fascikle se kopiraju u biblioteku, original ostaje."""
+    def test_copies_images_keeps_tree_and_renames(self):
+        import tempfile
+        from PIL import Image
+        s = fresh()
+        with tempfile.TemporaryDirectory() as t:
+            izv = os.path.join(t, "Rođendan"); os.makedirs(os.path.join(izv, "drugi dan"))
+            Image.new("RGB", (20, 20)).save(os.path.join(izv, "a.jpg"))
+            Image.new("RGB", (20, 20)).save(os.path.join(izv, "drugi dan", "b.png"))
+            open(os.path.join(izv, "beleska.txt"), "w").write("x")
+            bib = os.path.join(t, "bib"); os.makedirs(bib)
+            r = s.uvezi_fasciklu_u(izv, bib)
+            self.assertEqual((r["ime"], r["slika"]), ("Rođendan", 2))
+            self.assertTrue(os.path.isfile(os.path.join(bib, "Rođendan", "drugi dan", "b.png")))
+            self.assertFalse(os.path.exists(os.path.join(bib, "Rođendan", "beleska.txt")))
+            self.assertTrue(os.path.isfile(os.path.join(izv, "a.jpg")))
+            self.assertEqual(s.uvezi_fasciklu_u(izv, bib)["ime"], "Rođendan (2)")
+            with self.assertRaises(ValueError):
+                s.uvezi_fasciklu_u(bib, os.path.join(bib, "Rođendan"))

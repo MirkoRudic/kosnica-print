@@ -94,6 +94,11 @@ html{overflow-x:hidden}
 .pod-naslov{display:flex;justify-content:space-between;align-items:center;gap:6px;
   font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
   color:var(--prigusen);padding:4px 3px 5px}
+.pod-naslov .mini{border:none;background:none;color:var(--prigusen);cursor:pointer;
+  padding:2px;margin:-3px -2px -3px 0;border-radius:6px;line-height:0}
+.pod-naslov .mini:hover{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
+.pod-naslov .mini[data-savet]::after{left:auto;right:0;transform:translateY(3px)}
+.pod-naslov .mini[data-savet]:hover::after{transform:translateY(0)}
 .spisak{flex:1;min-height:46px;overflow:auto;
   display:flex;flex-direction:column;gap:2px;padding:5px;
   background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}

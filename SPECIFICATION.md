@@ -30,6 +30,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - PDF tabaka ide u `izlaz/` (`magneti_YYYYMMDD_HHMMSS.pdf`).
 
 ## 4. Biblioteka i podešavanja
+- **+** pored naslova Biblioteka → sistemski izbor fascikle; njene slike (i iz podfascikli, isti raspored) se **kopiraju** u biblioteku pod istim imenom, original se ne dira. Ime koje već postoji dobija „ (2)“. Fascikla koja je već deo biblioteke se odbija.
 - Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo. U fascikli pripreme drvo nudi samo izvor (pregled.jpg je sličica); otvara se pod imenom pripreme.
 - Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Biblioteka (fascikla, beli rub), Dnevnik, Verzija i ažuriranje.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
