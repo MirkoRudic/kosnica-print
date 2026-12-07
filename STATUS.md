@@ -33,6 +33,10 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Tunnel: pre otvaranja spolja — Ugasi samo sa 127.0.0.1, sakriti „Izaberi fasciklu…“.
 - Stari `podaci/dnevnik.log` može da se obriše.
 
+## Otvoreno — Šolja
+- Simulacija https://claude.ai/artifact/PxzrUnG9XjVFLasbzbXW1F (07.12): jedna šolja u editoru (papir 21 × 10 cm po Mirkovom šablonu, sredina naspram drške), slike/tekst/pozadina, 3D šolja koja se vrti mišem, Tabak 1–3 iste šolje na A4, štampa samo na Epson L8050 sa zapamćenim DEVMODE-om drajvera (preset „Šolja A4“: ogledalo, High, bez korekcije boja). Presa MBL MP-99, 180 °C, 150 s.
+- Mera šolje privremeno Ø 8,2 × 9,6 cm (Mirko meri u radionici).
+
 ## Nije provereno
 - 1.6.7: da li Epson drajver prihvata kopije iz DEVMODE (dnevnik `kopije_drajver`), i koliko traje slanje.
 - 1.6.0 Printer na Windows-u: štampa jedne slike (uspravno i položeno), više slika, A4 bez ivica u Epsonovom drajveru (`papir_bez_ivica` traži ime sa „bez ivica“/„borderless“), mera posle kalibracije.
