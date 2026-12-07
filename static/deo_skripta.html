@@ -708,9 +708,7 @@ $('#ogledalo').onclick = async ()=>{
 };
 
 /* ============================================ podešavanja slike */
-function postaviZum(v){
-  $('#b-zum').value=Math.round(v*100);
-  $('#v-zum').textContent=v.toFixed(2)+'×';
+function postaviZum(v){   // veličina u prozoru se menja točkićem iznad slike
   $('#grupa-pozadine').hidden = v>=1;
 }
 function ucitajPod(){
@@ -767,21 +765,17 @@ $('#b-jacina').oninput = ()=>{
 };
 function osveziPosle(){
   IZVOR_ZA=null;
+  if(['prelom','solja'].includes(MODUL)){ const sid=TEKUCA; posalji().then(()=>plOsveziSliku(sid)); return; }   // slika u editoru
   posalji().then(()=>{ clearTimeout(tIzvor);
     tIzvor=setTimeout(()=>{ ucitajIzvor(); osveziPrsten(); osveziTabak(); if(MODUL==='printer') crtajPlatno(); },120); });
 }
-$('#b-zum').oninput = ()=>{
-  const t=tekuca(); if(!t) return;
-  t.pod.zum=(+$('#b-zum').value)/100;
-  postaviZum(t.pod.zum);
-  crtajPlatno(); posalji().then(()=>{ osveziPrsten(); osveziTabak(); });
-};
 $('#auto-sve').onclick = async ()=>{
   const t=tekuca(); if(!t) return;
   const b=$('#auto-sve'); b.disabled=true; b.textContent='Računam…';
   try{
     const r=await (await fetch('/api/auto/'+t.id,{method:'POST'})).json();
-    if(r.ok){ t.pod=r.pod; ucitajPod(); IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); }
+    if(r.ok){ t.pod=r.pod; ucitajPod(); IZVOR_ZA=null;
+      if(['prelom','solja'].includes(MODUL)) plOsveziSliku(t.id); else { ucitajIzvor(); osveziPrsten(); } }
   } finally { b.disabled=false; b.textContent='Automatski sredi sliku'; }
 };
 
@@ -903,6 +897,7 @@ async function postaviModul(m, cuvaj){
   if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=TEKUCA_PO[m]||null; }
   const bilo=MODUL; MODUL=m;
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
+  if(typeof plVratiBoju==='function') plVratiBoju();   // Boja pozajmljena editoru se vraća pre promene dela
   const prazan=(m==='magneti'), ed=(m==='solja'||m==='prelom');   // Prelom i Šolja: isti editor i desna kolona
   $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
   $('#scena').hidden=ed; $('#scena-prelom').hidden=!ed;

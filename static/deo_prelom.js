@@ -79,8 +79,9 @@ function plNapraviPlatno(){
   plCv=new fabric.Canvas('pl-platno',{preserveObjectStacking:true, selection:true});
   plCv.on('after:render', plVodice);
   ['object:modified','object:added','object:removed'].forEach(ev=> plCv.on(ev, ()=>{ if(!PL.ucitava) plZabelezi(); }));
-  ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ if(PL.tab!=='element') plTab('element'); else plPanel(); }));
-  plCv.on('selection:cleared', ()=>{ if(PL.tab==='element') plPanel(); });
+  ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ plBojaDugme();
+    if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
+  plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja') plTab('element'); else if(PL.tab==='element') plPanel(); });
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
@@ -238,11 +239,33 @@ function plBojice(kljuc, tekuca, bez){
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
     +'<input type="color" class="bojica" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></div>';
 }
+/* ---------- kartica Boja: ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
+const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
+function plBojaDugme(){ const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz(); }
+function plVratiBoju(){   // sekcija Boja se pozajmljuje editoru; vraća se na svoje mesto u Ramiću/Printeru
+  const s=$('section[data-panel="boja"]'); if(s && s.parentElement!==$('#telo')){ $('#telo').prepend(s); $('#grupa-zum').hidden=false; }
+}
+function plBoja(t){
+  const o=plSlikaIz(); if(!o){ plTab('element'); return; }
+  if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije u Nedavno.</p>'; return; }
+  TEKUCA=o.sid; crtajRed();
+  const s=$('section[data-panel="boja"]'); t.innerHTML=''; t.append(s); s.hidden=false; $('#grupa-zum').hidden=true;
+  ucitajPod(); osveziPresete();
+}
+function plOsveziSliku(sid){
+  const s=RED.find(x=>x.id===sid); if(!s) return;
+  const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta].join('_');
+  plCv.getObjects().filter(o=>o.type==='image' && o.sid===sid).forEach(o=>{
+    o.setSrc('/api/solja/slika/'+sid+'?w=1600&v='+encodeURIComponent(v), ()=>{ o.setCoords(); plCv.requestRenderAll(); plZabelezi(); });
+  });
+}
 function plTab(t){ PL.tab=t; $$('#pl-tabovi button').forEach(b=>b.classList.toggle('aktivan',b.dataset.pt===t)); plPanel(); }
 $$('#pl-tabovi button').forEach(b=> b.onclick=()=>plTab(b.dataset.pt));
 function plPanel(){
   if(!PL.dok) return;
   const t=$('#pl-telo');
+  plVratiBoju(); plBojaDugme();
+  if(PL.tab==='boja') return plBoja(t);
   if(PL.tab==='strana') return plSol() ? plStranaSolje(t) : plStrana(t);
   if(PL.tab==='tabak') return plSol() ? plTabakSolje(t) : plTabak(t);
   const o=plIz();
@@ -266,13 +289,8 @@ function plPanel(){
       +'<button data-stil="i" class="'+(o.fontStyle==='italic'?'aktivan':'')+'"><i>I</i></button></div></div></div>'
       +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
       +'<span class="nalepnica">Boja</span>'+plBojice('fill', o.fill)+'</section>';
-  } else if(!vise && o.type==='image'){
-    const f=o.fil||{};
+  } else if(!vise && o.type==='image'){                    // boja slike je u kartici Boja (Python, kao Ramić)
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Slika</span>'
-      +[['svetlo','Svetlo'],['kontrast','Kontrast'],['zasicenje','Zasićenje']].map(([k,n])=>
-        '<div><div class="red"><label>'+n+'</label><span class="mono">'+Math.round((f[k]||0)*100)+'</span></div>'
-        +'<input type="range" min="-100" max="100" step="1" data-fil="'+k+'" value="'+Math.round((f[k]||0)*100)+'"></div>').join('')
-      +'<label class="cek"><input type="checkbox" data-fil="cb" '+(f.cb?'checked':'')+'> Crno-belo</label>'
       +'<div class="izbor"><button id="pl-popuni">Popuni stranu</button><button id="pl-uklopi">U sigurnu zonu</button></div></section>';
   } else if(!vise && ['rect','circle','line'].includes(o.type)){
     h+='<hr class="crta"><section class="grupa">'

@@ -84,6 +84,9 @@ def ucitaj_red() -> None:
             if s and os.path.isfile(s.get("putanja", "")) and i not in SLIKE:
                 p = Podesavanja().__dict__.copy()
                 p.update({k: v for k, v in (s.get("pod") or {}).items() if k in p})
+                if s.get("modul") in ("prelom", "solja") and p["crna"] < 0 and p["bela"] < 0 \
+                        and p["preset"] == "original":
+                    p.update(NEUTRALNO)   # pre 1.8.5 editor nije menjao boju slike
                 s["pod"] = p
                 SLIKE[i] = s
                 REDOSLED.append(i)
@@ -270,6 +273,9 @@ def _mala(sid: str, cela: bool = False) -> Image.Image:
     return im
 
 
+NEUTRALNO = {"crna": 0.0, "bela": 255.0, "zasicenje": 1.0, "jasnoca": 0, "preset": "original"}
+
+
 def boja_i_preset(im: Image.Image, p: Podesavanja) -> Image.Image:
     """Nivoi, zasicenje, pa preset - isti lanac kao u obradi."""
     crna, bela = p.crna, p.bela
@@ -290,6 +296,8 @@ def _upisi(ime: str, putanja: str, pod: dict | None = None,
         pass
     if pod:
         p.update({k: v for k, v in pod.items() if k in p})
+    if _modul() in ("prelom", "solja") and not pod:
+        p.update(NEUTRALNO)           # u editoru slika ostaje kakva je dok Boja ne kaže drugačije
     SLIKE[sid] = {"ime": ime, "putanja": putanja, "pod": p,
                   "priprema": izvor_biblioteke, "modul": _modul()}
     REDOSLED.insert(0, sid)
@@ -1575,6 +1583,27 @@ def _solja_slika(sid: str):
     return _KES_SOLJA[sid][1]
 
 
+_KES_OBOJENA: dict = {}
+
+
+def _obojena(sid: str):
+    """Slika za Prelom i Šolju: original sa providnošću i bojom iz kartice Boja (isti lanac kao Ramić)."""
+    base = _solja_slika(sid)
+    if base is None:
+        return None
+    p = _pod(SLIKE[sid]["pod"])
+    if p.crna == 0 and p.bela == 255 and abs(p.zasicenje - 1) < 1e-3 and p.preset == "original" and p.jasnoca <= 0:
+        return base
+    kljuc = (id(base), p.crna, p.bela, p.zasicenje, p.jasnoca, p.preset, p.jacina_preseta)
+    if _KES_OBOJENA.get(sid, (None,))[0] != kljuc:
+        rgb = boja_i_preset(base.convert("RGB"), p)
+        rgb.putalpha(base.getchannel("A"))
+        if len(_KES_OBOJENA) > 12:
+            _KES_OBOJENA.clear()
+        _KES_OBOJENA[sid] = (kljuc, rgb)
+    return _KES_OBOJENA[sid][1]
+
+
 @app.get("/api/solja")
 def solja_stanje():
     d = profili.ucitaj()
@@ -1597,7 +1626,7 @@ def solja_cuvaj():
 @app.get("/api/solja/slika/<sid>")
 def solja_slika(sid):
     """Slika za editor šolje: PNG sa providnošću, manja (pregledač samo pokazuje)."""
-    im = _solja_slika(sid)
+    im = _obojena(sid)
     if im is None:
         return jsonify({"greska": "nema slike"}), 404
     sl = im.copy()
@@ -1611,7 +1640,7 @@ def solja_slika(sid):
 
 def _solja_list(dpi: float):
     dz = _solja_dizajn()
-    return dz, solja.list_a4(dz, _solja_slika, dpi)
+    return dz, solja.list_a4(dz, _obojena, dpi)
 
 
 @app.get("/api/solja/pregled")
@@ -1630,7 +1659,7 @@ def solja_pdf():
     ime = "solja_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
     os.makedirs(IZLAZ, exist_ok=True)
     with open(os.path.join(IZLAZ, ime), "wb") as f:
-        f.write(solja.list_pdf(_solja_dizajn(), _solja_slika))
+        f.write(solja.list_pdf(_solja_dizajn(), _obojena))
     dnevnik.upisi("solja pdf", ime)
     return jsonify({"ok": True, "ime": ime})
 
@@ -1709,7 +1738,7 @@ def solja_sacuvaj():
     t = request.get_json(force=True, silent=True) or {}
     dok = _solja_dizajn()
     return _sacuvaj_dok(dok, _koren("solja"), t.get("naziv") or "Šolja", "solja.json",
-                        lambda: solja.papir(dok, _solja_slika, 60))
+                        lambda: solja.papir(dok, _obojena, 60))
 
 
 @app.post("/api/solja/otvori")
@@ -1741,6 +1770,8 @@ def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn):
                 shutil.copy2(src, dest)
             o["fajl"] = "slike/" + ime
             o["ime"] = SLIKE[o["sid"]]["ime"]
+            o["boja"] = {k: SLIKE[o["sid"]]["pod"].get(k) for k in
+                         ("crna", "bela", "zasicenje", "jasnoca", "preset", "jacina_preseta")}
     with open(os.path.join(put, ime_json), "w", encoding="utf-8") as f:
         json.dump(dok, f, ensure_ascii=False)
     try:
@@ -1784,7 +1815,8 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
                 os.makedirs(RADNA, exist_ok=True)
                 dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
                 shutil.copy2(src, dest)
-                novi[o["fajl"]] = _upisi(o.get("ime") or os.path.basename(src), dest)["id"]
+                novi[o["fajl"]] = _upisi(o.get("ime") or os.path.basename(src), dest,
+                                         o.get("boja") or NEUTRALNO)["id"]
             stari, o["sid"] = o.get("sid"), novi[o["fajl"]]
             _zameni_sid(s["fabric"], stari, o["sid"])
     _sacuvaj_red()
@@ -1858,7 +1890,7 @@ def prelom_dodaj_font():
 
 
 def _prelom_slika(sid):
-    return _solja_slika(sid)          # original sa providnošću (isti keš kao Šolja)
+    return _obojena(sid)              # original sa providnošću i bojom iz kartice Boja
 
 
 def _prelom_pdf(dok: dict, strane=None, tabaka=None):
