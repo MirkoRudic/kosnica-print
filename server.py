@@ -30,6 +30,7 @@ import dnevnik
 import profili
 import tabak
 import printer
+import solja
 import prozor
 import version
 
@@ -132,7 +133,7 @@ def _modul() -> str:
         m = request.headers.get("X-Modul") or request.args.get("modul")
     except RuntimeError:            # van zahteva (testovi, start)
         m = None
-    return "printer" if m == "printer" else "ramic"
+    return m if m in ("printer", "solja") else "ramic"
 
 
 def _red(modul: str | None = None) -> list[str]:
@@ -562,6 +563,8 @@ def kontrolni_stampa():
         return jsonify({"ok": False, "poruka": "Štampa nije dostupna na ovoj mašini."}), 501
     d, r = _stanje()
     ime, medij, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     try:
         izv = stampa_win.odstampaj_kontrolni(r, d["tabak"], profili.faktor(d), ime,
                                              medij=medij, ulaz=ulaz)
@@ -598,6 +601,8 @@ def pre_stampe():
         import stampa_win
         s = profili.stampac_iz(d)
         ime, medij, ulaz = _cilj(d)
+        if _je_solja_stampac(d, ime):
+            return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
         papiri = {p["sifra"]: p["ime"] for p in stampa_win.tipovi_papira(ime)}
         papir = papiri.get(medij, "kako je podešeno u drajveru")
         dostupna = True
@@ -627,6 +632,8 @@ def stampaj():
     lenjir = bool(t.get("lenjir", d["tabak"].get("lenjir", True)))
     f = profili.faktor(d)
     ime, medij, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     try:
         slike = _otisci(ids, kopija, r)
         rasp = tabak.raspored(r, d["tabak"], f, lenjir)
@@ -847,7 +854,8 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "svi_papiri", "obrezi_rub", "skupljanje", "modul"):
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "svi_papiri", "obrezi_rub",
+              "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "magneti", "solja"):
             continue
         if k in t:
@@ -955,8 +963,9 @@ def izaberi_fasciklu():
     Otvori sistemski prozor za izbor fascikle. Radi zato sto server zivi
     na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
     """
+    za = request.args.get("za")
     put, greska = _izbor_fascikle("Izaberi fasciklu za biblioteku",
-                                  _koren("printer" if request.args.get("za") == "printer" else "ramic"))
+                                  _koren(za if za in ("printer", "solja") else "ramic"))
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka":
@@ -1044,7 +1053,8 @@ def pregledaj():
         return jsonify({"ok": True, "koren": koren, "put": "", "fascikle": [],
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
-    priprema = os.path.isfile(os.path.join(pun, "priprema.json"))
+    priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
+                or os.path.isfile(os.path.join(pun, "solja.json")))   # sačuvana šolja se otvara cela
     try:
         for ime in sorted(os.listdir(pun)):
             if priprema and not ime.lower().startswith("izvor."):
@@ -1053,7 +1063,8 @@ def pregledaj():
             if os.path.isdir(p):
                 fascikle.append({"ime": ime,
                                  "put": os.path.join(rel, ime).replace("\\", "/"),
-                                 "priprema": os.path.isfile(os.path.join(p, "priprema.json"))})
+                                 "priprema": os.path.isfile(os.path.join(p, "priprema.json")),
+                                 "solja": os.path.isfile(os.path.join(p, "solja.json"))})
             elif os.path.splitext(ime)[1].lower() in SLIKOVNI:
                 slike.append({"ime": ime,
                               "put": os.path.join(rel, ime).replace("\\", "/"),
@@ -1076,7 +1087,8 @@ def slicica():
         return jsonify({"greska": "nema fajla"}), 404
     try:
         im = ucitaj(pun)
-        im.thumbnail((160, 160))
+        v = max(60, min(400, int(request.args.get("w", 160))))   # Ctrl + točkić u Biblioteci traži veće
+        im.thumbnail((v, v))
         b = io.BytesIO()
         im.save(b, "JPEG", quality=80)
     except Exception:
@@ -1123,7 +1135,8 @@ def otvori_iz_biblioteke():
 def _koren(modul: str | None = None):
     """Fascikla biblioteke: Ramić i Printer imaju svaki svoju (Mirko, 07.12.2026)."""
     a = profili.app_iz(profili.ucitaj())
-    return a.get("biblioteka_printer") if (modul or _modul()) == "printer" else a.get("biblioteka")
+    m = modul or _modul()
+    return a.get({"printer": "biblioteka_printer", "solja": "biblioteka_solja"}.get(m, "biblioteka"))
 
 
 @app.get("/api/biblioteka")
@@ -1468,6 +1481,8 @@ def printer_stampaj():
     d = profili.ucitaj()
     f = profili.faktor(d)
     ime, _, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     medij = pp["medij"]                 # Printer ima svoj papir (podrazumevano običan), ne Ramićev
     try:
         strane = []
@@ -1492,6 +1507,253 @@ def printer_stampaj():
                   kopije_drajver=izv.get("kopije_drajver"),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
+
+
+# ------------------------------------------------------------- šolja (sublimacija, SPEC §6)
+
+SOLJA_FAJL = os.path.join(OVDE, "podaci", "solja.json")
+
+
+def _solja_podesavanja(d: dict) -> dict:
+    return d.setdefault("solja", {})
+
+
+def _solja_stampac(d: dict, stampaci=None) -> str | None:
+    """Štampač za šolje: izabran u Podešavanjima, inače prvi čije ime ima „8050“ (Epson L8050)."""
+    s = _solja_podesavanja(d).get("stampac")
+    if s:
+        return s
+    try:
+        import stampa_win
+        imena = [p["ime"] for p in (stampaci or stampa_win.lista_stampaca())]
+    except Exception:
+        return None
+    return next((i for i in imena if "L8050" in i.upper()), None)   # „L18050“ nije šolja
+
+
+def _je_solja_stampac(d: dict, ime: str) -> bool:
+    """Epson L8050 ima sublimacionu boju: Ramić i Printer na njemu ne štampaju (uputstvo za šolje)."""
+    s = _solja_podesavanja(d).get("stampac")
+    return bool(ime) and (ime == s or (not s and "L8050" in ime.upper()))
+
+
+def _solja_dizajn() -> dict:
+    try:
+        with open(SOLJA_FAJL, "r", encoding="utf-8") as f:
+            return solja.sredi(json.load(f))
+    except (OSError, ValueError):
+        return solja.sredi(None)
+
+
+def _solja_upisi(dz: dict) -> None:
+    os.makedirs(os.path.dirname(SOLJA_FAJL), exist_ok=True)
+    tmp = SOLJA_FAJL + ".cuva"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dz, f, ensure_ascii=False)
+    os.replace(tmp, SOLJA_FAJL)
+
+
+_KES_SOLJA: dict = {}
+
+
+def _solja_slika(sid: str):
+    """Slika iz Nedavno sa providnošću, keširana po putanji."""
+    s = SLIKE.get(sid)
+    if not s:
+        return None
+    p = s["putanja"]
+    if _KES_SOLJA.get(sid, (None,))[0] != p:
+        try:
+            _KES_SOLJA[sid] = (p, solja.ucitaj_sa_providnim(p))
+        except Exception as e:
+            dnevnik.greska("solja", e, "slika " + s["ime"])
+            return None
+    return _KES_SOLJA[sid][1]
+
+
+@app.get("/api/solja")
+def solja_stanje():
+    d = profili.ucitaj()
+    sp = _solja_podesavanja(d)
+    drj = sp.get("drajver") or {}
+    st = _solja_stampac(d) if sys.platform == "win32" else sp.get("stampac")
+    return jsonify({"ok": True, "dizajn": _solja_dizajn(), "papir": solja.PAPIR, "solja": solja.SOLJA,
+                    "fontovi": list(solja.FONTOVI), "stampac": st,
+                    "drajver": bool(drj) and drj.get("stampac") == st,
+                    "maks_kom": solja.MAKS_KOM})
+
+
+@app.post("/api/solja")
+def solja_cuvaj():
+    t = request.get_json(force=True, silent=True) or {}
+    dz = solja.sredi(t.get("dizajn"))
+    _solja_upisi(dz)
+    return jsonify({"ok": True, "dizajn": dz})
+
+
+@app.get("/api/solja/slika/<sid>")
+def solja_slika(sid):
+    """Slika za editor šolje: PNG sa providnošću, manja (pregledač samo pokazuje)."""
+    im = _solja_slika(sid)
+    if im is None:
+        return jsonify({"greska": "nema slike"}), 404
+    sl = im.copy()
+    sl.thumbnail((int(request.args.get("w", 900)),) * 2, Image.LANCZOS)
+    b = io.BytesIO()
+    sl.save(b, "PNG")
+    odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/png")
+    odg.headers["Cache-Control"] = "max-age=3600"
+    return odg
+
+
+def _solja_list(dpi: float):
+    dz = _solja_dizajn()
+    return dz, solja.list_a4(dz, _solja_slika, dpi)
+
+
+@app.get("/api/solja/pregled")
+def solja_pregled():
+    """A4 kako ide u štampač (bez ogledala: njega radi drajver) - za prozor pre štampe."""
+    _, im = _solja_list(60)
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=85)
+    odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/jpeg")
+    odg.headers["Cache-Control"] = "no-store"
+    return odg
+
+
+@app.post("/api/solja/pdf")
+def solja_pdf():
+    _, im = _solja_list(300)
+    ime = "solja_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
+    put = os.path.join(IZLAZ, ime)
+    os.makedirs(IZLAZ, exist_ok=True)
+    im.save(put, "PDF", resolution=300.0)
+    dnevnik.upisi("solja pdf", ime)
+    return jsonify({"ok": True, "ime": ime})
+
+
+@app.post("/api/solja/stampac")
+@profili.menja
+def solja_izaberi_stampac():
+    t = request.get_json(force=True, silent=True) or {}
+    d = profili.ucitaj()
+    sp = _solja_podesavanja(d)
+    if t.get("stampac") != sp.get("stampac"):
+        sp["stampac"] = t.get("stampac") or None
+        sp.pop("drajver", None)            # podešavanja su vezana za štampač
+    profili.sacuvaj(d)
+    return solja_stanje()
+
+
+@app.post("/api/solja/drajver")
+def solja_drajver():
+    """Otvori Epsonov prozor; Mirko izabere preset „Šolja A4“, app ga zapamti (ogledalo radi drajver)."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu."}), 501
+    d = profili.ucitaj()
+    ime = _solja_stampac(d)
+    if not ime:
+        return jsonify({"ok": False, "poruka": "Nema štampača za šolje (Epson L8050)."}), 400
+    try:
+        z = stampa_win.zapamti_podesavanja(ime)
+    except Exception as e:
+        dnevnik.greska("solja", e, "drajver " + ime)
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    if z is None:
+        return jsonify({"ok": False, "otkazano": True})
+    with profili.BRAVA:
+        d = profili.ucitaj()
+        _solja_podesavanja(d)["drajver"] = z
+        profili.sacuvaj(d)
+    dnevnik.upisi("solja", "zapamćena podešavanja drajvera", stampac=ime)
+    return solja_stanje()
+
+
+@app.post("/api/solja/stampaj")
+def solja_stampaj():
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    t0 = time.time()
+    t = request.get_json(force=True, silent=True) or {}
+    kopija = max(1, min(50, int(t.get("kopija", 1) or 1)))
+    d = profili.ucitaj()
+    ime = _solja_stampac(d)
+    drj = _solja_podesavanja(d).get("drajver")
+    if not ime:
+        return jsonify({"ok": False, "poruka": "Nema štampača za šolje (Epson L8050)."}), 400
+    if not drj or drj.get("stampac") != ime:
+        return jsonify({"ok": False, "drajver": False,
+                        "poruka": "Prvo zapamti podešavanja drajvera (preset Šolja A4)."}), 400
+    try:
+        _, im = _solja_list(300)
+        izv = stampa_win.odstampaj_list_solja(ime, drj, im, kopija)
+    except Exception as e:
+        dnevnik.greska("stampa", e, "šolja na " + ime)
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    dnevnik.upisi("stampa", "šolja: %d listova, %s" % (kopija, ime),
+                  sekundi_ukupno=round(time.time() - t0, 1), kopije_drajver=izv.get("kopije_drajver"))
+    izv["ok"] = True
+    return jsonify(izv)
+
+
+@app.post("/api/solja/sacuvaj")
+def solja_sacuvaj():
+    """Šolja u biblioteku: fascikla sa solja.json, slikama i pregledom; otvara se klikom u Biblioteci."""
+    t = request.get_json(force=True, silent=True) or {}
+    naziv = biblioteka._bezbedno(t.get("naziv") or "Šolja")
+    koren = _koren("solja")
+    os.makedirs(koren, exist_ok=True)
+    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
+    os.makedirs(os.path.join(put, "slike"))
+    dz = _solja_dizajn()
+    for e in dz["elementi"]:
+        if e["t"] == "slika" and e["sid"] in SLIKE:
+            src = SLIKE[e["sid"]]["putanja"]
+            ime = e["sid"] + os.path.splitext(src)[1].lower()
+            dest = os.path.join(put, "slike", ime)
+            if not os.path.exists(dest):
+                shutil.copy2(src, dest)
+            e["fajl"] = "slike/" + ime
+            e["ime"] = SLIKE[e["sid"]]["ime"]
+    with open(os.path.join(put, "solja.json"), "w", encoding="utf-8") as f:
+        json.dump(dz, f, ensure_ascii=False, indent=1)
+    solja.papir(dz, _solja_slika, 60).save(os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
+    dnevnik.upisi("solja", "sačuvana " + os.path.basename(put))
+    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
+
+
+@app.post("/api/solja/otvori")
+def solja_otvori():
+    """Otvori sačuvanu šolju: slike idu u Nedavno (Šolja), dizajn postaje tekući."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        put = _unutar(_koren("solja"), t.get("put", ""))
+        with open(os.path.join(put, "solja.json"), "r", encoding="utf-8") as f:
+            sacuvano = json.load(f)
+    except (ValueError, OSError):
+        return jsonify({"ok": False, "poruka": "Šolja nije pronađena."}), 404
+    novi = {}
+    for e in sacuvano.get("elementi") or []:
+        if e.get("t") != "slika" or not e.get("fajl"):
+            continue
+        if e["fajl"] not in novi:
+            src = os.path.join(put, e["fajl"])
+            if not os.path.isfile(src):
+                continue
+            os.makedirs(RADNA, exist_ok=True)
+            dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
+            shutil.copy2(src, dest)
+            novi[e["fajl"]] = _upisi(e.get("ime") or os.path.basename(src), dest)["id"]
+        e["sid"] = novi[e["fajl"]]
+    dz = solja.sredi(sacuvano)
+    _solja_upisi(dz)
+    _sacuvaj_red()
+    return jsonify({"ok": True, "dizajn": dz})
 
 
 def vec_radi(port: int) -> bool:

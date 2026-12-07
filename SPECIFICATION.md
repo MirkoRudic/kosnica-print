@@ -52,6 +52,19 @@ Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibraci
 - Printer **nikad ne seče sam**: ni „Skini beli rub“ iz Podešavanja ni prazan rub PDF-a ne važe ovde — slika ide na list cela (to važi samo za Ramić).
 - Položen list ide u štampač kao uspravan A4 okrenut za 90°; kalibracija skalira ceo list oko sredine.
 
+## 6. Šolja (od 1.7.0)
+Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje). Sredina papira je strana naspram drške, krajevi su kod drške. Šolja privremeno Ø 8,2 × 9,6 cm (Mirko meri).
+- Klik na sliku u Nedavno je stavlja na šolju. Element se vuče mišem; **uglovi** menjaju veličinu, **kružić ispod** rotira (lepi se za 0/90/180°), kao u Canvi. Delete briše izabrani.
+- Kartice: **Element** (veličina, rotacija, tekst/font/boja izabranog teksta, na sredinu, napred/nazad), **Tekst** (novi tekst: font, boja, visina slova u mm), **Pozadina** (boja papira, sigurna zona 1 cm), **Tabak** (1–3 iste šolje na A4 po šablonu, „Iskoristi list do kraja“, linije za sečenje, PDF).
+- Gore desno je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno.
+- PNG sa providnom pozadinom ostaje providan (nema belog kvadrata).
+- **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app; dugme „kako izlazi iz štampača“ samo pokazuje. **Ramić i Printer ne štampaju na L8050.**
+- „Sačuvaj šolju“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno).
+- Šolja ima svoj Nedavno i svoju biblioteku, kao Printer.
+
+## Nedavno i Biblioteka
+- **Ctrl + točkić** iznad Nedavno ili Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
+
 ## Namerno ne radi
 - Nema `alert/confirm/prompt` ni sistemskih oblačića; sve u dizajnu app.
 - Ne menja Mirkova podešavanja radi probe (probe sa `probno=1`).

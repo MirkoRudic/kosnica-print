@@ -50,11 +50,13 @@ PODRAZUMEVANO = {
     "tabak": {"sirina": 210.0, "visina": 297.0, "ivica": 10.0, "razmak": 12.0,
               "lenjir": True, "lenjir_duzina": 150.0},
     "printer": {},                   # modul Printer: printer.sredi() dopunjuje
+    "solja": {},                     # modul Šolja: stampac (L8050), drajver (zapamćen DEVMODE)
     "app": {
         "modul": "ramic",            # ramic | printer | magneti | solja - poslednji otvoren
         "tema": "svetla",            # svetla | tamna | sepija
         "biblioteka": None,          # fascikla sa sacuvanim pripremama (Ramić)
         "biblioteka_printer": None,  # Printer ima svoju (07.12.2026)
+        "biblioteka_solja": None,    # i Šolja
         "svi_papiri": False,         # prikazi ceo spisak iz drajvera
         "obrezi_rub": False,         # skidanje belog ruba skenera
         "skupljanje": 0.7,           # procenat, za predlog mere iz STL-a
@@ -139,10 +141,11 @@ def app_iz(d: dict) -> dict:
     a = d.setdefault("app", {})
     for k, v in PODRAZUMEVANO["app"].items():
         a.setdefault(k, v)
-    if not a.get("biblioteka") or not a.get("biblioteka_printer"):
+    if not a.get("biblioteka") or not a.get("biblioteka_printer") or not a.get("biblioteka_solja"):
         import biblioteka
         a["biblioteka"] = a.get("biblioteka") or biblioteka.podrazumevana_fascikla()
         a["biblioteka_printer"] = a.get("biblioteka_printer") or biblioteka.podrazumevana_fascikla("Košnica Printer")
+        a["biblioteka_solja"] = a.get("biblioteka_solja") or biblioteka.podrazumevana_fascikla("Košnica Šolje")
     return a
 
 

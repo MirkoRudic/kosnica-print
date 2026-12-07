@@ -209,9 +209,13 @@ def procitaj_podesavanja(ime: str, medij=None, ulaz=None) -> dict:
 class List:
     """Stampacki DC na kom se crta u milimetrima od ivice papira."""
 
-    def __init__(self, ime: str, medij=None, ulaz=None, papir=None, kopija=1):
+    def __init__(self, ime: str, medij=None, ulaz=None, papir=None, kopija=1, dm=None):
         self.ime = ime
-        dm, self.izvor_dm = _devmode_za(ime, medij, ulaz, papir, kopija)
+        if dm is None:
+            dm, self.izvor_dm = _devmode_za(ime, medij, ulaz, papir, kopija)
+        else:                                  # Šolja: zapamćena podešavanja drajvera
+            self.izvor_dm = {"izvor": "zapamćeno iz drajvera",
+                             "posle": {k: getattr(dm, k, None) for k in _POLJA}}
         self.kopija = int(self.izvor_dm["posle"].get("Copies") or 1)
         hdc = win32gui.CreateDC("WINSPOOL", ime, dm)
         self.dc = win32ui.CreateDCFromHandle(hdc)
@@ -357,6 +361,78 @@ def odstampaj_tabake(slike, ram, t, raspored, faktor, stampac=None,
         l.kraj_strane()
     l.zavrsi()
     return izvestaj
+
+
+# ----------------------------------------------------------------- šolja: zapamćen drajver
+
+import base64
+
+_SACUVAJ = ("PaperSize", "PaperWidth", "PaperLength", "Orientation", "PrintQuality", "YResolution",
+            "MediaType", "Color", "Scale", "DefaultSource", "Duplex", "DitherType",
+            "ICMMethod", "ICMIntent", "Fields")
+
+
+def zapamti_podesavanja(ime: str) -> dict | None:
+    """
+    Otvori Epsonov prozor „Preferences“ (Mirko izabere preset „Šolja A4“: ogledalo, High,
+    bez korekcije boja) i zapamti CEO DEVMODE, i privatni deo drajvera u kom su ogledalo i boje.
+    Iz koda se ti delovi ne mogu nametnuti, a ovako se samo ponove. None = Odustani.
+    """
+    import win32gui
+    h = _otvori(ime)
+    try:
+        dm = win32print.GetPrinter(h, 2)["pDevMode"]
+        r = win32print.DocumentProperties(win32gui.GetForegroundWindow(), h, ime, dm, dm,
+                                          win32con.DM_IN_PROMPT | win32con.DM_IN_BUFFER
+                                          | win32con.DM_OUT_BUFFER)
+        if r != 1:                             # IDOK
+            return None
+        return {"stampac": ime,
+                "polja": {k: getattr(dm, k) for k in _SACUVAJ if hasattr(dm, k)},
+                "privatno": base64.b64encode(bytes(dm.DriverData or b"")).decode("ascii"),
+                "verzija_drajvera": getattr(dm, "DriverVersion", None)}
+    finally:
+        win32print.ClosePrinter(h)
+
+
+def devmode_iz(ime: str, sacuvano: dict, kopija: int = 1):
+    """Vrati zapamćena podešavanja na sveži DEVMODE drajvera; drajver ih proveri (DM_IN_BUFFER)."""
+    h = _otvori(ime)
+    try:
+        dm = win32print.GetPrinter(h, 2)["pDevMode"]
+        for k, v in (sacuvano.get("polja") or {}).items():
+            try:
+                setattr(dm, k, v)
+            except Exception:
+                pass
+        priv = base64.b64decode(sacuvano.get("privatno") or "")
+        if priv and len(priv) == len(bytes(dm.DriverData or b"")):
+            dm.DriverData = priv               # drugačija verzija drajvera -> samo javni deo
+        dm.Copies = max(1, int(kopija))
+        dm.Collate = 1
+        dm.Fields |= win32con.DM_COPIES | DM_COLLATE
+        win32print.DocumentProperties(0, h, ime, dm, dm, win32con.DM_IN_BUFFER | win32con.DM_OUT_BUFFER)
+        return dm
+    finally:
+        win32print.ClosePrinter(h)
+
+
+def odstampaj_list_solja(ime: str, sacuvano: dict, slika: Image.Image, kopija: int = 1) -> dict:
+    """Ceo A4 list (210 x 297 mm, od ivice papira) sa zapamćenim podešavanjima drajvera."""
+    import time
+    t0 = time.time()
+    l = List(ime, dm=devmode_iz(ime, sacuvano, kopija))
+    izv = l.mere()
+    drajver = int(izv["devmode"]["posle"].get("Copies") or 1) == kopija
+    l.pocni("Košnica Print - Šolja")
+    for _ in range(1 if drajver else kopija):
+        l.nova_strana()
+        l.slika(slika, 0, 0, 210, 297)
+        l.kraj_strane()
+    l.zavrsi()
+    izv.update({"listova": kopija, "kopije_drajver": drajver,
+                "sekundi_slanje": round(time.time() - t0, 1)})
+    return izv
 
 
 # ----------------------------------------------------------------- printer

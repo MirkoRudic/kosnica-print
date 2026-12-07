@@ -34,7 +34,7 @@ def main():
     strana = (procitaj("deo_glava.html")
               + telo.replace("__SPRAJT__", procitaj("ikone.svg").strip())
               + "<script>\n" + procitaj("appwindow.js").strip() + "\n</script>\n"  # VAJB modul (P3), ulepljen
-              + procitaj("deo_skripta.html"))
+              + procitaj("deo_skripta.html").replace("// __SOLJA__", procitaj("deo_solja.js")))
     put = os.path.join(S, "index.html")
     with open(put, "w", encoding="utf-8", newline="\n") as f:
         f.write(strana)

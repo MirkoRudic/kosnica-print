@@ -66,6 +66,19 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 #dij-podesavanja .dij-glava{gap:12px}
 #pod-moduli{margin:0 auto}
 .dnevnik{min-height:0}
+/* ---- Šolja ---- */
+.desno-solja{grid-column:3;grid-row:1}
+#so-papir{display:block;touch-action:none}
+#scena-solja{display:grid;place-items:center}
+.solja3d{position:relative;flex:none;height:clamp(200px,32vh,300px);border-radius:12px;overflow:hidden;cursor:grab;
+  border:1px solid var(--ivica);background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--naglasak) 14%,var(--ploca)),var(--scena))}
+.solja3d:active{cursor:grabbing}
+.solja3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.solja3d .nalepnica{position:absolute;left:10px;top:8px;pointer-events:none}
+.solja3d .pogledi{position:absolute;right:8px;bottom:8px;display:flex;gap:3px}
+.solja3d .pogledi button{border:1px solid var(--ivica);background:var(--ploca);color:var(--prigusen);font-size:11px;padding:3px 8px;border-radius:7px;cursor:pointer}
+.solja3d .pogledi button:hover{color:var(--tekst)}
+#so-mini{flex:none;align-self:center;width:130px;aspect-ratio:210/297;background:#fff;border-radius:3px;box-shadow:var(--senka)}
 .dnevnik .dnev-traka{padding:0;border:none;margin:0}
 .dnev-telo{flex:1;min-height:180px;max-height:calc(100dvh - 360px);overflow:auto;border:1px solid var(--ivica);
   border-radius:9px;background:var(--scena);padding:8px 10px}
@@ -115,7 +128,11 @@ html{overflow-x:hidden}
   background:none;color:inherit;font:inherit}
 .stavka:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
 .stavka.izabrana{border-color:var(--naglasak);background:color-mix(in srgb,var(--naglasak) 13%,transparent)}
-.stavka img{width:38px;height:29px;object-fit:cover;border-radius:5px;flex:none;background:var(--scena)}
+.spisak{--sl:29px}
+.velike .stavka,.velike .list{flex-wrap:wrap}
+.velike .stavka img,.velike .list img{width:100%;height:var(--sl);object-fit:contain}
+.velike .stavka span,.velike .list span{flex:1 1 0}   /* Ctrl + točkić menja veličinu sličica (24-160 px) */
+.stavka img{width:calc(var(--sl) * 1.31);height:var(--sl);object-fit:cover;border-radius:5px;flex:none;background:var(--scena)}
 .stavka span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .stavka .x{opacity:0;border:none;background:none;color:var(--prigusen);cursor:pointer;
   padding:2px;line-height:0;border-radius:5px}
@@ -136,7 +153,7 @@ html{overflow-x:hidden}
   background:none;border:1px solid transparent;color:inherit;font:inherit;font-size:12px;
   padding:3px 5px;border-radius:7px}
 .list:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
-.list img{width:30px;height:23px;object-fit:cover;border-radius:4px;flex:none;background:var(--scena)}
+.list img{width:calc(var(--sl) * 1.04);height:calc(var(--sl) * .8);object-fit:cover;border-radius:4px;flex:none;background:var(--scena)}
 .list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---- sredina ---- */

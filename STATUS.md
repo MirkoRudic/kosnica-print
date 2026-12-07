@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.7.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.7.0): modul **Šolja** po simulaciji https://claude.ai/artifact/PxzrUnG9XjVFLasbzbXW1F (SPEC §6): editor 210 × 100 mm, 3D šolja, Tabak 1–3, štampa samo na L8050 sa zapamćenim drajverom, biblioteka šolja; Ramić/Printer ne štampaju na L8050. Ctrl + točkić za veličinu sličica u Nedavno i Biblioteci. Proveren na Linux-u (testovi, pregledač); štampa na L8050 nije probana.
 - 07.12 (1.6.9): redosled Printer · Šolja · Magnet · Ramić; Podešavanja sa tabovima delova app (posebno po modulu, zajedničko svuda), beli rub prebačen u Ramić → Slike, Dnevnik izlistan u Podešavanjima (bez posebnog prozora). Na laptopu instalirano 07.12 (Python 3.14, `D:\VAJB\kosnica-print`).
 - 07.12 (1.6.8): bez broja pored „Nedavno“ (novo pravilo UI26).
 - 07.12 (1.6.7): Printer šalje svaki list jednom, kopije pravi drajver (DEVMODE Copies + Collate; ako ne prihvati, strane se ponove); u dnevniku `sekundi_ukupno`, `sekundi_slanje`, `kopije_drajver`.
@@ -35,10 +36,10 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Stari `podaci/dnevnik.log` može da se obriše.
 
 ## Otvoreno — Šolja
-- Simulacija https://claude.ai/artifact/PxzrUnG9XjVFLasbzbXW1F (07.12): jedna šolja u editoru (papir 21 × 10 cm po Mirkovom šablonu, sredina naspram drške), slike/tekst/pozadina, 3D šolja koja se vrti mišem, Tabak 1–3 iste šolje na A4, štampa samo na Epson L8050 sa zapamćenim DEVMODE-om drajvera (preset „Šolja A4“: ogledalo, High, bez korekcije boja). Presa MBL MP-99, 180 °C, 150 s.
-- Mera šolje privremeno Ø 8,2 × 9,6 cm (Mirko meri u radionici).
+- Mera šolje privremeno Ø 8,2 × 9,6 cm (`solja.SOLJA`; Mirko meri u radionici).
 
 ## Nije provereno
+- 1.7.0 Šolja na Windows-u: Epsonov prozor iz „Zapamti podešavanja drajvera…“, da li vraćen DEVMODE nosi ogledalo, štampa na L8050, fontovi.
 - 1.6.7: da li Epson drajver prihvata kopije iz DEVMODE (dnevnik `kopije_drajver`), i koliko traje slanje.
 - 1.6.0 Printer na Windows-u: štampa jedne slike (uspravno i položeno), više slika, A4 bez ivica u Epsonovom drajveru (`papir_bez_ivica` traži ime sa „bez ivica“/„borderless“), mera posle kalibracije.
 - Na računaru u radionici: sopstveni prozor (1.3.0), pip pri promeni requirements, restart posle ažuriranja, Edge rezerva.

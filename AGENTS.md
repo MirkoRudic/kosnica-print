@@ -19,6 +19,9 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `obrada.py` | obrada slike bez zavisnosti od platforme (`smesti`, `napust`, `auto_nivoi`, preseti); PDF kroz pymupdf 400 dpi, HEIC kroz pillow-heif |
 | `tabak.py` | raspored na A4, crtice za rez, PDF kroz reportlab |
 | `printer.py` | modul Printer (SPEC §5): raspored jedne ili više slika na A4 (`raspored`, `ids_mesta`), slika u mestu (`u_mesto`), kalibracija oko sredine lista, okret položenog lista za štampač; podešavanja u `profili.json` → `printer` |
+| `solja.py` | modul Šolja (SPEC §6): papir 210 × 100 mm i A4 sa 1–3 šolje, slike sa providnošću, tekst kroz Windows fontove (`FONTOVI`), rotacija; dizajn u `podaci/solja.json` |
+| `static/deo_solja.js` | JS Šolje; `sastavi.py` ga ulepljuje na mesto `// __SOLJA__` u `deo_skripta.html`. Id-jevi Šolje počinju sa `so-` (`s-` je zauzet prozorom za štampu) |
+| `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
 | `biblioteka.py` | drvo fascikli i pripreme |
@@ -84,6 +87,13 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Red i biblioteka su po delu app: pregledač šalje `X-Modul` uz svaki `/api/` poziv (omot oko `fetch`), `<img>` šalje `?modul=`; server `_modul()`, `_red()`, `_koren()`. Slika ima polje `modul` (bez njega = Ramić).
 - Štampač uvek dobija uspravan A4 (`_devmode_za`); položen list se okreće u `server.printer_stampaj` (`printer.na_uspravan` + `rotate(90)`).
 
+## Šolja — zamke
+
+- Ogledalo i boje za sublimaciju su u **privatnom delu DEVMODE-a** Epsona i ne mogu se nametnuti iz koda: `stampa_win.zapamti_podesavanja` (DocumentProperties sa DM_IN_PROMPT) pamti javna polja + `DriverData` (base64) u `profili.json` → `solja.drajver`; `devmode_iz` ih vraća. Druga verzija drajvera (druga dužina `DriverData`) → samo javni deo; tada ponovo zapamtiti.
+- `_je_solja_stampac`: Ramić, Printer i kontrolni list odbijaju štampač za šolje. Prepoznavanje po imenu je „L8050“, ne „8050“ (L18050 je Ramićev).
+- Pregled u pregledaču koristi CSS fontove, izlaz PIL i Windows `.ttf`: mere slova se mogu razlikovati za delić mm.
+
 ## Još nije urađeno
 
-- Sadržaj delova **Magneti** i **Šolja**.
+- Sadržaj dela **Magnet**.
+- Šolja: prava mera šolje (Mirko meri), provera štampe i zapamćenog preseta na L8050.
