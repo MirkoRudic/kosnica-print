@@ -248,12 +248,11 @@ function plPanel(){
   const o=plIz();
   if(!o){ t.innerHTML='<p class="poruka">Ništa nije izabrano.</p>'; return; }
   const vise=o.type==='activeSelection';
-  let h='<section class="grupa"><span class="nalepnica">Položaj, mm</span><div class="dvoje">'
-    +['x','y','w','h'].map(g=>'<label class="polje"><span>'+{x:'X',y:'Y',w:'Širina',h:'Visina'}[g]+'</span><input type="number" step="0.5" data-g="'+g+'"></label>').join('')
-    +'</div><div class="dvoje"><label class="polje"><span>Rotacija °</span><input type="number" step="1" data-g="r"></label>'
-    +'<label class="polje"><span>Providnost %</span><input type="number" min="0" max="100" step="5" data-g="p"></label></div>'
+  let h='<section class="grupa"><span class="nalepnica">Poravnaj na stranu</span>'   // položaj, veličina i ugao idu mišem
     +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina'],['d','Desno'],['g','Gore'],['cy','Sredina'],['dn','Dole']]
-      .map(([k,n],i)=>'<button data-por="'+k+'" aria-label="Poravnaj: '+n+'">'+['⇤','↔','⇥','⤒','↕','⤓'][i]+'</button>').join('')+'</div></section>';
+      .map(([k,n],i)=>'<button data-por="'+k+'" aria-label="Poravnaj: '+n+'">'+['⇤','↔','⇥','⤒','↕','⤓'][i]+'</button>').join('')+'</div>'
+    +'<div><div class="red"><label>Providnost</label><span class="mono" id="pl-prov-v"></span></div>'
+    +'<input type="range" min="0" max="100" step="5" data-g="p"></div></section>';
   if(!vise && o.type==='textbox'){
     const f=plFontInfo(o.fontFamily);
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'
@@ -298,6 +297,7 @@ function plPanelPolja(){
   const br=o.getBoundingRect(true,true), n=plN();
   const v={x:br.left/PL_K-n, y:br.top/PL_K-n, w:br.width/PL_K, h:br.height/PL_K, r:Math.round(o.angle||0), p:Math.round((o.opacity??1)*100)};
   t.querySelectorAll('[data-g]').forEach(i=>{ if(document.activeElement!==i) i.value=Math.round(v[i.dataset.g]*10)/10; });
+  const pv=$('#pl-prov-v'); if(pv) pv.textContent=v.p+' %';
   if(o.type==='textbox') t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;
     i.value={vel:Math.round(o.fontSize*o.scaleY/PL_PT*10)/10, prored:o.lineHeight, razmak:o.charSpacing||0}[i.dataset.t]; });
   else t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;

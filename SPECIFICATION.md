@@ -39,14 +39,14 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
 ## 5. Printer (od 1.6.0)
-Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica Tabak se ovde zove **List**.
+Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
 - **Na listu: Jedna slika** → slika preko celog lista unutar margina. **Veličina slike** ispod 100 % → slika na sredini, okolo papir.
 - **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Nedavno je stavlja na izabrano mesto. Mesto bez dodeljene slike dobija tekuću.
 - **Položaj lista:** po slici (široka → položeno), uspravno, položeno.
 - **Uklapanje: Popuni** → slika pokriva mesto, višak se pomera mišem (dvoklik vraća na sredinu). **Cela slika** → vidi se cela, ostatak mesta je ono iz kartice Preklop: papir, boja ili zamućena slika.
 - **Margina** po stranama (gore, dole, levo, desno) ili „sve iste“ sa klizačem. **0 mm** → štampa bez ivica: app traži A4 bez ivica u drajveru; ako ga nema, štampa običan A4 i javlja da je ostao rub štampača.
 - **Kopije** (− broj +) su pored dugmeta Štampaj, koje piše „Štampaj N kopija“. Kopija = ceo list još jednom.
-- Štampaj → isti dijalog pre štampe sa pravim izgledom prvog lista; kod jedne slike „Sve iz reda“ = svaka slika na svom listu. „Napravi PDF umesto štampe“ je dole u kartici List (`izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
+- Štampaj → isti dijalog pre štampe sa pravim izgledom prvog lista; kod jedne slike „Sve iz reda“ = svaka slika na svom listu. „Napravi PDF umesto štampe“ je dole u kartici Tabak (`izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
 - **Odvojeno od Ramića:** Printer ima svoj Nedavno i svoju biblioteku (podrazumevano `Documents\Košnica Printer`, menja se u Podešavanja → Biblioteka → Printer). Slika uvezena u Printeru se ne vidi u Ramiću i obrnuto; slike uvezene pre 1.6.6 su u Ramiću.
 - Papir: Printer pamti svoj, odvojeno od Ramića; podrazumevano **običan papir**. Promena papira u prozoru pre štampe u Printeru ne menja papir Ramića.
 - Printer **nikad ne seče sam**: ni „Skini beli rub“ iz Podešavanja ni prazan rub PDF-a ne važe ovde — slika ide na list cela (to važi samo za Ramić).
@@ -68,7 +68,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Lice / Poleđina** iznad platna; svaka strana ima svoje elemente i svoje Poništi/Ponovi (Ctrl+Z / Ctrl+Y). Poleđina bez elemenata = jednostrano.
 - **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
 - Desna kolona ima isti raspored u Prelomu i Šolji: kartice, pa „Sačuvaj pripremu“, pa Štampaj. „Napravi PDF umesto štampe“ je dole u kartici Tabak, kao u Printeru.
-- **Element** (kartica): X, Y, širina, visina u mm od ivice reza; rotacija; providnost; poravnanje na komad (levo/sredina/desno, gore/sredina/dole); napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: svetlo, kontrast, zasićenje, crno-belo, „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje.
+- **Element** (kartica): položaj, veličina i ugao samo mišem (strelice 1 mm, Shift 10 mm); poravnanje na komad (levo/sredina/desno, gore/sredina/dole); providnost; napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: svetlo, kontrast, zasićenje, crno-belo, „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje.
 - **Fontovi:** Ožiljak (Special Elite, Saira Stencil One, IBM Plex Sans, Courier Prime, Ruslan Display, Inter) idu uz app; dodati (+ pored fonta, TTF) idu u `podaci/fontovi`; zatim Windows fontovi. Ispod fonta piše ako nema ČĆĐŠŽ ili ćirilicu. Pregled i PDF koriste isti TTF fajl.
 - **Tabak** (kartica): A4, A3 ili SRA3; komada, razmak, margina, marke za sečenje; app sama okreće tabak i komad da stane najviše i piše „Po tabaku“ i „Tabaka“. Ispod je provera: tekst van sigurne zone, slika ispod 200 dpi. SRA3 ide samo u PDF (za štampariju).
 - **Štampaj** → potvrda (broj tabaka, upozorenja) → lice na svim tabacima; ako ima poleđina, app kaže da se tabaci okrenu po dužoj ivici i vrate, pa štampa poleđinu (preslikanu levo-desno). Štampa na štampač i papir Printera, sa kalibracijom; ne štampa na L8050. A3 se traži od drajvera.
