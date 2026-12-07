@@ -488,7 +488,7 @@ def iscrtaj(pdf_bajtovi: bytes, dpi: float) -> list[Image.Image]:
     out = []
     with fitz.open(stream=pdf_bajtovi, filetype="pdf") as doc:
         for p in doc:
-            pm = p.get_pixmap(dpi=int(dpi), alpha=False)
+            pm = p.get_pixmap(matrix=fitz.Matrix(dpi / 72.0, dpi / 72.0), alpha=False)
             out.append(Image.frombytes("RGB", (pm.width, pm.height), pm.samples))
     return out
 

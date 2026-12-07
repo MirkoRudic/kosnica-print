@@ -19,10 +19,10 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `obrada.py` | obrada slike bez zavisnosti od platforme (`smesti`, `napust`, `auto_nivoi`, preseti); PDF kroz pymupdf 400 dpi, HEIC kroz pillow-heif |
 | `tabak.py` | raspored na A4, crtice za rez, PDF kroz reportlab |
 | `printer.py` | modul Printer (SPEC §5): raspored jedne ili više slika na A4 (`raspored`, `ids_mesta`), slika u mestu (`u_mesto`), kalibracija oko sredine lista, okret položenog lista za štampač; podešavanja u `profili.json` → `printer` |
-| `solja.py` | modul Šolja (SPEC §6): papir 210 × 100 mm i A4 sa 1–3 šolje, slike sa providnošću, tekst kroz Windows fontove (`FONTOVI`), rotacija; dizajn u `podaci/solja.json` |
-| `static/deo_solja.js` | JS Šolje; `sastavi.py` ga ulepljuje na mesto `// __SOLJA__` u `deo_skripta.html`. Id-jevi Šolje počinju sa `so-` (`s-` je zauzet prozorom za štampu) |
+| `solja.py` | modul Šolja (SPEC §6): dokument Preloma sa stalnim formatom 210 × 100 (`sredi`, prevodi i dizajn iz 1.7.0 u `stari`), A4 sa 1–3 šolje (`list_pdf`); crta `prelom.crtaj_stranu`; dokument u `podaci/solja.json` |
+| `static/deo_solja.js` | Šolja u editoru Preloma: kartice Strana i Tabak, 3D šolja, štampa na L8050, podešavanja štampača; ulepljuje se na `// __SOLJA__`. Id-jevi podešavanja počinju sa `so-` |
 | `prelom.py` | modul Prelom (SPEC §7): dokument (`sredi`), raspored na tabaku (`raspored`), PDF tabaka sa napustom, markama i poleđinom (`pdf`), fontovi (`fontovi/` Ožiljak, `podaci/fontovi` dodati, Windows), provera; dokument u `podaci/prelom.json` |
-| `static/deo_prelom.js` | JS Preloma (Fabric.js); `sastavi.py` ga ulepljuje na `// __PRELOM__`. Id-jevi počinju sa `pl-` |
+| `static/deo_prelom.js` | editor Preloma i Šolje (Fabric.js, `PL.mod`); `sastavi.py` ga ulepljuje na `// __PRELOM__`. Id-jevi počinju sa `pl-` |
 | `static/fabric.min.js` | Fabric.js 5.3.0 (MIT, `fabric.LICENSE.txt`); učitava se tek kad se otvori Prelom |
 | `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
@@ -80,6 +80,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
 | **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. Prelom je editor i ima Poništi/Ponovi po strani (1.8.0). |
 | **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
+| **UI27** | (07.12.2026) primenjeno u `deo_glava.html` (body `user-select:none`, izuzeci polja, dnevnik, poruke u dijalozima) i Ctrl+A van polja ne radi ništa. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
 ## Printer — zamke
@@ -94,7 +95,8 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Ogledalo i boje za sublimaciju su u **privatnom delu DEVMODE-a** Epsona i ne mogu se nametnuti iz koda: `stampa_win.zapamti_podesavanja` (DocumentProperties sa DM_IN_PROMPT) pamti javna polja + `DriverData` (base64) u `profili.json` → `solja.drajver`; `devmode_iz` ih vraća. Druga verzija drajvera (druga dužina `DriverData`) → samo javni deo; tada ponovo zapamtiti.
 - `_je_solja_stampac`: Ramić, Printer i kontrolni list odbijaju štampač za šolje. Prepoznavanje po imenu je „L8050“, ne „8050“ (L18050 je Ramićev).
-- Pregled u pregledaču koristi CSS fontove, izlaz PIL i Windows `.ttf`: mere slova se mogu razlikovati za delić mm.
+- Od 1.8.1 Šolja nema svoj crtač: isti editor, scena i `prelom.crtaj_stranu` kao Prelom. Rute `/api/solja*` nose `dok` (ne `dizajn`).
+- 3D tekstura je `plCv.toCanvasElement`; Fabricov `toDataURL`/`toCanvasElement` otkaže zakazano crtanje platna — zato `plSlicica` i provera `isRendering` (inače platno ostane prazno).
 
 ## Prelom — zamke
 
@@ -103,6 +105,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - reportlab čita samo TrueType (`.ttf`); OTF/CFF i `.ttc` se ne nude (Windows fontovi u `.ttc` se ne vide).
 - Slike koristi isti keš i rutu kao Šolja (`_solja_slika`, `/api/solja/slika/<sid>`); posle otvaranja iz biblioteke `_zameni_sid` menja sid i `src` u Fabric JSON-u.
 - Poleđina: mesta se ogledaju levo-desno, okrenut komad ide -90° umesto 90° (okretanje po dužoj ivici).
+- Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju.
 - Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 
 ## Još nije urađeno

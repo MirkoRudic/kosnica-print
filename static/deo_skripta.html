@@ -321,7 +321,7 @@ function crtajRed(){
     l.appendChild(b);
   });
   const t=tekuca();
-  $('#ime-fajla').textContent = t ? t.ime : '—';
+  if(!['prelom','solja'].includes(MODUL)) $('#ime-fajla').textContent = t ? t.ime : '';
   $('#dugme-sacuvaj').disabled = !t;
   $('#dugme-stampaj').disabled = !RED.length;
   $('#prazno').hidden = !!t;
@@ -384,7 +384,7 @@ async function napuniGranu(gde, put, nivo){
       const b=document.createElement('button'); b.className='list';
       b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(f.put+'/pregled.jpg')+'" alt="">'
                  +'<span>'+ucini(f.ime)+'</span>';
-      b.onclick=()=> f.prelom ? plOtvori(f.put) : sOtvori(f.put);
+      b.onclick=()=> plOtvori(f.put);
       gde.appendChild(b); return;
     }
     const {omot}=granaZa(f.ime, f.put, nivo);
@@ -880,16 +880,15 @@ async function postaviModul(m, cuvaj){
   if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=TEKUCA_PO[m]||null; }
   const bilo=MODUL; MODUL=m;
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
-  const prazan=(m==='magneti'), so=(m==='solja'), pl=(m==='prelom');
+  const prazan=(m==='magneti'), ed=(m==='solja'||m==='prelom');   // Prelom i Šolja: isti editor i desna kolona
   $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
-  $('#scena').hidden=so||pl; $('#scena-solja').hidden=!so; $('#scena-prelom').hidden=!pl;   // Šolja i Prelom imaju svoj editor i desnu kolonu
-  $('.desno:not(.desno-solja):not(.desno-prelom)').hidden=so||pl; $('.desno-solja').hidden=!so; $('.desno-prelom').hidden=!pl;
-  $('#ime-fajla').hidden=so||pl;
+  $('#scena').hidden=ed; $('#scena-prelom').hidden=!ed;
+  $('.desno:not(.desno-prelom)').hidden=ed; $('.desno-prelom').hidden=!ed;
   const pr=(m==='printer');
   $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
   $('#grupa-zum').hidden=pr;
   $('#preklop-printer').hidden=!pr; $('#preklop-ramic').hidden=pr;
-  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=!pr;
+  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=!(pr||ed);
   const akt=$('#tabovi button.aktivan');
   if(pr && akt && akt.dataset.tab!=='list' && (akt.hidden || cuvaj!==undefined))
     $('#tabovi [data-tab="list"]').click();         // Printer se otvara na kartici List
@@ -898,12 +897,15 @@ async function postaviModul(m, cuvaj){
   natpisStampe();
   if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
   if(!prazan && bilo!==m && cuvaj!==false){ await povuci(); crtajRed(); osveziPresete(); crtajDrvo(); }
-  if(so){ await ucitajSolju(); return; }
-  if(pl){ await ucitajPrelom(); return; }
+  if(ed){ await ucitajEditor(m); return; }
   IZVOR_ZA=null; if(!prazan) ucitajIzvor();   // Printer slika je cela, Ramić skida beli rub ako je uključeno
   if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
 }
 $$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
+document.addEventListener('keydown', e=>{   // UI27: Ctrl+A ne obeležava interfejs, samo tekst u polju
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)
+     && !document.activeElement.isContentEditable && !(plCv && plIz() && plIz().isEditing)) e.preventDefault();
+});
 
 function osveziPrinter(){
   if(MODUL!=='printer') return;

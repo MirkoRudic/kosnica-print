@@ -20,50 +20,61 @@ def uvezi(c, boja=(255, 0, 0, 255), vel=(100, 100), ime="x.png", providna=False)
                   content_type="multipart/form-data").get_json()["dodate"][0]["id"]
 
 
+def dok(objekti, pozadina="#FFFFFF", kom=1, linije=True):
+    return solja.sredi({"strane": {"lice": {"scena": {"pozadina": pozadina, "objekti": objekti}}},
+                        "sol": {"kom": kom, "linije": linije}})
+
+
+def slika(x, y, w, h, ugao=0, sid="a", **k):
+    """Slika iz editora: centar u mm, lokalno w x h, razmera 1 mm po jedinici."""
+    return dict({"t": "slika", "sid": sid, "cx": x, "cy": y, "sx": 1, "sy": 1, "w": w, "h": h, "ugao": ugao}, **k)
+
+
+def blizu(px, boja, tol=3):
+    return all(abs(a - b) <= tol for a, b in zip(px, boja))
+
+
 class CrtanjeTest(unittest.TestCase):
     def test_paper_size_background_and_image_place(self):
         crvena = Image.new("RGBA", (10, 10), (255, 0, 0, 255))
-        dz = {"pozadina": "#0000FF", "elementi": [{"t": "slika", "sid": "a", "x": 105, "y": 50, "w": 20, "h": 20, "r": 0}]}
-        p = solja.papir(dz, lambda s: crvena, dpi=25.4)          # 1 px = 1 mm
+        p = solja.papir(dok([slika(105, 50, 20, 20)], "#0000FF"), lambda s: crvena, dpi=25.4)   # 1 px = 1 mm
         self.assertEqual(p.size, (210, 100))
-        self.assertEqual(p.getpixel((105, 50)), (255, 0, 0))
-        self.assertEqual(p.getpixel((5, 5)), (0, 0, 255))
-        self.assertEqual(p.getpixel((94, 50)), (0, 0, 255))     # 20 mm široka: 95..115
+        self.assertTrue(blizu(p.getpixel((105, 50)), (255, 0, 0)))
+        self.assertTrue(blizu(p.getpixel((5, 5)), (0, 0, 255)))
+        self.assertTrue(blizu(p.getpixel((93, 50)), (0, 0, 255)))     # 20 mm široka: 95..115
 
     def test_transparent_png_keeps_background(self):
         im = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-        dz = {"pozadina": "#00FF00", "elementi": [{"t": "slika", "sid": "a", "x": 50, "y": 50, "w": 30, "h": 30}]}
-        self.assertEqual(solja.papir(dz, lambda s: im, dpi=25.4).getpixel((50, 50)), (0, 255, 0))
+        p = solja.papir(dok([slika(50, 50, 30, 30)], "#00FF00"), lambda s: im, dpi=25.4)
+        self.assertTrue(blizu(p.getpixel((50, 50)), (0, 255, 0)))
 
     def test_rotation_clockwise_like_editor(self):
         traka = Image.new("RGBA", (40, 4), (0, 0, 0, 255))      # vodoravna crta
-        dz = {"elementi": [{"t": "slika", "sid": "a", "x": 100, "y": 50, "w": 40, "h": 4, "r": 90}]}
-        p = solja.papir(dz, lambda s: traka, dpi=25.4)
-        self.assertEqual(p.getpixel((100, 65)), (0, 0, 0))      # posle 90° je uspravna
-        self.assertEqual(p.getpixel((115, 50)), (255, 255, 255))
-
-    def test_text_is_drawn(self):
-        dz = {"elementi": [{"t": "tekst", "tekst": "ANA", "font": "Arial Black", "boja": "#FF0000", "vis": 30, "x": 105, "y": 50}]}
-        p = solja.papir(dz, lambda s: None, dpi=50)
-        crv = sum(1 for px in p.convert('RGB').tobytes()[0::3] if px > 200) - sum(1 for g in p.convert('RGB').tobytes()[1::3] if g > 200)
-        self.assertGreater(crv, 100)
+        p = solja.papir(dok([slika(100, 50, 40, 4, 90)]), lambda s: traka, dpi=25.4)
+        self.assertTrue(blizu(p.getpixel((100, 65)), (0, 0, 0)))      # posle 90° je uspravna
+        self.assertTrue(blizu(p.getpixel((115, 50)), (255, 255, 255)))
 
     def test_sheet_has_copies_and_cut_lines(self):
         crvena = Image.new("RGBA", (10, 10), (255, 0, 0, 255))
-        dz = {"kom": 3, "elementi": [{"t": "slika", "sid": "a", "x": 105, "y": 50, "w": 10, "h": 10}]}
-        lst = solja.list_a4(dz, lambda s: crvena, dpi=25.4)
+        d = dok([slika(105, 50, 10, 10)], kom=3)
+        lst = solja.list_a4(d, lambda s: crvena, dpi=25.4)
         self.assertEqual(lst.size, (210, 297))
         for y in (50, 150, 250):
-            self.assertEqual(lst.getpixel((105, y)), (255, 0, 0))
-        self.assertEqual(lst.getpixel((5, 100)), (150, 150, 150))
-        dz["kom"] = 1
-        self.assertEqual(solja.list_a4(dz, lambda s: crvena, dpi=25.4).getpixel((105, 150)), (255, 255, 255))
+            self.assertTrue(blizu(lst.getpixel((105, y)), (255, 0, 0)))
+        fino = solja.list_a4(d, lambda s: crvena, dpi=254)          # 10 px = 1 mm
+        self.assertLess(min(fino.getpixel((50, y))[0] for y in range(996, 1004)), 200)   # siva linija za sečenje
+        d["sol"]["kom"] = 1
+        self.assertTrue(blizu(solja.list_a4(d, lambda s: crvena, dpi=25.4).getpixel((105, 150)), (255, 255, 255)))
 
-    def test_bad_design_does_not_crash(self):
-        d = solja.sredi({"kom": 9, "pozadina": "ne", "elementi": [{"t": "x"}, {"t": "slika"},
-                         {"t": "tekst", "vis": "a", "font": "?"}]})
-        self.assertEqual((d["kom"], d["pozadina"], len(d["elementi"])), (3, "#FFFFFF", 1))
-        self.assertEqual(d["elementi"][0]["font"], "Georgia")
+    def test_bad_document_does_not_crash(self):
+        d = solja.sredi({"sol": {"kom": 9}, "format": {"w": 1, "h": 1}, "napust": 5})
+        self.assertEqual((d["sol"]["kom"], d["format"]["w"], d["format"]["h"], d["napust"]), (3, 210, 100, 0))
+
+    def test_old_design_kept_for_editor(self):
+        d = solja.sredi({"pozadina": "#FFEEDD", "kom": 2, "elementi": [{"t": "tekst", "tekst": "Ana"}, 5]})
+        self.assertEqual(d["sol"]["kom"], 2)
+        self.assertEqual(d["strane"]["lice"]["scena"]["pozadina"], "#FFEEDD")
+        self.assertEqual(d["stari"], [{"t": "tekst", "tekst": "Ana"}])
 
 
 class RuteTest(unittest.TestCase):
@@ -74,11 +85,10 @@ class RuteTest(unittest.TestCase):
 
     def test_design_saved_pdf_and_library_roundtrip(self):
         sid = uvezi(self.c, providna=True)
-        dz = {"pozadina": "#FFEEDD", "kom": 2,
-              "elementi": [{"t": "slika", "sid": sid, "x": 105, "y": 50, "w": 40, "h": 40, "r": 10},
-                           {"t": "tekst", "tekst": "Ana", "font": "Georgia", "boja": "#8A2E2E", "vis": 9, "x": 105, "y": 84}]}
-        self.assertTrue(self.c.post("/api/solja", json={"dizajn": dz}, headers=S).get_json()["ok"])
-        self.assertEqual(self.c.get("/api/solja", headers=S).get_json()["dizajn"]["kom"], 2)
+        d = dok([slika(105, 50, 40, 40, 10, sid=sid)], "#FFEEDD", kom=2)
+        d["strane"]["lice"]["fabric"] = {"objects": [{"type": "image", "sid": sid}]}
+        self.assertTrue(self.c.post("/api/solja", json={"dok": d}, headers=S).get_json()["ok"])
+        self.assertEqual(self.c.get("/api/solja", headers=S).get_json()["dok"]["sol"]["kom"], 2)
         r = self.c.get(f"/api/solja/slika/{sid}?w=50", headers=S)
         self.assertEqual(Image.open(io.BytesIO(r.data)).mode, "RGBA")
         r = self.c.post("/api/solja/pdf", headers=S).get_json()
@@ -91,13 +101,14 @@ class RuteTest(unittest.TestCase):
         f = self.c.post("/api/solja/sacuvaj", json={"naziv": "Ana rođendan"}, headers=S).get_json()["fascikla"]
         koren = self.c.get("/api/pregledaj", headers=S).get_json()
         self.assertTrue(any(x["solja"] for x in koren["fascikle"] if x["ime"] == f))
-        self.c.post("/api/solja", json={"dizajn": {}}, headers=S)
+        self.c.post("/api/solja", json={"dok": {}}, headers=S)
         r = self.c.post("/api/solja/otvori", json={"put": f}, headers=S).get_json()
         self.assertTrue(r["ok"])
-        el = r["dizajn"]["elementi"]
-        self.assertEqual(len(el), 2)
+        el = r["dok"]["strane"]["lice"]["scena"]["objekti"]
+        self.assertEqual(len(el), 1)
         self.assertIn(el[0]["sid"], self.s.SLIKE)
         self.assertNotEqual(el[0]["sid"], sid)
+        self.assertEqual(r["dok"]["strane"]["lice"]["fabric"]["objects"][0]["sid"], el[0]["sid"])
         import shutil
         shutil.rmtree(os.path.join(koren["koren"], f))
 

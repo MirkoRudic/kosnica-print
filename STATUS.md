@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.8.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.8.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.8.1): **Šolja u editoru Preloma** (isti alati, kartice, desna kolona; 3D šolja iznad „Sačuvaj pripremu“; šolje iz 1.7.0 se prevode); „Sačuvaj pripremu“ isto u svim delovima, PDF Preloma u kartici Tabak; traka iznad platna ista svuda (bez „—“); UI27 — interfejs se ne obeležava (novo pravilo, `base.css` 1.6). Proveren na Linux-u (testovi, pregledač); štampa na L8050 i dalje nije probana.
 - 07.12 (1.8.0): modul **Prelom** po simulaciji https://claude.ai/artifact/R3GnRBifTo8HnpBkKQZ7af (SPEC §7), tab između Printera i Šolje: Fabric.js 5.3.0 (`static/fabric.min.js`) crta, `prelom.py` pravi PDF (reportlab, ugrađeni fontovi, slike iz originala) i štampu (isti PDF kroz pymupdf, 300 dpi); lice/poleđina, napust, sigurna zona, tabak A4/A3/SRA3 sa markama, fontovi Ožiljka u `fontovi/`, dodavanje TTF-a, biblioteka preloma. Proveren na Linux-u (testovi, pregledač, PDF upoređen sa platnom); štampa na Windows-u nije probana. Iz simulacije nije preneto: režim „Deo tabaka“, biblioteka Klijenti/Pozadine/Paterni, panel slojeva i meni na desni klik.
 - 07.12 (1.7.0): modul **Šolja** po simulaciji https://claude.ai/artifact/PxzrUnG9XjVFLasbzbXW1F (SPEC §6): editor 210 × 100 mm, 3D šolja, Tabak 1–3, štampa samo na L8050 sa zapamćenim drajverom, biblioteka šolja; Ramić/Printer ne štampaju na L8050. Ctrl + točkić za veličinu sličica u Nedavno i Biblioteci. Proveren na Linux-u (testovi, pregledač); štampa na L8050 nije probana.
 - 07.12 (1.6.9): redosled Printer · Šolja · Magnet · Ramić; Podešavanja sa tabovima delova app (posebno po modulu, zajedničko svuda), beli rub prebačen u Ramić → Slike, Dnevnik izlistan u Podešavanjima (bez posebnog prozora). Na laptopu instalirano 07.12 (Python 3.14, `D:\VAJB\kosnica-print`).

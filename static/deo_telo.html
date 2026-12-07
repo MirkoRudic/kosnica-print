@@ -49,7 +49,7 @@ __SPRAJT__
     <!-- ===================================================== editor -->
     <main class="sredina">
       <div id="vv-bars"></div>
-      <div class="traka-ed"><span class="ime" id="ime-fajla">—</span><span class="mono" id="opis-lista" hidden></span></div>
+      <div class="traka-ed"><span class="ime" id="ime-fajla"></span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena" id="scena">
         <canvas id="platno"></canvas>
         <div class="alatke" id="alatke" hidden>
@@ -59,15 +59,6 @@ __SPRAJT__
         </div>
         <div class="prazno" id="prazno">
           <div><b>Prevuci sliku ovde</b>ili klikni Uvezi. JPG, PNG, TIFF, HEIC i PDF.</div>
-        </div>
-      </div>
-      <div class="scena" id="scena-solja" hidden>
-        <canvas id="so-papir"></canvas>
-        <div class="alatke">
-          <button id="so-ogl" data-savet="Kako izlazi iz štampača (ogledalo radi drajver)" aria-label="Kako izlazi iz štampača">
-            <svg class="ik"><use href="#i-ogledalo"/></svg></button>
-          <button id="so-obrisi" data-savet="Obriši element" aria-label="Obriši element">
-            <svg class="ik"><use href="#i-kanta"/></svg></button>
         </div>
       </div>
       <div class="scena scena-prelom" id="scena-prelom" hidden>
@@ -242,75 +233,24 @@ __SPRAJT__
       </div>
     </aside>
 
-    <!-- ===================================================== desno: šolja -->
-    <aside class="desno desno-solja" hidden>
-      <div class="solja3d" id="solja3d"><span class="nalepnica">Šolja</span>
-        <div class="pogledi"><button data-u="0">Spreda</button><button data-u="1">Levo</button><button data-u="-1">Desno</button></div></div>
-      <nav class="tabovi" id="so-tabovi">
-        <button data-st="el" class="aktivan">Element</button><button data-st="tekst">Tekst</button>
-        <button data-st="poz">Pozadina</button><button data-st="tabak">Tabak</button></nav>
-      <div class="telo">
-        <section data-sp="el" class="grupa">
-          <p class="poruka" id="so-nista">Ništa nije izabrano.</p>
-          <div id="so-el" class="grupa" hidden>
-            <div><div class="red"><label for="so-vel">Veličina</label><span class="mono" id="so-vel-v"></span></div>
-              <input type="range" id="so-vel" min="5" max="210" step="0.5"></div>
-            <div><div class="red"><label for="so-rot">Rotacija</label><span class="mono" id="so-rot-v"></span></div>
-              <input type="range" id="so-rot" min="-180" max="180" step="1"></div>
-            <div id="so-el-tekst" class="grupa" hidden>
-              <input type="text" id="so-et-tekst">
-              <div class="red"><select id="so-et-font" style="width:auto"></select><input type="color" id="so-et-boja"></div>
-            </div>
-            <div class="izbor"><button id="so-centar">Na sredinu</button><button id="so-napred">Napred</button><button id="so-nazad">Nazad</button></div>
-          </div>
-        </section>
-        <section data-sp="tekst" class="grupa" hidden>
-          <input type="text" id="so-t-tekst" placeholder="Tekst na šolji">
-          <div class="red"><label for="so-t-font">Font</label><select id="so-t-font" style="width:auto"></select></div>
-          <div class="red"><label for="so-t-boja">Boja</label><input type="color" id="so-t-boja" value="#2E2A24"></div>
-          <div><div class="red"><label for="so-t-vis">Visina slova</label><span class="mono" id="so-t-vis-v">12 mm</span></div>
-            <input type="range" id="so-t-vis" min="4" max="40" value="12"></div>
-          <button class="sporedno" id="so-t-dodaj">Dodaj na šolju</button>
-        </section>
-        <section data-sp="poz" class="grupa" hidden>
-          <div class="bojice" id="so-bojice"></div>
-          <div class="boja-red"><input type="color" id="so-poz-birac" value="#FFFFFF"><span class="mono" id="so-poz-tekst">#FFFFFF</span></div>
-          <label class="cek"><input type="checkbox" id="so-zona" checked> Sigurna zona 1 cm od ivice</label>
-        </section>
-        <section data-sp="tabak" class="grupa" hidden>
-          <canvas id="so-mini"></canvas>
-          <div><div class="red"><label for="so-kom">Komada na listu</label><span class="mono" id="so-kom-v">1</span></div>
-            <input type="range" id="so-kom" min="1" max="3" step="1"></div>
-          <button class="sporedno" id="so-do-kraja">Iskoristi list do kraja</button>
-          <label class="cek"><input type="checkbox" id="so-linije"> Linije za sečenje</label>
-          <button class="sporedno" id="so-pdf">Napravi PDF umesto štampe</button>
-        </section>
-      </div>
-      <div class="dno">
-        <button class="sporedno" id="so-sacuvaj">Sačuvaj šolju</button>
-        <div class="uporedo">
-          <div class="kopije">
-            <button id="so-kop-manje" aria-label="Manje listova">−</button>
-            <input type="number" id="so-kop" min="1" max="50" value="1" aria-label="Broj listova">
-            <button id="so-kop-vise" aria-label="Više listova">+</button>
-          </div>
-          <button class="glavno" id="so-stampaj">Štampaj 1 list</button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- ===================================================== desno: prelom -->
+    <!-- ===================================================== desno: editor (Prelom, Šolja) -->
     <aside class="desno desno-prelom" hidden>
       <nav class="tabovi" id="pl-tabovi">
         <button data-pt="element" class="aktivan">Element</button><button data-pt="strana">Strana</button>
         <button data-pt="tabak">Tabak</button></nav>
       <div class="telo" id="pl-telo"></div>
+      <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>
+        <div class="pogledi"><button data-u="0">Spreda</button><button data-u="1">Levo</button><button data-u="-1">Desno</button></div></div>
       <div class="dno">
+        <button class="sporedno" id="pl-sacuvaj">Sačuvaj pripremu</button>
         <div class="uporedo">
-          <button class="sporedno" id="pl-sacuvaj">Sačuvaj</button>
-          <button class="sporedno" id="pl-pdf">PDF</button>
+          <div class="kopije" id="pl-kopije" hidden>
+            <button id="pl-kop-manje" aria-label="Manje listova">−</button>
+            <input type="number" id="pl-kop" min="1" max="50" value="1" aria-label="Broj listova">
+            <button id="pl-kop-vise" aria-label="Više listova">+</button>
+          </div>
+          <button class="glavno" id="pl-stampaj">Štampaj</button>
         </div>
-        <button class="glavno" id="pl-stampaj">Štampaj</button>
       </div>
       <input type="file" id="pl-font-fajl" accept=".ttf" hidden>
     </aside>

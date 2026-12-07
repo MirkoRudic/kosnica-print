@@ -26,6 +26,9 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
+/* UI27: interfejs se ne obeležava mišem; samo polja, dnevnik i poruke */
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable],.dnev-telo,dialog .poruka{-webkit-user-select:text;user-select:text}
 body{margin:0;overflow:hidden;
   font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
   background:var(--papir);color:var(--tekst);-webkit-font-smoothing:antialiased}
@@ -94,10 +97,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(--ivica);background:none}
 #poruka-tekst,#potvrda-tekst{white-space:pre-line}
 /* ---- Šolja ---- */
-.desno-solja{grid-column:3;grid-row:1}
-#so-papir{display:block;touch-action:none}
-#scena-solja{display:grid;place-items:center}
-.solja3d{position:relative;flex:none;height:clamp(200px,32vh,300px);border-radius:12px;overflow:hidden;cursor:grab;
+.solja3d{position:relative;flex:none;height:clamp(160px,26vh,260px);border-radius:12px;overflow:hidden;cursor:grab;
   border:1px solid var(--ivica);background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--naglasak) 14%,var(--ploca)),var(--scena))}
 .solja3d:active{cursor:grabbing}
 .solja3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -105,7 +105,6 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .solja3d .pogledi{position:absolute;right:8px;bottom:8px;display:flex;gap:3px}
 .solja3d .pogledi button{border:1px solid var(--ivica);background:var(--ploca);color:var(--prigusen);font-size:11px;padding:3px 8px;border-radius:7px;cursor:pointer}
 .solja3d .pogledi button:hover{color:var(--tekst)}
-#so-mini{flex:none;align-self:center;width:130px;aspect-ratio:210/297;background:#fff;border-radius:3px;box-shadow:var(--senka)}
 .dnevnik .dnev-traka{padding:0;border:none;margin:0}
 .dnev-telo{flex:1;min-height:180px;max-height:calc(100dvh - 360px);overflow:auto;border:1px solid var(--ivica);
   border-radius:9px;background:var(--scena);padding:8px 10px}

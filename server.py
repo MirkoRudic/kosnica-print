@@ -1581,8 +1581,8 @@ def solja_stanje():
     sp = _solja_podesavanja(d)
     drj = sp.get("drajver") or {}
     st = _solja_stampac(d) if sys.platform == "win32" else sp.get("stampac")
-    return jsonify({"ok": True, "dizajn": _solja_dizajn(), "papir": solja.PAPIR, "solja": solja.SOLJA,
-                    "fontovi": list(solja.FONTOVI), "stampac": st,
+    return jsonify({"ok": True, "dok": _solja_dizajn(), "papir": solja.PAPIR, "solja": solja.SOLJA,
+                    "fontovi": prelom.spisak_fontova(), "stampac": st,
                     "drajver": bool(drj) and drj.get("stampac") == st,
                     "maks_kom": solja.MAKS_KOM})
 
@@ -1590,9 +1590,8 @@ def solja_stanje():
 @app.post("/api/solja")
 def solja_cuvaj():
     t = request.get_json(force=True, silent=True) or {}
-    dz = solja.sredi(t.get("dizajn"))
-    _solja_upisi(dz)
-    return jsonify({"ok": True, "dizajn": dz})
+    _solja_upisi(solja.sredi(t.get("dok")))
+    return jsonify({"ok": True})
 
 
 @app.get("/api/solja/slika/<sid>")
@@ -1628,11 +1627,10 @@ def solja_pregled():
 
 @app.post("/api/solja/pdf")
 def solja_pdf():
-    _, im = _solja_list(300)
     ime = "solja_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
-    put = os.path.join(IZLAZ, ime)
     os.makedirs(IZLAZ, exist_ok=True)
-    im.save(put, "PDF", resolution=300.0)
+    with open(os.path.join(IZLAZ, ime), "wb") as f:
+        f.write(solja.list_pdf(_solja_dizajn(), _solja_slika))
     dnevnik.upisi("solja pdf", ime)
     return jsonify({"ok": True, "ime": ime})
 
@@ -1709,55 +1707,88 @@ def solja_stampaj():
 def solja_sacuvaj():
     """Šolja u biblioteku: fascikla sa solja.json, slikama i pregledom; otvara se klikom u Biblioteci."""
     t = request.get_json(force=True, silent=True) or {}
-    naziv = biblioteka._bezbedno(t.get("naziv") or "Šolja")
-    koren = _koren("solja")
-    os.makedirs(koren, exist_ok=True)
-    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
-    os.makedirs(os.path.join(put, "slike"))
-    dz = _solja_dizajn()
-    for e in dz["elementi"]:
-        if e["t"] == "slika" and e["sid"] in SLIKE:
-            src = SLIKE[e["sid"]]["putanja"]
-            ime = e["sid"] + os.path.splitext(src)[1].lower()
-            dest = os.path.join(put, "slike", ime)
-            if not os.path.exists(dest):
-                shutil.copy2(src, dest)
-            e["fajl"] = "slike/" + ime
-            e["ime"] = SLIKE[e["sid"]]["ime"]
-    with open(os.path.join(put, "solja.json"), "w", encoding="utf-8") as f:
-        json.dump(dz, f, ensure_ascii=False, indent=1)
-    solja.papir(dz, _solja_slika, 60).save(os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
-    dnevnik.upisi("solja", "sačuvana " + os.path.basename(put))
-    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
+    dok = _solja_dizajn()
+    return _sacuvaj_dok(dok, _koren("solja"), t.get("naziv") or "Šolja", "solja.json",
+                        lambda: solja.papir(dok, _solja_slika, 60))
 
 
 @app.post("/api/solja/otvori")
 def solja_otvori():
-    """Otvori sačuvanu šolju: slike idu u Nedavno (Šolja), dizajn postaje tekući."""
+    """Otvori sačuvanu šolju: slike idu u Nedavno (Šolja), dokument postaje tekući."""
     t = request.get_json(force=True, silent=True) or {}
-    try:
-        put = _unutar(_koren("solja"), t.get("put", ""))
-        with open(os.path.join(put, "solja.json"), "r", encoding="utf-8") as f:
-            sacuvano = json.load(f)
-    except (ValueError, OSError):
+    dok = _otvori_dok(_koren("solja"), t.get("put", ""), "solja.json", solja.sredi)
+    if dok is None:
         return jsonify({"ok": False, "poruka": "Šolja nije pronađena."}), 404
+    _solja_upisi(dok)
+    return jsonify({"ok": True, "dok": dok})
+
+
+# ------------------------------------------------------------- biblioteka editora (Prelom, Šolja)
+
+def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn):
+    """Fascikla sa dokumentom, kopijama slika (slike/) i pregled.jpg."""
+    naziv = biblioteka._bezbedno(naziv)
+    os.makedirs(koren, exist_ok=True)
+    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
+    os.makedirs(os.path.join(put, "slike"))
+    objekti = [o for s in dok["strane"].values() for o in s["scena"]["objekti"]] + list(dok.get("stari") or [])
+    for o in objekti:
+        if o.get("t") == "slika" and o.get("sid") in SLIKE:
+            src = SLIKE[o["sid"]]["putanja"]
+            ime = o["sid"] + os.path.splitext(src)[1].lower()
+            dest = os.path.join(put, "slike", ime)
+            if not os.path.exists(dest):
+                shutil.copy2(src, dest)
+            o["fajl"] = "slike/" + ime
+            o["ime"] = SLIKE[o["sid"]]["ime"]
+    with open(os.path.join(put, ime_json), "w", encoding="utf-8") as f:
+        json.dump(dok, f, ensure_ascii=False)
+    try:
+        pregled_fn().save(os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
+    except Exception as e:
+        dnevnik.greska("biblioteka", e, "pregled " + naziv)
+    dnevnik.upisi("biblioteka", "sačuvano " + os.path.basename(put))
+    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
+
+
+def _zameni_sid(fab, stari: str, novi: str):
+    """Fabric JSON: slika nosi sid i adresu; posle otvaranja iz biblioteke sid je nov."""
+    if isinstance(fab, dict):
+        if fab.get("type") == "image" and fab.get("sid") == stari:
+            fab["sid"] = novi
+            fab["src"] = "/api/solja/slika/%s?w=1600" % novi
+        for v in fab.values():
+            _zameni_sid(v, stari, novi)
+    elif isinstance(fab, list):
+        for v in fab:
+            _zameni_sid(v, stari, novi)
+
+
+def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
+    """Sačuvan dokument: slike idu u Nedavno tekućeg dela app i dobijaju nov sid."""
+    try:
+        put = _unutar(koren, rel)
+        with open(os.path.join(put, ime_json), "r", encoding="utf-8") as f:
+            dok = sredi_fn(json.load(f))
+    except (ValueError, OSError):
+        return None
     novi = {}
-    for e in sacuvano.get("elementi") or []:
-        if e.get("t") != "slika" or not e.get("fajl"):
-            continue
-        if e["fajl"] not in novi:
-            src = os.path.join(put, e["fajl"])
-            if not os.path.isfile(src):
+    for s in dok["strane"].values():
+        for o in s["scena"]["objekti"] + (list(dok.get("stari") or []) if s is dok["strane"]["lice"] else []):
+            if o.get("t") != "slika" or not o.get("fajl"):
                 continue
-            os.makedirs(RADNA, exist_ok=True)
-            dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
-            shutil.copy2(src, dest)
-            novi[e["fajl"]] = _upisi(e.get("ime") or os.path.basename(src), dest)["id"]
-        e["sid"] = novi[e["fajl"]]
-    dz = solja.sredi(sacuvano)
-    _solja_upisi(dz)
+            if o["fajl"] not in novi:
+                src = os.path.join(put, o["fajl"])
+                if not os.path.isfile(src):
+                    continue
+                os.makedirs(RADNA, exist_ok=True)
+                dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
+                shutil.copy2(src, dest)
+                novi[o["fajl"]] = _upisi(o.get("ime") or os.path.basename(src), dest)["id"]
+            stari, o["sid"] = o.get("sid"), novi[o["fajl"]]
+            _zameni_sid(s["fabric"], stari, o["sid"])
     _sacuvaj_red()
-    return jsonify({"ok": True, "dizajn": dz})
+    return dok
 
 
 # ------------------------------------------------------------- prelom (letak, vizitka..., SPEC §7)
@@ -1906,73 +1937,19 @@ def prelom_stampaj():
 def prelom_sacuvaj():
     """Prelom u biblioteku: fascikla sa prelom.json, slikama i pregledom lica."""
     t = request.get_json(force=True, silent=True) or {}
-    naziv = biblioteka._bezbedno(t.get("naziv") or "Prelom")
-    koren = _koren("prelom")
-    os.makedirs(koren, exist_ok=True)
-    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
-    os.makedirs(os.path.join(put, "slike"))
     dok = _prelom_dok()
-    for s in dok["strane"].values():
-        for o in s["scena"]["objekti"]:
-            if o.get("t") == "slika" and o.get("sid") in SLIKE:
-                src = SLIKE[o["sid"]]["putanja"]
-                ime = o["sid"] + os.path.splitext(src)[1].lower()
-                dest = os.path.join(put, "slike", ime)
-                if not os.path.exists(dest):
-                    shutil.copy2(src, dest)
-                o["fajl"] = "slike/" + ime
-                o["ime"] = SLIKE[o["sid"]]["ime"]
-    with open(os.path.join(put, "prelom.json"), "w", encoding="utf-8") as f:
-        json.dump(dok, f, ensure_ascii=False)
-    try:
-        prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0].save(
-            os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
-    except Exception as e:
-        dnevnik.greska("prelom", e, "pregled")
-    dnevnik.upisi("prelom", "sačuvan " + os.path.basename(put))
-    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
-
-
-def _zameni_sid(fab, stari: str, novi: str):
-    """Fabric JSON: slika nosi sid i adresu; posle otvaranja iz biblioteke sid je nov."""
-    if isinstance(fab, dict):
-        if fab.get("type") == "image" and fab.get("sid") == stari:
-            fab["sid"] = novi
-            fab["src"] = "/api/solja/slika/%s?w=1600" % novi
-        for v in fab.values():
-            _zameni_sid(v, stari, novi)
-    elif isinstance(fab, list):
-        for v in fab:
-            _zameni_sid(v, stari, novi)
+    return _sacuvaj_dok(dok, _koren("prelom"), t.get("naziv") or "Prelom", "prelom.json",
+                        lambda: prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0])
 
 
 @app.post("/api/prelom/otvori")
 def prelom_otvori():
     """Otvori sačuvan prelom: slike idu u Nedavno (Prelom), dokument postaje tekući."""
     t = request.get_json(force=True, silent=True) or {}
-    try:
-        put = _unutar(_koren("prelom"), t.get("put", ""))
-        with open(os.path.join(put, "prelom.json"), "r", encoding="utf-8") as f:
-            dok = prelom.sredi(json.load(f))
-    except (ValueError, OSError):
+    dok = _otvori_dok(_koren("prelom"), t.get("put", ""), "prelom.json", prelom.sredi)
+    if dok is None:
         return jsonify({"ok": False, "poruka": "Prelom nije pronađen."}), 404
-    novi = {}
-    for s in dok["strane"].values():
-        for o in s["scena"]["objekti"]:
-            if o.get("t") != "slika" or not o.get("fajl"):
-                continue
-            if o["fajl"] not in novi:
-                src = os.path.join(put, o["fajl"])
-                if not os.path.isfile(src):
-                    continue
-                os.makedirs(RADNA, exist_ok=True)
-                dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
-                shutil.copy2(src, dest)
-                novi[o["fajl"]] = _upisi(o.get("ime") or os.path.basename(src), dest)["id"]
-            stari, o["sid"] = o.get("sid"), novi[o["fajl"]]
-            _zameni_sid(s["fabric"], stari, o["sid"])
     _prelom_upisi(dok)
-    _sacuvaj_red()
     return jsonify({"ok": True, "dok": dok})
 
 

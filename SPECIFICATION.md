@@ -52,14 +52,14 @@ Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibraci
 - Printer **nikad ne seče sam**: ni „Skini beli rub“ iz Podešavanja ni prazan rub PDF-a ne važe ovde — slika ide na list cela (to važi samo za Ramić).
 - Položen list ide u štampač kao uspravan A4 okrenut za 90°; kalibracija skalira ceo list oko sredine.
 
-## 6. Šolja (od 1.7.0)
+## 6. Šolja (od 1.7.0; od 1.8.1 isti editor kao Prelom)
 Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje). Sredina papira je strana naspram drške, krajevi su kod drške. Šolja privremeno Ø 8,2 × 9,6 cm (Mirko meri).
-- Klik na sliku u Nedavno je stavlja na šolju. Element se vuče mišem; **uglovi** menjaju veličinu, **kružić ispod** rotira (lepi se za 0/90/180°), kao u Canvi. Delete briše izabrani.
-- Kartice: **Element** (veličina, rotacija, tekst/font/boja izabranog teksta, na sredinu, napred/nazad), **Tekst** (novi tekst: font, boja, visina slova u mm), **Pozadina** (boja papira, sigurna zona 1 cm), **Tabak** (1–3 iste šolje na A4 po šablonu, „Iskoristi list do kraja“, linije za sečenje, PDF).
-- Gore desno je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno.
+- **Editor je isti kao u Prelomu** (§7): alati, kartica Element, Poništi/Ponovi, prečice, fontovi. Razlike: format je stalan, nema napusta ni poleđine.
+- Kartice: **Element**; **Strana** (boja pozadine, sigurna zona 1 cm); **Tabak** (1–3 iste šolje na A4 po šablonu, linije za sečenje, „Napravi PDF umesto štampe“).
+- Ispod kartica je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno. Ispod nje „Sačuvaj pripremu“, pa listovi (− N +) i „Štampaj N listova“.
 - PNG sa providnom pozadinom ostaje providan (nema belog kvadrata).
-- **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app; dugme „kako izlazi iz štampača“ samo pokazuje. **Ramić i Printer ne štampaju na L8050.**
-- „Sačuvaj šolju“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno).
+- **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app. **Ramić, Printer i Prelom ne štampaju na L8050.**
+- „Sačuvaj pripremu“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno). Šolja iz 1.7.0 se otvara i prebaci u nove elemente.
 - Šolja ima svoj Nedavno i svoju biblioteku, kao Printer.
 
 ## 7. Prelom (od 1.8.0)
@@ -67,14 +67,17 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Strana** (kartica): format A6, A5, DL, A4, Vizitka 85×55, Razglednica 148×105, Kvadrat 148×148 ili svoj (š × v mm), uspravno/položeno; boja pozadine; **napust** (podrazumevano 3 mm) i **sigurna zona** (4 mm); vodice (rez crveno, sigurna zona isprekidano, napust posvetljen). Promena formata ne pomera elemente (ostaju od gornjeg levog ugla); promena napusta pomera sve elemente obe strane zajedno.
 - **Lice / Poleđina** iznad platna; svaka strana ima svoje elemente i svoje Poništi/Ponovi (Ctrl+Z / Ctrl+Y). Poleđina bez elemenata = jednostrano.
 - **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
+- Desna kolona ima isti raspored u Prelomu i Šolji: kartice, pa „Sačuvaj pripremu“, pa Štampaj. „Napravi PDF umesto štampe“ je dole u kartici Tabak, kao u Printeru.
 - **Element** (kartica): X, Y, širina, visina u mm od ivice reza; rotacija; providnost; poravnanje na komad (levo/sredina/desno, gore/sredina/dole); napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: svetlo, kontrast, zasićenje, crno-belo, „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje.
 - **Fontovi:** Ožiljak (Special Elite, Saira Stencil One, IBM Plex Sans, Courier Prime, Ruslan Display, Inter) idu uz app; dodati (+ pored fonta, TTF) idu u `podaci/fontovi`; zatim Windows fontovi. Ispod fonta piše ako nema ČĆĐŠŽ ili ćirilicu. Pregled i PDF koriste isti TTF fajl.
 - **Tabak** (kartica): A4, A3 ili SRA3; komada, razmak, margina, marke za sečenje; app sama okreće tabak i komad da stane najviše i piše „Po tabaku“ i „Tabaka“. Ispod je provera: tekst van sigurne zone, slika ispod 200 dpi. SRA3 ide samo u PDF (za štampariju).
 - **Štampaj** → potvrda (broj tabaka, upozorenja) → lice na svim tabacima; ako ima poleđina, app kaže da se tabaci okrenu po dužoj ivici i vrate, pa štampa poleđinu (preslikanu levo-desno). Štampa na štampač i papir Printera, sa kalibracijom; ne štampa na L8050. A3 se traži od drajvera.
-- **PDF** → ceo tabak (lice, poleđina naizmenično) u `izlaz/prelom_YYYYMMDD_HHMMSS.pdf`, fontovi ugrađeni, slike iz originala (najviše 400 dpi za svoju meru).
-- **Sačuvaj** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara (slike idu u Nedavno). Prelom ima svoj Nedavno i biblioteku.
+- **Napravi PDF umesto štampe** (kartica Tabak) → ceo tabak (lice, poleđina naizmenično) u `izlaz/prelom_YYYYMMDD_HHMMSS.pdf`, fontovi ugrađeni, slike iz originala (najviše 400 dpi za svoju meru).
+- **Sačuvaj pripremu** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara (slike idu u Nedavno). Prelom ima svoj Nedavno i biblioteku.
 
 ## Nedavno i Biblioteka
+- Traka iznad platna je ista u svim delovima: levo ime pripreme ili slike (prazno kad je nema), desno mera (Printer: list i slika; Prelom: format i napust; Šolja: 210 × 100 mm).
+- Interfejs se ne obeležava mišem ni sa Ctrl+A (UI27); obeležava se samo tekst u poljima, dnevniku i porukama.
 - **Ctrl + točkić** iznad Nedavno ili Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
 
 ## Namerno ne radi
