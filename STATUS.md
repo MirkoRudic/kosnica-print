@@ -4,6 +4,7 @@ Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Deskt
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.6.3): Printer ne seče sliku ni kad je uključeno „Skini beli rub“ (ni PDF rub) — `_mala(sid, cela=True)`, `/api/izvor?cela=1`.
 - 07.12 (1.6.2): beli rub više ne seče bojanke ispod linije okvira (prag 50 % → 2 %); V5 za git klon — samoažuriranje na startu + dugme „Nova verzija X“ u zaglavlju (`update.py` 1.5, `version.js` 1.4).
 - 07.12 (1.6.1): + u Biblioteci uvozi fasciklu (kopija slika u biblioteku).
 - 07.12 (1.6.0): modul **Printer** (SPEC §5) po simulaciji https://claude.ai/artifact/DmowUZowRoYyuufUqk9dwU — jedna ili više slika na A4, margine po stranama, kopije pored Štampaj, PDF; zaglavlje Ramić · Printer · Magneti · Šolja, Podešavanja i Ugasi gore desno. `printer.py`, `tests/test_printer.py`. Proveren na Linux-u (testovi, pregledač); štampa na Windows-u nije probana.

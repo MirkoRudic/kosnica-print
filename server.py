@@ -227,7 +227,7 @@ def kalibracija():
 MALA_STRANA = 1400          # na toliko se smanji izvor za sve preglede
 
 
-def _mala(sid: str) -> Image.Image:
+def _mala(sid: str, cela: bool = False) -> Image.Image:
     """
     Smanjena kopija izvorne slike, drzi se u memoriji.
 
@@ -237,19 +237,19 @@ def _mala(sid: str) -> Image.Image:
     osvezavanje trajalo sekundama.
     """
     s = SLIKE[sid]
-    kljuc = (s["putanja"], s["pod"].get("obrezi_rub"))
-    pogodak = _KES_MALA.get(sid)
+    kljuc = (s["putanja"], s["pod"].get("obrezi_rub"), cela)   # cela: Printer, bez ikakvog sečenja
+    pogodak = _KES_MALA.get((sid, cela))
     if pogodak and pogodak[0] == kljuc:
         return pogodak[1]
-    im = ucitaj(s["putanja"])
-    if s["pod"].get("obrezi_rub"):
+    im = ucitaj(s["putanja"], prazna_ivica=not cela)
+    if s["pod"].get("obrezi_rub") and not cela:
         im = obrezi_rub(im)
     if max(im.size) > MALA_STRANA:
         im = im.copy()
         im.thumbnail((MALA_STRANA, MALA_STRANA), Image.LANCZOS)
     if len(_KES_MALA) > 12:
         _KES_MALA.clear()
-    _KES_MALA[sid] = (kljuc, im)
+    _KES_MALA[(sid, cela)] = (kljuc, im)
     return im
 
 
@@ -322,13 +322,14 @@ def izvor(sid):
     s = SLIKE[sid]
     p = _pod(s["pod"])
     sirina = max(200, min(2000, int(request.args.get("w", 1100))))
+    cela = request.args.get("cela") == "1"          # Printer: bez sečenja ruba
     kljuc = (s["putanja"], p.crna, p.bela, p.zasicenje, p.jasnoca, p.preset,
-             p.jacina_preseta, p.obrezi_rub, p.rotacija, p.ogledalo, sirina)
-    pogodak = _KES_IZVOR.get(sid)
+             p.jacina_preseta, p.obrezi_rub, p.rotacija, p.ogledalo, sirina, cela)
+    pogodak = _KES_IZVOR.get((sid, cela))
     if pogodak and pogodak[0] == kljuc:
         podaci = pogodak[1]
     else:
-        im = _mala(sid)
+        im = _mala(sid, cela)
         im = boja_i_preset(im, p)
         im = okreni(im, p)            # rotacija i ogledalo se vide i u editoru
         if im.size[0] > sirina:
@@ -337,7 +338,7 @@ def izvor(sid):
         b = io.BytesIO()
         im.save(b, "JPEG", quality=88)
         podaci = b.getvalue()
-        _KES_IZVOR[sid] = (kljuc, podaci)
+        _KES_IZVOR[(sid, cela)] = (kljuc, podaci)
     odg = send_file(io.BytesIO(podaci), mimetype="image/jpeg")
     odg.headers["Cache-Control"] = "no-store"
     return odg
@@ -358,7 +359,7 @@ def auto(sid):
     pred = auto_sve(im)
     s["pod"].update(pred)
     dnevnik.upisi("auto", s["ime"], **pred)
-    _KES_IZVOR.pop(sid, None)
+    _KES_IZVOR.pop((sid, False), None); _KES_IZVOR.pop((sid, True), None)
     return jsonify({"ok": True, "pod": s["pod"], "predlog": pred})
 
 
@@ -373,14 +374,14 @@ def podesi(sid):
     if promene:
         dnevnik.upisi("podesi", SLIKE[sid]["ime"],
                       **{k: v for k, v in list(promene.items())[:6]})
-    _KES_IZVOR.pop(sid, None)
+    _KES_IZVOR.pop((sid, False), None); _KES_IZVOR.pop((sid, True), None)
     return jsonify({"ok": True, "pod": SLIKE[sid]["pod"]})
 
 
 @app.delete("/api/slika/<sid>")
 def obrisi(sid):
     s = SLIKE.pop(sid, None)
-    _KES_IZVOR.pop(sid, None)
+    _KES_IZVOR.pop((sid, False), None); _KES_IZVOR.pop((sid, True), None)
     if sid in REDOSLED:
         REDOSLED.remove(sid)
     if s:
@@ -1305,7 +1306,7 @@ def _odnos(sid: str | None) -> float | None:
     if sid not in SLIKE:
         return None
     try:
-        return printer.odnos_slike(_mala(sid), _pod(SLIKE[sid]["pod"]))
+        return printer.odnos_slike(_mala(sid, True), _pod(SLIKE[sid]["pod"]))
     except Exception:
         return None
 
@@ -1373,10 +1374,7 @@ def _printer_slike(pp: dict, listovi: list, dpi: int, mala: bool = False) -> lis
         gotove = []
         for s, m in stavke:
             if s not in obr:
-                pod = _pod(SLIKE[s]["pod"])
-                if mala:                   # _mala je već bez belog ruba
-                    pod.obrezi_rub = False
-                obr[s] = printer.obradi(_mala(s) if mala else SLIKE[s]["putanja"], pod)
+                obr[s] = printer.obradi(_mala(s, True) if mala else SLIKE[s]["putanja"], _pod(SLIKE[s]["pod"]))
             px = lambda mm: max(1, int(round(mm * dpi / 25.4)))
             gotove.append((printer.u_mesto(obr[s], px(m[2]), px(m[3]), _pod(SLIKE[s]["pod"]),
                                            pp["uklapanje"]), m))

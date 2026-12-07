@@ -150,7 +150,7 @@ def _pozadina(im: Image.Image) -> Image.Image:
     return im.convert("RGB")
 
 
-def ucitaj(izvor) -> Image.Image:
+def ucitaj(izvor, prazna_ivica: bool = True) -> Image.Image:
     """
     Ucitaj bilo sta sto je slika: jpg, png, tif, bmp, webp, gif, heic, pdf.
     PDF se renderuje sa prve strane; HEIC radi ako je instaliran pillow-heif.
@@ -158,7 +158,8 @@ def ucitaj(izvor) -> Image.Image:
     if isinstance(izvor, Image.Image):
         return _pozadina(izvor)
     if isinstance(izvor, str) and izvor.lower().endswith(".pdf"):
-        return _skini_praznu_ivicu(_pozadina(_iz_pdf(izvor)))
+        im = _pozadina(_iz_pdf(izvor))
+        return _skini_praznu_ivicu(im) if prazna_ivica else im  # Printer štampa PDF kakav jeste
     try:
         import pillow_heif                            # noqa: F401
         pillow_heif.register_heif_opener()

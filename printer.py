@@ -15,7 +15,7 @@ import math
 
 from PIL import Image, ImageColor, ImageFilter
 
-from obrada import (Podesavanja, auto_nivoi, nivoi, obrezi_rub, okreni,
+from obrada import (Podesavanja, auto_nivoi, nivoi, okreni,
                     primeni_preset, ucitaj)
 
 A4 = (210.0, 297.0)
@@ -166,10 +166,9 @@ def ids_mesta(p: dict, n: int, tekuca: str | None, postoje) -> list[str | None]:
 # ----------------------------------------------------------------- slika u mestu
 
 def obradi(izvor, pod: Podesavanja) -> Image.Image:
-    """Boja, preset, rotacija - isti lanac kao obrada.pripremi, bez kadriranja."""
-    im = ucitaj(izvor) if not isinstance(izvor, Image.Image) else izvor
-    if pod.obrezi_rub:
-        im = obrezi_rub(im)
+    """Boja, preset, rotacija - isti lanac kao obrada.pripremi, bez kadriranja.
+    Printer nikad ne seče sam (ni beli rub skenera ni prazan rub PDF-a): slika ide na list cela (Mirko, 07.12.2026)."""
+    im = ucitaj(izvor, prazna_ivica=False) if not isinstance(izvor, Image.Image) else izvor
     crna, bela = pod.crna, pod.bela
     if crna < 0 or bela < 0:
         crna, bela = auto_nivoi(im)

@@ -1283,7 +1283,7 @@ function kljucIzvora(t){
 }
 function ucitajIzvor(){
   const t=tekuca(); if(!t) return;
-  const url='/api/izvor/'+t.id+'?w=1100&v='+encodeURIComponent(kljucIzvora(t));
+  const url='/api/izvor/'+t.id+'?w=1100&v='+encodeURIComponent(kljucIzvora(t))+(MODUL==='printer'?'&cela=1':'');
   if(IZVOR_ZA===url){ crtajPlatno(); return; }
   IZVOR_ZA=url;
   const im=new Image();
@@ -1700,6 +1700,7 @@ function postaviModul(m, cuvaj){
   PRIKAZI_POPUNU = !pr && !!$('#tabovi [data-tab="preklop"].aktivan');
   natpisStampe();
   if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
+  IZVOR_ZA=null; if(!prazan) ucitajIzvor();   // Printer slika je cela, Ramić skida beli rub ako je uključeno
   if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
 }
 $$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
@@ -1799,7 +1800,7 @@ $('#boja-lista-birac').oninput=()=> bojaLista($('#boja-lista-birac').value);
 function slikaZa(sid){
   if(sid===TEKUCA) return IZVOR;
   const s=RED.find(x=>x.id===sid); if(!s) return null;
-  const url='/api/izvor/'+sid+'?w=900&v='+encodeURIComponent(kljucIzvora(s));
+  const url='/api/izvor/'+sid+'?w=900&cela=1&v='+encodeURIComponent(kljucIzvora(s));
   let im=IZV_KES[url];
   if(!im){ im=new Image(); im.onload=()=>crtajPlatno(); im.src=url; IZV_KES[url]=im; }
   return im;

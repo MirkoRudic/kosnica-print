@@ -132,3 +132,23 @@ class PrinterRuteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BezSecenjaTest(unittest.TestCase):
+    """Printer nikad ne seče sam, ni kad je uključeno „Skini beli rub“ (07.12.2026)."""
+    def test_whole_image_even_with_scanner_edge_option(self):
+        s = fresh(); c = s.app.test_client()
+        c.post("/api/app", json={"obrezi_rub": True}, headers=H)
+        b = io.BytesIO(); im = Image.new("RGB", (400, 600), "white")
+        from PIL import ImageDraw
+        ImageDraw.Draw(im).rectangle((20, 20, 380, 560), outline="black", width=6)
+        im.save(b, "PNG"); b.seek(0)
+        sid = c.post("/api/uvoz", data={"fajl": (b, "bojanka.png")}, headers=H,
+                     content_type="multipart/form-data").get_json()["dodate"][0]["id"]
+        self.assertTrue(s.SLIKE[sid]["pod"]["obrezi_rub"])
+        self.assertEqual(s._mala(sid, True).size, (400, 600))
+        r = c.get(f"/api/izvor/{sid}?w=400&cela=1", headers=H)
+        self.assertEqual(Image.open(io.BytesIO(r.data)).size, (400, 600))
+        self.assertLess(s._mala(sid).size[1], 600)          # Ramić i dalje skida rub
+        ob = printer.obradi(s.SLIKE[sid]["putanja"], s._pod(s.SLIKE[sid]["pod"]))
+        self.assertEqual(ob.size, (400, 600))
