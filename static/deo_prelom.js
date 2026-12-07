@@ -230,6 +230,9 @@ function plDodajSliku(sid, ime){
 /* ---------- desna kolona ---------- */
 const plIz=()=>plCv && plCv.getActiveObject();
 const plBr=(v,d=1)=>{ const x=Math.round(v*10**d)/10**d; return String(x).replace('.',','); };
+function plBezPozadine(){   // bela pozadina = papir bez boje (prvo polje „bez boje“)
+  const b=(plCv.backgroundColor||'#FFFFFF').toUpperCase(); return b==='#FFFFFF'||b==='TRANSPARENT' ? '' : b;
+}
 function plBojice(kljuc, tekuca, bez){
   return '<div class="bojice" data-bk="'+kljuc+'">'+(bez?'<button class="bojica bez'+(!tekuca?' aktivna':'')+'" data-h="" aria-label="Bez boje"></button>':'')
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
@@ -416,7 +419,7 @@ function plStrana(t){
     +'<div class="dvoje"><label class="polje"><span>Širina mm</span><input type="number" min="20" max="450" step="1" data-s="w" value="'+f.w+'"></label>'
     +'<label class="polje"><span>Visina mm</span><input type="number" min="20" max="450" step="1" data-s="h" value="'+f.h+'"></label></div>'
     +'<div class="izbor"><button data-or="u" class="'+(usp?'aktivan':'')+'">Uspravno</button><button data-or="p" class="'+(!usp?'aktivan':'')+'">Položeno</button></div></section>'
-    +'<hr class="crta"><section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plCv.backgroundColor)+'</section>'
+    +'<hr class="crta"><section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
     +'<hr class="crta"><section class="grupa"><span class="nalepnica">Ivice, mm</span><div class="dvoje">'
     +'<label class="polje"><span>Napust</span><input type="number" min="0" max="10" step="0.5" data-s="napust" value="'+d.napust+'"></label>'
     +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="20" step="0.5" data-s="sigurno" value="'+d.sigurno+'"></label></div>'

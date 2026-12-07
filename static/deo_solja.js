@@ -5,7 +5,7 @@
 
 /* ---------- kartica Strana: pozadina i sigurna zona ---------- */
 function plStranaSolje(t){
-  t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plCv.backgroundColor)+'</section>'
+  t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
     +'<hr class="crta"><label class="cek"><input type="checkbox" data-s="vodice" '+(PL.dok.vodice?'checked':'')+'> Sigurna zona 1 cm od ivice</label>';
 }
 

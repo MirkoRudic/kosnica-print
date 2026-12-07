@@ -55,7 +55,7 @@ Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibraci
 ## 6. Šolja (od 1.7.0; od 1.8.1 isti editor kao Prelom)
 Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje). Sredina papira je strana naspram drške, krajevi su kod drške. Šolja privremeno Ø 8,2 × 9,6 cm (Mirko meri).
 - **Editor je isti kao u Prelomu** (§7): alati, kartica Element, Poništi/Ponovi, prečice, fontovi. Razlike: format je stalan, nema napusta ni poleđine.
-- Kartice: **Element**; **Strana** (boja pozadine, sigurna zona 1 cm); **Tabak** (1–3 iste šolje na A4 po šablonu, linije za sečenje, „Napravi PDF umesto štampe“).
+- Kartice: **Element**; **Strana** (boja pozadine, „bez boje“ vraća čist papir; sigurna zona 1 cm); **Tabak** (1–3 iste šolje na A4 po šablonu, linije za sečenje, „Napravi PDF umesto štampe“).
 - Ispod kartica je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno. Ispod nje „Sačuvaj pripremu“, pa listovi (− N +) i „Štampaj N listova“.
 - PNG sa providnom pozadinom ostaje providan (nema belog kvadrata).
 - **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app. **Ramić, Printer i Prelom ne štampaju na L8050.**
@@ -64,7 +64,7 @@ Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje).
 
 ## 7. Prelom (od 1.8.0)
 Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen na **tabak**. Tab je između Printera i Šolje.
-- **Strana** (kartica): format A6, A5, DL, A4, Vizitka 85×55, Razglednica 148×105, Kvadrat 148×148 ili svoj (š × v mm), uspravno/položeno; boja pozadine; **napust** (podrazumevano 3 mm) i **sigurna zona** (4 mm); vodice (rez crveno, sigurna zona isprekidano, napust posvetljen). Promena formata ne pomera elemente (ostaju od gornjeg levog ugla); promena napusta pomera sve elemente obe strane zajedno.
+- **Strana** (kartica): format A6, A5, DL, A4, Vizitka 85×55, Razglednica 148×105, Kvadrat 148×148 ili svoj (š × v mm), uspravno/položeno; boja pozadine (prvo polje „bez boje“ vraća čist papir); **napust** (podrazumevano 3 mm) i **sigurna zona** (4 mm); vodice (rez crveno, sigurna zona isprekidano, napust posvetljen). Promena formata ne pomera elemente (ostaju od gornjeg levog ugla); promena napusta pomera sve elemente obe strane zajedno.
 - **Lice / Poleđina** iznad platna; svaka strana ima svoje elemente i svoje Poništi/Ponovi (Ctrl+Z / Ctrl+Y). Poleđina bez elemenata = jednostrano.
 - **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
 - Desna kolona ima isti raspored u Prelomu i Šolji: kartice, pa „Sačuvaj pripremu“, pa Štampaj. „Napravi PDF umesto štampe“ je dole u kartici Tabak, kao u Printeru.
