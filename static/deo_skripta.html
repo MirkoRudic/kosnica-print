@@ -1163,7 +1163,8 @@ $('#dugme-stampaj').onclick = async ()=>{
   if(STAMPAC && STAMPAC.ok){
     puniSelect($('#s-stampac'), STAMPAC.stampaci, STAMPAC.izabrani, 'ime','ime');
     const pap=papiriZa(STAMPAC);
-    puniSelect($('#s-papir'), pap, STAMPAC.medij ?? (pap[0]||{}).sifra, 'sifra','ime');
+    const medij = (MODUL==='printer' && PR) ? PR.podesavanja.medij : STAMPAC.medij;   // Printer ima svoj papir
+    puniSelect($('#s-papir'), pap, medij ?? (pap[0]||{}).sifra, 'sifra','ime');
     $('#s-poruka').textContent=''; $('#stampa-potvrdi').disabled=false;
   } else {
     $('#s-stampac').innerHTML='<option>—</option>';
@@ -1184,6 +1185,13 @@ $('#stampa-potvrdi').onclick = async ()=>{
   const b=$('#stampa-potvrdi'); b.disabled=true; b.textContent='Šaljem…';
   let r;
   try{
+    if(MODUL==='printer'){   // papir Printera se pamti posebno, papir Ramića se ne dira
+      await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sistemsko_ime:$('#s-stampac').value})});
+      if($('#s-papir').value && $('#s-papir').value!=='—')
+        primiPrinter(await (await fetch('/api/printer?sid='+(TEKUCA||''),{method:'POST',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({medij:+$('#s-papir').value})})).json());
+    } else
     await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({sistemsko_ime:$('#s-stampac').value, medij:$('#s-papir').value,
         papir:$('#s-papir').selectedOptions[0]?.textContent||''})});

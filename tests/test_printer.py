@@ -152,3 +152,14 @@ class BezSecenjaTest(unittest.TestCase):
         self.assertLess(s._mala(sid).size[1], 600)          # Ramić i dalje skida rub
         ob = printer.obradi(s.SLIKE[sid]["putanja"], s._pod(s.SLIKE[sid]["pod"]))
         self.assertEqual(ob.size, (400, 600))
+
+
+class PapirTest(unittest.TestCase):
+    def test_plain_paper_default_and_separate_from_ramic(self):
+        s = fresh(); c = s.app.test_client()
+        self.assertEqual(c.get("/api/printer", headers=H).get_json()["podesavanja"]["medij"], 1)
+        c.post("/api/printer", json={"medij": 326}, headers=H)
+        import profili
+        d = profili.ucitaj()
+        self.assertEqual(d["printer"]["medij"], 326)
+        self.assertIsNone(profili.stampac_iz(d).get("medij"))     # Ramićev papir nedirnut

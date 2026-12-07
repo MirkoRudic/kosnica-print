@@ -1449,7 +1449,8 @@ def printer_stampaj():
         return jsonify({"ok": False, "poruka": "Nema slika za list."}), 400
     d = profili.ucitaj()
     f = profili.faktor(d)
-    ime, medij, ulaz = _cilj(d)
+    ime, _, ulaz = _cilj(d)
+    medij = pp["medij"]                 # Printer ima svoj papir (podrazumevano običan), ne Ramićev
     try:
         strane = []
         for R, gotove in _printer_slike(pp, listovi, dpi=350):

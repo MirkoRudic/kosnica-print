@@ -39,6 +39,7 @@ PODRAZUMEVANO = {
     "svoj": [70.0, 100.0],
     "razmak": 4.0,
     "mesta": [],                 # id slike za svako mesto (više slika)
+    "medij": 1,                  # Epsonova šifra papira za Printer: 1 = običan papir (Ramić ima svoj)
 }
 
 POZADINE = {"papir": "Papir", "boja": "Boja", "zamucena": "Zamućena slika"}
@@ -73,6 +74,10 @@ def sredi(pp: dict | None) -> dict:
     p["svoj"] = [_broj(x, 70.0, 10.0, 297.0) for x in s]
     p["razmak"] = _broj(p["razmak"], 4.0, 0.0, 30.0)
     p["mesta"] = [x if isinstance(x, str) else None for x in (p["mesta"] or [])][:200]
+    try:
+        p["medij"] = int(p["medij"]) if p["medij"] else 1
+    except (TypeError, ValueError):
+        p["medij"] = 1
     return p
 
 
