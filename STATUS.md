@@ -4,6 +4,7 @@ Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Deskt
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.6.8): bez broja pored „Nedavno“ (novo pravilo UI26).
 - 07.12 (1.6.7): Printer šalje svaki list jednom, kopije pravi drajver (DEVMODE Copies + Collate; ako ne prihvati, strane se ponove); u dnevniku `sekundi_ukupno`, `sekundi_slanje`, `kopije_drajver`.
 - 07.12 (1.6.6): Ramić i Printer imaju odvojen Nedavno i biblioteku (`biblioteka_printer`, podrazumevano Documents\Košnica Printer).
 - 07.12 (1.6.5): Printer ima svoj papir, podrazumevano običan (šifra 1), odvojen od Ramićevog.

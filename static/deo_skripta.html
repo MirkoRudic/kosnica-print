@@ -302,7 +302,6 @@ async function povuci(){
 /* ============================================ red */
 function crtajRed(){
   const l=$('#red'); l.innerHTML='';
-  $('#broj').textContent = RED.length || '';
   RED.forEach(s=>{
     const b=document.createElement('button');
     b.className='stavka'+(s.id===TEKUCA?' izabrana':'');

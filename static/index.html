@@ -415,7 +415,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 
       <div class="biblio">
         <div class="odsek">
-          <div class="pod-naslov"><span>Nedavno</span><span id="broj"></span></div>
+          <div class="pod-naslov"><span>Nedavno</span></div>
           <div class="spisak" id="red"></div>
         </div>
         <div class="odsek">
@@ -1140,7 +1140,6 @@ async function povuci(){
 /* ============================================ red */
 function crtajRed(){
   const l=$('#red'); l.innerHTML='';
-  $('#broj').textContent = RED.length || '';
   RED.forEach(s=>{
     const b=document.createElement('button');
     b.className='stavka'+(s.id===TEKUCA?' izabrana':'');
