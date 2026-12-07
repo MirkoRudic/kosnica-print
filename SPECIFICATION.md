@@ -75,6 +75,14 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Napravi PDF umesto štampe** (kartica Tabak) → ceo tabak (lice, poleđina naizmenično) u `izlaz/prelom_YYYYMMDD_HHMMSS.pdf`, fontovi ugrađeni, slike iz originala (najviše 400 dpi za svoju meru).
 - **Sačuvaj pripremu** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara (slike idu u Nedavno). Prelom ima svoj Nedavno i biblioteku.
 
+## Isto u svim delovima app (1.8.2)
+- **Nulti list:** platno uvek pokazuje prazan list ili komad u pravoj razmeri (Ramić: prazan ram sa linijom reza i prozora; Printer: A4 sa marginama i mestima; Prelom i Šolja: prazna strana sa vodicama). Nema poruke „Prevuci sliku ovde“; prevlačenje fajla radi na platnu svakog dela, u Prelomu i Šolji slika ide i na stranu (isto i Uvezi).
+- **Traka alata** je iznad platna u svim delovima (Ramić i Printer: rotacija i ogledalo; Prelom i Šolja: alati, Poništi/Ponovi, zum), dugmad su siva dok nema čega da se menja.
+- **Lenjiri** u mm levo i gore u svim delovima; 0 je na ivici reza, traka je komad, naglašen deo je prozor rama, površina unutar margina ili sigurna zona.
+- **Sačuvaj pripremu** i **Štampaj** su sivi dok nema sadržaja.
+- **Pre štampe:** isti prozor za sve (pregled, štampač, papir, šta se štampa, broj otisaka i listova, upozorenja). Prelom bira lice/poleđinu; Šolja pokazuje štampač za šolje, a papir ide iz zapamćenog preseta.
+- **Biblioteka:** sačuvana priprema svakog dela je jedna stavka sa sličicom; klik je otvara (ranije je Ramićeva bila fascikla koja se otvara strelicom).
+
 ## Nedavno i Biblioteka
 - Traka iznad platna je ista u svim delovima: levo ime pripreme ili slike (prazno kad je nema), desno mera (Printer: list i slika; Prelom: format i napust; Šolja: 210 × 100 mm).
 - Interfejs se ne obeležava mišem ni sa Ctrl+A (UI27); obeležava se samo tekst u poljima, dnevniku i porukama.

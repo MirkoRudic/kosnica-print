@@ -83,6 +83,12 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **UI27** | (07.12.2026) primenjeno u `deo_glava.html` (body `user-select:none`, izuzeci polja, dnevnik, poruke u dijalozima) i Ctrl+A van polja ne radi ništa. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
+## Usaglašenost delova app (1.8.2)
+
+- Svaki deo ima isti kostur: `.scena-ed` = traka `.alati` + `.povrs` sa platnom; Ramić/Printer crtaju u `#platno` (`crtajPlatno`, i bez slike: nulti list), Prelom/Šolja u Fabric platnu. `crtajLenjire(..., g, mmpx)` crta lenjir i za editor (`plLenjir`, overlay `#pl-lenjir`).
+- Prozor „Pre štampe“ (`#dij-stampa`) je jedan: `osveziSazetak` i potvrda pozivaju `plSazetak` / `plPotvrdiStampu` za Prelom i Šolju. Novi deo app ide kroz isti prozor.
+- Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.

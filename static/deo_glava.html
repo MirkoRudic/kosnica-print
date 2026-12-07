@@ -71,18 +71,8 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .dnevnik{min-height:0}
 /* ---- Prelom ---- */
 .desno-prelom{grid-column:3;grid-row:1}
-#scena-prelom{display:flex;flex-direction:column}
-.pl-alati{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--ivica);flex:none}
-.pl-alati .mini{border:1px solid transparent;background:none;color:var(--prigusen);border-radius:7px;cursor:pointer;
-  min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 6px}
-.pl-alati .mini:hover:not(:disabled){color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
-.pl-alati .mini:disabled{opacity:.35;cursor:default}
-.pl-alati .mono.mini{font-size:12px;min-width:52px}
-.pl-alati .seg{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
-.pl-alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
-.pl-alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
-.pl-razmak{flex:none;width:10px}
-.pl-povrs{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:24px}
+#pl-povrs{overflow:auto;padding:46px 24px 24px 46px}
+.lenjir-ed{position:absolute;left:0;top:43px;pointer-events:none}
 .pl-povrs .canvas-container{box-shadow:0 2px 14px rgba(0,0,0,.28)}
 .pl-formati{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
 .pl-formati button{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:6px 9px}
@@ -193,15 +183,19 @@ html{overflow-x:hidden}
 .scena.pada{outline:2px dashed var(--naglasak);outline-offset:-6px}
 #platno{display:block;touch-action:none;cursor:grab}
 #platno.vuce{cursor:grabbing}
-.alatke{position:absolute;right:10px;bottom:10px;display:flex;gap:3px;padding:3px;
-  border-radius:9px;border:1px solid var(--ivica);
-  background:color-mix(in srgb,var(--ploca) 90%,transparent);backdrop-filter:blur(6px)}
-.alatke button{border:none;background:none;color:var(--prigusen);cursor:pointer;
-  width:28px;height:28px;border-radius:6px;display:grid;place-items:center}
-.alatke button:hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent);color:var(--tekst)}
-.prazno{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
-  color:var(--prigusen);font-size:13px;padding:24px;line-height:1.7;pointer-events:none}
-.prazno b{display:block;font-size:14px;color:var(--tekst);font-weight:600;margin-bottom:3px}
+/* traka alata iznad platna: ista u svim delovima app */
+.scena-ed{display:flex;flex-direction:column;place-items:stretch}
+.alati{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--ivica);flex:none;min-height:43px;box-sizing:border-box}
+.alati .mini{border:1px solid transparent;background:none;color:var(--prigusen);border-radius:7px;cursor:pointer;
+  min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 6px}
+.alati .mini:hover:not(:disabled){color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
+.alati .mini:disabled{opacity:.35;cursor:default}
+.alati .mono.mini{font-size:12px;min-width:52px}
+.alati .seg{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
+.alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
+.alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
+.alati .razmak{flex:none;width:10px}
+.povrs{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
 
 /* ---- desno ---- */
 .desno{gap:8px}

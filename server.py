@@ -1876,6 +1876,22 @@ def prelom_provera():
                     "ledja": prelom.ima_ledja(dok)})
 
 
+@app.get("/api/prelom/pregled")
+def prelom_pregled():
+    """Prvi tabak jedne strane kako ide u štampač - za prozor pre štampe."""
+    strana = "ledja" if request.args.get("strana") == "ledja" else "lice"
+    try:
+        b, _ = _prelom_pdf(_prelom_dok(), [strana], 1)
+        im = prelom.iscrtaj(b, 50)[0]
+    except ValueError:
+        im = Image.new("RGB", (413, 585), "white")
+    bb = io.BytesIO()
+    im.save(bb, "JPEG", quality=85)
+    odg = send_file(io.BytesIO(bb.getvalue()), mimetype="image/jpeg")
+    odg.headers["Cache-Control"] = "no-store"
+    return odg
+
+
 @app.post("/api/prelom/pdf")
 def prelom_napravi_pdf():
     dok = _prelom_dok()

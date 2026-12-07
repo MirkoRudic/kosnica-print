@@ -79,21 +79,6 @@ function sSolja3d(){
   S3.osvezi();
 }
 
-/* ---------- štampa na L8050 ---------- */
-async function sStampaj(){
-  if(!plCv.getObjects().length){ poruka('Šolja je prazna.','Štampa'); return; }
-  plSnimi(false); await plSnimi(true);
-  const n=+$('#pl-kop').value||1, st=PL.sol||{};
-  if(!st.stampac){ poruka('Nema štampača za šolje (Epson L8050). Izaberi ga u Podešavanja → Šolja → Štampač za šolje.','Štampa'); return; }
-  if(!st.drajver){ poruka('Prvo u Podešavanja → Šolja → Štampač za šolje klikni „Zapamti podešavanja drajvera…“ i izaberi preset Šolja A4.','Štampa'); return; }
-  if(!await potvrdi('Štampaj '+n+' A4 '+(n===1?'list':'lista')+' na '+st.stampac+'?','Štampa','Štampaj')) return;
-  const b=$('#pl-stampaj'); b.disabled=true; b.textContent='Šaljem…';
-  let r; try{ r=await (await fetch('/api/solja/stampaj',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({kopija:n})})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
-  b.disabled=false; plKopije(n);
-  poruka(r.ok ? 'Poslato na štampač: '+n+' '+(n===1?'list':'lista')+'. Presa: 180 °C, 150 s.' : (r.poruka||'Štampa nije uspela.'),'Štampa');
-}
-
 /* ---------- podešavanja: štampač za šolje ---------- */
 async function sPodesavanja(){
   if(!PL.sol){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom}; }catch(e){ return; } }

@@ -311,8 +311,7 @@ function crtajRed(){
     b.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); ukloni(s.id); return; }
       TEKUCA=s.id;
-      if(MODUL==='solja'){ sDodajSliku(s.id); crtajRed(); return; }   // klik stavlja sliku na šolju
-      if(MODUL==='prelom'){ plDodajSliku(s.id, s.ime); crtajRed(); return; }   // i na prelom
+      if(MODUL==='solja' || MODUL==='prelom'){ plDodajSliku(s.id, s.ime); crtajRed(); return; }   // klik stavlja sliku u editor
       if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){   // slika ide na izabrano mesto
         const m=PR.ids.slice(); m[Math.min(SEL,m.length-1)]=s.id; posaljiPrinter({mesta:m});
       }
@@ -324,8 +323,7 @@ function crtajRed(){
   if(!['prelom','solja'].includes(MODUL)) $('#ime-fajla').textContent = t ? t.ime : '';
   $('#dugme-sacuvaj').disabled = !t;
   $('#dugme-stampaj').disabled = !RED.length;
-  $('#prazno').hidden = !!t;
-  $('#alatke').hidden = !t;
+  $$('#alatke button').forEach(b=> b.disabled=!t);
   if(t){ ucitajPod(); ucitajIzvor(); osveziPrsten(); }
   else { PRSTEN_OK=false; crtajPlatno(); }
   if(MODUL==='printer') osveziPrinter();
@@ -380,11 +378,19 @@ async function napuniGranu(gde, put, nivo){
   gde.innerHTML='';
   if(!d.ok) return;
   (d.fascikle||[]).forEach(f=>{
-    if(f.solja || f.prelom){                      // sačuvana šolja ili prelom: klik otvara celo
+    if(f.solja || f.prelom || f.priprema){        // sačuvana priprema (svaki deo app): sličica, klik je otvara celu
       const b=document.createElement('button'); b.className='list';
       b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(f.put+'/pregled.jpg')+'" alt="">'
                  +'<span>'+ucini(f.ime)+'</span>';
-      b.onclick=()=> plOtvori(f.put);
+      b.onclick=async ()=>{
+        if(!f.priprema) return plOtvori(f.put);
+        const z=await sadrzaj(f.put), izv=(z.slike||[])[0];          // u fascikli pripreme se vidi samo izvor
+        if(!izv){ poruka('Priprema nije potpuna.'); return; }
+        const r=await (await fetch('/api/otvori_iz_biblioteke',{method:'POST',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({put:izv.put})})).json();
+        if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu pripremu.'); return; }
+        await povuci(); TEKUCA=r.slika.id; crtajRed(); osveziPresete();
+      };
       gde.appendChild(b); return;
     }
     const {omot}=granaZa(f.ime, f.put, nivo);
@@ -452,16 +458,19 @@ async function posaljiFajlove(lista){
     await povuci();
     TEKUCA=r.dodate[r.dodate.length-1].id;
     crtajRed(); osveziPresete();
+    if(['prelom','solja'].includes(MODUL)) r.dodate.forEach(x=> plDodajSliku(x.id, x.ime));   // u editoru uvezena slika ide i na stranu
   }
 }
 const scena=$('#scena');
-['dragenter','dragover'].forEach(d=> scena.addEventListener(d, e=>{
-  e.preventDefault(); scena.classList.add('pada'); }));
-['dragleave','drop'].forEach(d=> scena.addEventListener(d, e=>{
-  e.preventDefault(); if(d==='drop'||e.target===scena) scena.classList.remove('pada'); }));
-scena.addEventListener('drop', e=>{
-  e.preventDefault(); scena.classList.remove('pada');
-  if(e.dataTransfer && e.dataTransfer.files.length) posaljiFajlove(e.dataTransfer.files);
+[scena, $('#scena-prelom')].forEach(sc=>{          // prevlačenje fajla radi u svim delovima app
+  ['dragenter','dragover'].forEach(d=> sc.addEventListener(d, e=>{
+    e.preventDefault(); sc.classList.add('pada'); }));
+  ['dragleave','drop'].forEach(d=> sc.addEventListener(d, e=>{
+    e.preventDefault(); if(d==='drop'||!sc.contains(e.relatedTarget)) sc.classList.remove('pada'); }));
+  sc.addEventListener('drop', e=>{
+    e.preventDefault(); sc.classList.remove('pada');
+    if(e.dataTransfer && e.dataTransfer.files.length) posaljiFajlove(e.dataTransfer.files);
+  });
 });
 window.addEventListener('dragover', e=>e.preventDefault());
 window.addEventListener('drop', e=>e.preventDefault());
@@ -497,7 +506,7 @@ function osveziPrsten(){
 }
 
 function velicinaPlatna(){
-  const s=scena.getBoundingClientRect();
+  const s=$('#povrs').getBoundingClientRect();
   const dpr=Math.min(2, window.devicePixelRatio||1);
   const w=Math.max(120,Math.floor(s.width-20)), h=Math.max(120,Math.floor(s.height-20));
   platno.style.width=w+'px'; platno.style.height=h+'px';
@@ -510,9 +519,10 @@ function crtajPlatno(){
   const t=tekuca();
   const {w:SW,h:SH}=velicinaPlatna();
   ctx.clearRect(0,0,SW,SH);
-  if(!t || !IZVOR.width || !PODACI) return;
+  if(!PODACI || !['ramic','printer'].includes(MODUL)) return;   // Prelom i Šolja crtaju u svom editoru
   if(MODUL==='printer'){ crtajPrinter(SW,SH); return; }
   const r=PODACI.ram;
+  $('#opis-lista').textContent=r.naziv+' · prozor '+r.prozor[0]+' × '+r.prozor[1]+' mm';
 
   // okvir je namerno manji od raspolozivog prostora, da slika oko njega dise
   const px=SW-LENJIR-24, py=SH-LENJIR-24;
@@ -525,6 +535,18 @@ function crtajPlatno(){
   const rez={x:ox+r.napust*MM, y:oy+r.napust*MM, w:r.rez[0]*MM, h:r.rez[1]*MM};
   const puna={x:ox, y:oy, w:pw, h:ph};
 
+  if(!t || !IZVOR.width){        // nulti list: prazan ram, kao prazna strana u Prelomu
+    ctx.save(); ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=12; ctx.shadowOffsetY=2;
+    ctx.fillStyle='#FFFFFF'; ctx.fillRect(puna.x,puna.y,puna.w,puna.h); ctx.restore();
+    ctx.fillStyle='rgba(18,16,13,.10)'; prsten(puna.x,puna.y,puna.w,puna.h, rez.x,rez.y,rez.w,rez.h);
+    ctx.fillStyle='rgba(18,16,13,.05)'; prsten(rez.x,rez.y,rez.w,rez.h, VID.x,VID.y,VID.w,VID.h);
+    ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(138,90,59,.45)';
+    ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1);
+    ctx.setLineDash([]); ctx.strokeStyle='rgba(138,90,59,.8)';
+    ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1);
+    crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
+    return;
+  }
   // 1) cela slika, i izvan okvira - da se vidi sta otpada
   const g=geom(t);
   ctx.save();
@@ -580,7 +602,8 @@ function prsten(X,Y,W,H, x,y,w,h){
 }
 
 /* --- lenjir u stilu Worda: traka, sitne crtice, retki brojevi --- */
-function crtajLenjire(SW,SH,rez,vid,mmW,mmH){   // rez: ceo raspon u px; vid: naglašen deo
+function crtajLenjire(SW,SH,rez,vid,mmW,mmH,g,mmpx){
+  g=g||ctx; mmpx=mmpx||MM;   // rez: ceo raspon u px; vid: naglašen deo; isti lenjir i u editoru
   const st=getComputedStyle(document.documentElement);
   const traka=st.getPropertyValue('--traka').trim();
   const ivica=st.getPropertyValue('--ivica').trim();
@@ -588,36 +611,36 @@ function crtajLenjire(SW,SH,rez,vid,mmW,mmH){   // rez: ceo raspon u px; vid: na
   const nag=st.getPropertyValue('--naglasak').trim();
   const poz=st.getPropertyValue('--scena').trim();
 
-  ctx.fillStyle=poz; ctx.fillRect(0,0,SW,LENJIR); ctx.fillRect(0,0,LENJIR,SH);
+  g.fillStyle=poz; g.fillRect(0,0,SW,LENJIR); g.fillRect(0,0,LENJIR,SH);
   // traka pokriva samo raspon otiska, kao margina u Wordu
-  ctx.fillStyle=traka;
-  ctx.fillRect(rez.x, 4, rez.w, LENJIR-9);
-  ctx.fillRect(4, rez.y, LENJIR-9, rez.h);
-  ctx.strokeStyle=ivica; ctx.lineWidth=1;
-  ctx.strokeRect(rez.x+.5, 4.5, rez.w-1, LENJIR-10);
-  ctx.strokeRect(4.5, rez.y+.5, LENJIR-10, rez.h-1);
+  g.fillStyle=traka;
+  g.fillRect(rez.x, 4, rez.w, LENJIR-9);
+  g.fillRect(4, rez.y, LENJIR-9, rez.h);
+  g.strokeStyle=ivica; g.lineWidth=1;
+  g.strokeRect(rez.x+.5, 4.5, rez.w-1, LENJIR-10);
+  g.strokeRect(4.5, rez.y+.5, LENJIR-10, rez.h-1);
   // raspon prozora je naglasen
-  ctx.fillStyle=color_mix(nag, .34);
-  ctx.fillRect(vid.x, 4, vid.w, LENJIR-9);
-  ctx.fillRect(4, vid.y, LENJIR-9, vid.h);
+  g.fillStyle=color_mix(nag, .34);
+  g.fillRect(vid.x, 4, vid.w, LENJIR-9);
+  g.fillRect(4, vid.y, LENJIR-9, vid.h);
 
-  ctx.strokeStyle=boja; ctx.fillStyle=boja;
-  ctx.font='9px ui-sans-serif,-apple-system,Segoe UI,sans-serif';
-  const korak = MM*5>9 ? 5 : 10;
-  const oznaka = MM*10>34 ? 10 : (MM*50>60 ? 50 : 100);   // brojevi se ne sabijaju (ceo A4 u Printeru)
+  g.strokeStyle=boja; g.fillStyle=boja;
+  g.font='9px ui-sans-serif,-apple-system,Segoe UI,sans-serif';
+  const korak = mmpx*5>9 ? 5 : 10;
+  const oznaka = mmpx*10>34 ? 10 : (mmpx*50>60 ? 50 : 100);   // brojevi se ne sabijaju (ceo A4 u Printeru)
   const dno=LENJIR-5;
-  ctx.textAlign='center'; ctx.textBaseline='middle';
+  g.textAlign='center'; g.textBaseline='middle';
   for(let mm=0; mm<=mmW+0.01; mm+=korak){
-    const x=Math.round(rez.x+mm*MM)+.5;
-    if(mm%oznaka===0){ ctx.fillText(String(mm), x, LENJIR/2-.5); }
-    else { ctx.beginPath(); ctx.moveTo(x,dno); ctx.lineTo(x,dno-3); ctx.stroke(); }
+    const x=Math.round(rez.x+mm*mmpx)+.5;
+    if(mm%oznaka===0){ g.fillText(String(mm), x, LENJIR/2-.5); }
+    else { g.beginPath(); g.moveTo(x,dno); g.lineTo(x,dno-3); g.stroke(); }
   }
   for(let mm=0; mm<=mmH+0.01; mm+=korak){
-    const y=Math.round(rez.y+mm*MM)+.5;
+    const y=Math.round(rez.y+mm*mmpx)+.5;
     if(mm%oznaka===0){
-      ctx.save(); ctx.translate(LENJIR/2-.5,y); ctx.rotate(-Math.PI/2);
-      ctx.fillText(String(mm),0,0); ctx.restore();
-    } else { ctx.beginPath(); ctx.moveTo(dno,y); ctx.lineTo(dno-3,y); ctx.stroke(); }
+      g.save(); g.translate(LENJIR/2-.5,y); g.rotate(-Math.PI/2);
+      g.fillText(String(mm),0,0); g.restore();
+    } else { g.beginPath(); g.moveTo(dno,y); g.lineTo(dno-3,y); g.stroke(); }
   }
 }
 function color_mix(boja, alfa){
@@ -669,7 +692,7 @@ platno.addEventListener('dblclick', ()=>{
   ucitajPod(); crtajPlatno(); posalji().then(osveziPrsten);
 });
 new ResizeObserver(()=>{ clearTimeout(tCrtanje); tCrtanje=setTimeout(crtajPlatno,60); })
-  .observe(scena);
+  .observe($('#povrs'));
 
 $$('[data-rot]').forEach(b=> b.onclick=async ()=>{
   const t=tekuca(); if(!t) return;
@@ -888,7 +911,7 @@ async function postaviModul(m, cuvaj){
   $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
   $('#grupa-zum').hidden=pr;
   $('#preklop-printer').hidden=!pr; $('#preklop-ramic').hidden=pr;
-  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=!(pr||ed);
+  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=false;
   const akt=$('#tabovi button.aktivan');
   if(pr && akt && akt.dataset.tab!=='list' && (akt.hidden || cuvaj!==undefined))
     $('#tabovi [data-tab="list"]').click();         // Printer se otvara na kartici List
@@ -1170,6 +1193,7 @@ function sveIdeve(){
   return $('#s-opseg').value==='sve' ? RED.map(s=>s.id) : [TEKUCA].filter(Boolean);
 }
 async function osveziSazetak(){
+  if(['prelom','solja'].includes(MODUL)) return plSazetak();
   if(MODUL==='printer'){
     const jedna=PR && PR.podesavanja.jedna, ids=jedna?sveIdeve():[TEKUCA];
     if(STAMPAC && STAMPAC.ok)   // pre slanja, ne posle: posle se više ništa ne može promeniti
@@ -1192,6 +1216,7 @@ $('#dugme-stampaj').onclick = async ()=>{
   const o=$('#s-opseg'); o.innerHTML='';
   const t=tekuca();
   const pr=(MODUL==='printer');
+  $('#s-papir').closest('.polje').hidden=false;
   $('#s-opseg-red').hidden = pr && PR && !PR.podesavanja.jedna;
   $('#s-kopija-red').hidden=pr; $('#s-otisaka-red').hidden=pr;
   [['tekuca','Samo '+(t?t.ime:'tekuća slika')],
@@ -1222,6 +1247,12 @@ $('#stampa-odustani').onclick=()=> $('#dij-stampa').close();
 $('#stampa-potvrdi').onclick = async ()=>{
   const b=$('#stampa-potvrdi'); b.disabled=true; b.textContent='Šaljem…';
   let r;
+  if(['prelom','solja'].includes(MODUL)){          // Prelom i Šolja: isti prozor, svoja štampa
+    try{ r=await plPotvrdiStampu(); }catch(e){ r={ok:false, poruka:String(e)}; }
+    b.disabled=false; b.textContent='Pošalji na štampač'; $('#dij-stampa').close();
+    if(r.ok) poruka(r.tekst||'Poslato na štampač.','Štampa'); else poruka(r.poruka||'Štampa nije uspela.','Štampa nije uspela');
+    return;
+  }
   try{
     if(MODUL==='printer'){   // papir Printera se pamti posebno, papir Ramića se ne dira
       await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
