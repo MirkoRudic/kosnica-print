@@ -61,6 +61,13 @@ __SPRAJT__
           <button class="mini" data-rot="-90" data-savet="Zarotiraj ulevo" aria-label="Zarotiraj ulevo"><svg class="ik"><use href="#i-rot-levo"/></svg></button>
           <button class="mini" data-rot="90" data-savet="Zarotiraj udesno" aria-label="Zarotiraj udesno"><svg class="ik"><use href="#i-rot-desno"/></svg></button>
           <button class="mini" id="ogledalo" data-savet="Okreni levo-desno" aria-label="Okreni levo-desno"><svg class="ik"><use href="#i-ogledalo"/></svg></button>
+          <span class="razmak"></span>
+          <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+          <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <span class="razmak"></span>
+          <button class="mini" id="r-zum-manje" aria-label="Umanji">−</button>
+          <button class="mini mono" id="r-zum" data-savet="Uklopi (Ctrl+0)">100%</button>
+          <button class="mini" id="r-zum-vise" aria-label="Uvećaj">+</button>
         </div>
         <div class="povrs" id="povrs"><canvas id="platno"></canvas></div>
       </div>
@@ -115,13 +122,7 @@ __SPRAJT__
             <input type="range" id="b-zas" min="60" max="180" value="112"></div>
           <div><div class="red"><label for="b-jas">Lokalni kontrast</label><span class="mono" id="v-jas">30</span></div>
             <input type="range" id="b-jas" min="0" max="100" value="30"></div>
-          <div id="grupa-zum">
-          <hr class="crta">
-          <div id="grupa-pozadine" hidden>
-            <span class="nalepnica">Boja oko slike</span>
-            <div class="bojice" id="bojice-pozadine"></div>
-          </div>
-          </div>
+          <div id="grupa-zum"></div>
         </section>
 
         <!-- ------------------------------------------- preklop -->
@@ -140,6 +141,11 @@ __SPRAJT__
             </div>
           </div>
           <div id="preklop-ramic" class="grupa">
+          <div id="grupa-pozadine" class="grupa" hidden>
+            <span class="nalepnica">Oko slike (slika manja od prozora)</span>
+            <div class="bojice" id="bojice-pozadine"></div>
+            <hr class="crta">
+          </div>
           <div class="plocice" id="plocice-popune" style="grid-template-columns:1fr"></div>
           <div id="grupa-boje-popune" hidden>
             <span class="nalepnica">Boja</span>
@@ -208,8 +214,7 @@ __SPRAJT__
           <input type="range" id="p-margina" min="0" max="40" step="0.5">
           <p class="poruka" id="p-bez-ivica" hidden>Margina 0 mm: štampa bez belog ruba, ako drajver ima A4 bez ivica. Inače štampač ostavi svoj rub od par milimetara.</p>
           <div id="p-grupa-vel">
-            <div class="red"><label for="p-velicina">Veličina slike</label><span class="mono" id="p-velicina-v">100 %</span></div>
-            <input type="range" id="p-velicina" min="20" max="100" step="1">
+<input type="hidden" id="p-velicina"><span id="p-velicina-v" hidden></span>
           </div>
           <p class="poruka lose" id="p-upozorenje" hidden></p>
         </section>
@@ -234,7 +239,7 @@ __SPRAJT__
     <!-- ===================================================== desno: editor (Prelom, Šolja) -->
     <aside class="desno desno-prelom" hidden>
       <nav class="tabovi" id="pl-tabovi">
-        <button data-pt="boja" disabled>Boja</button><button data-pt="element" class="aktivan">Element</button><button data-pt="strana">Strana</button>
+        <button data-pt="boja" disabled>Boja</button><button data-pt="element" disabled>Element</button><button data-pt="strana" class="aktivan">Strana</button>
         <button data-pt="tabak">Tabak</button></nav>
       <div class="telo" id="pl-telo"></div>
       <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 APP_NAME = "Košnica Print"
-VERSION = "1.8.5"
+VERSION = "1.9.0"
 _GIT = Path(__file__).resolve().parent
 
 

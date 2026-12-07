@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.8.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.9.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.9.0): **korpa u svim delovima** (leva kolona, umesto „Sve iz reda“; simulacija https://claude.ai/artifact/EqzuEem7Fu7QQcmV3dTvka), brojač teksta za serije šolja, komada uz Štampaj svuda, PDF samo u prozoru Pre štampe, nova slika netaknuta svuda, jedna paleta, kalibracija Šolje, zum pogleda i Poništi/Ponovi u Ramiću i Printeru, točkić za veličinu, ogledalo u editoru, sive kartice Boja/Element bez izbora. QA u pregledaču (sva 4 dela, korpa, PDF, teme, uzak prozor): bez grešaka; testovi 69/69. Štampa korpe na Windows-u nije probana.
 - 07.12 (1.8.5): kartica Boja i u Prelomu i Šolji (ista sekcija kao Ramić, obrada u Pythonu `_obojena`; filteri iz pregledača izbačeni); Ramić bez klizača „Veličina u prozoru“ (točkić); Printer „Orijentacija lista“.
 - 07.12 (1.8.4): Element bez polja za položaj (mišem); kartica „List“ u Printeru je sada „Tabak“, kao svuda.
 - 07.12 (1.8.3): Strana u Prelomu i Šolji ima „bez boje“ za pozadinu (vraća čist papir). Simulacija korpe i serije za Šolju: https://claude.ai/artifact/EqzuEem7Fu7QQcmV3dTvka — čeka potvrdu.

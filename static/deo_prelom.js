@@ -2,12 +2,11 @@
    Fabric.js samo crta i pamti scenu; PDF i štampu pravi server (prelom.py, solja.py) iz scene u mm.
    Id-jevi počinju sa pl-. Platno je komad SA napustom, K px po mm. Šolja = isti editor,
    format 210 × 100 bez napusta i poleđine, svoj Tabak i 3D pogled. */
-const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'element', zum:1, uklopljeno:true,
+const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'strana', zum:1, uklopljeno:true,
           undo:{}, redo:{}, ime:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
 const PL_K=4, PL_PT=0.3528*PL_K;                 // px po mm; px po tački (pt)
 const PL_PROPS=['sid','ime','fil','brojac'];
-const PL_BOJE=[['Grafit','#222221'],['Papir','#F1EDE3'],['CIM crvena','#C10E1A'],['Nacrt plava','#1E3A5F'],
-               ['Mesing','#B8913A'],['Kraft','#C8A97A'],['Bela','#FFFFFF']];
+const PL_BOJE=PALETA;          // ista paleta kao u Ramiću i Printeru
 const PL_FONT='IBM Plex Sans';
 let plCv=null, tPrelom=null;
 
@@ -81,7 +80,7 @@ function plNapraviPlatno(){
   ['object:modified','object:added','object:removed'].forEach(ev=> plCv.on(ev, ()=>{ if(!PL.ucitava) plZabelezi(); }));
   ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ plBojaDugme();
     if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
-  plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja') plTab('element'); else if(PL.tab==='element') plPanel(); });
+  plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja' || PL.tab==='element') plTab('strana'); });
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
@@ -247,12 +246,15 @@ function plBojice(kljuc, tekuca, bez){
 }
 /* ---------- kartica Boja: ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
 const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
-function plBojaDugme(){ const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz(); }
+function plBojaDugme(){   // Boja i Element su sive dok ništa nije izabrano (isto ponašanje)
+  const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz();
+  const e=$('#pl-tabovi [data-pt="element"]'); if(e) e.disabled=!plIz();
+}
 function plVratiBoju(){   // sekcija Boja se pozajmljuje editoru; vraća se na svoje mesto u Ramiću/Printeru
   const s=$('section[data-panel="boja"]'); if(s && s.parentElement!==$('#telo')){ $('#telo').prepend(s); $('#grupa-zum').hidden=false; }
 }
 function plBoja(t){
-  const o=plSlikaIz(); if(!o){ plTab('element'); return; }
+  const o=plSlikaIz(); if(!o){ plTab(plIz()?'element':'strana'); return; }
   if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije u Nedavno.</p>'; return; }
   TEKUCA=o.sid; crtajRed();
   const s=$('section[data-panel="boja"]'); t.innerHTML=''; t.append(s); s.hidden=false; $('#grupa-zum').hidden=true;
@@ -285,7 +287,7 @@ function plPanel(){
   if(PL.tab==='strana') return plSol() ? plStranaSolje(t) : plStrana(t);
   if(PL.tab==='tabak') return plSol() ? plTabakSolje(t) : plTabak(t);
   const o=plIz();
-  if(!o){ t.innerHTML='<p class="poruka">Ništa nije izabrano.</p>'; return; }
+  if(!o) return plTab('strana');            // Element je siv dok ništa nije izabrano
   const vise=o.type==='activeSelection';
   let h='<section class="grupa"><span class="nalepnica">Poravnaj na stranu</span>'   // položaj, veličina i ugao idu mišem
     +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina'],['d','Desno'],['g','Gore'],['cy','Sredina'],['dn','Dole']]
@@ -317,7 +319,7 @@ function plPanel(){
       +(o.type==='rect'?'<label class="polje"><span>Zaobljenje (mm)</span><input type="number" min="0" max="100" step="0.5" data-t="rx"></label>':'')
       +'</div></section>';
   }
-  h+='<hr class="crta"><div class="izbor"><button id="pl-napred">Napred</button><button id="pl-nazad">Nazad</button>'
+  h+='<hr class="crta"><div class="izbor"><button id="pl-ogledalo" aria-label="Okreni levo-desno">Ogledalo</button><button id="pl-napred">Napred</button><button id="pl-nazad">Nazad</button>'
     +'<button id="pl-dupli">Dupliraj</button><button id="pl-brisi">Obriši</button></div>';
   t.innerHTML=h; plPanelPolja();
 }
@@ -426,6 +428,7 @@ plTelo.addEventListener('click', async e=>{
   if(b.dataset.stil==='i'){ plPromeni(o,{fontStyle:o.fontStyle==='italic'?'normal':'italic'}); plZabelezi(); return; }
   if(b.id==='pl-popuni') return plPokrij(o,false);
   if(b.id==='pl-uklopi') return plPokrij(o,true);
+  if(b.id==='pl-ogledalo'){ plPromeni(o,{flipX:!o.flipX}); plZabelezi(); return; }
   if(b.id==='pl-napred'){ o.bringForward(); plZabelezi(); return; }
   if(b.id==='pl-nazad'){ o.sendBackwards(); plZabelezi(); return; }
   if(b.id==='pl-dupli') return plDupliraj();

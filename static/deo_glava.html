@@ -215,6 +215,7 @@ html{overflow-x:hidden}
 .alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .alati .razmak{flex:none;width:10px}
 .povrs{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
+.povrs.zumirano{overflow:auto;place-items:safe center}
 
 /* ---- desno ---- */
 .desno{gap:8px}
@@ -222,7 +223,8 @@ html{overflow-x:hidden}
   border:1px solid var(--ivica);border-radius:10px}
 .tabovi button{flex:1;white-space:nowrap;border:none;background:none;color:var(--prigusen);
   font-size:12px;padding:6px 7px;border-radius:7px;cursor:pointer}
-.tabovi button:hover{color:var(--tekst)}
+.tabovi button:hover:not(:disabled){color:var(--tekst)}
+.tabovi button:disabled{opacity:.4;cursor:default}
 .tabovi button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .telo{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:13px;
   background:var(--ploca);border:1px solid var(--ivica);border-radius:12px;box-shadow:var(--senka)}

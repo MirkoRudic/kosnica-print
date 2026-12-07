@@ -78,7 +78,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **P1** | (01.12.2026) radi kao `pythonw.exe` iz git klona; prečicu pravi `PripremaMagneta.vbs`; sopstveni .exe tek uz P8. |
 | **P4/UI18** | (07.12.2026, simulacija Printer) zaglavlje ima logo i ime levo (UI18 kaže bez), delove app u sredini, Podešavanja i Ugasi desno. Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
-| **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. Prelom je editor i ima Poništi/Ponovi po strani (1.8.0). |
+| **UI17** | (01.12.2026) Ramić i Printer imaju Poništi/Ponovi samo za podešavanja slike, u memoriji dok je slika otvorena (1.9.0); Prelom i Šolja po strani (1.8.0). |
 | **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
 | **UI27** | (07.12.2026) primenjeno u `deo_glava.html` (body `user-select:none`, izuzeci polja, dnevnik, poruke u dijalozima) i Ctrl+A van polja ne radi ništa. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
@@ -89,6 +89,14 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Prozor „Pre štampe“ (`#dij-stampa`) je jedan: `osveziSazetak` i potvrda pozivaju `plSazetak` / `plPotvrdiStampu` za Prelom i Šolju. Novi deo app ide kroz isti prozor.
 - Kartica Boja je jedna sekcija (`data-panel="boja"`); editor je pozajmljuje (`plBoja`, `plVratiBoju`) i posle izmene osvežava sliku (`plOsveziSliku`). Slike Preloma/Šolje u PDF-u idu kroz `_obojena` (boja iz `pod`); nove počinju sa `NEUTRALNO`.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
+
+## Korpa i posao štampe (1.9.0)
+
+- Korpa: `podaci/korpa.json`, ključ po delu app; stavka `{id, kom, naziv, sid}` (Ramić/Printer) ili `{..., dok}` (snimak dokumenta Preloma/Šolje). GET/POST `/api/korpa`; pregledač `KORPA`, `povuciKorpu`, `sacuvajKorpu`, `crtajKorpu`.
+- Posao: `izvor = ova | korpa | deo` (+ `od`, `do`, `kom`); server `_posao(t, modul)` → (stavke, popuni). `ova` popunjava tabake (`popuni=True`), korpa se pakuje redom (`prelom.tabaci`, `solja.tabaci`, `_printer_listovi(redom=True)`).
+- Jedan prozor `#dij-stampa`: `posao()`, `idsPosla()`, `osveziSazetak()`; „Sačuvaj kao PDF“ (`#stampa-pdf`) šalje isti posao na `/pdf` rute. Editor štampa kroz `plStampajPosao`.
+- Brojač: tekst sa `brojac:true`; „Dodaj u korpu“ sa N pravi N snimaka sa brojevima redom.
+- Nova slika dobija `NEUTRALNO` u `_upisi` (svi delovi).
 
 ## Printer — zamke
 

@@ -325,6 +325,8 @@ function crtajRed(){
   $('#dugme-korpa').disabled = !t;
   $('#dugme-stampaj').disabled = !(t || KORPA.length);
   $$('#alatke button').forEach(b=> b.disabled=!t);
+  if(t && POSLATO[t.id]===undefined) POSLATO[t.id]=JSON.stringify(t.pod);   // početno stanje za Poništi
+  dugmadIstorije(); $('#r-zum').disabled=$('#r-zum-vise').disabled=$('#r-zum-manje').disabled=false;
   if(t){ ucitajPod(); ucitajIzvor(); osveziPrsten(); }
   else { PRSTEN_OK=false; crtajPlatno(); }
   if(MODUL==='printer') osveziPrinter();
@@ -506,10 +508,20 @@ function osveziPrsten(){
   }, 120);
 }
 
+let ZUM_POGLED=1;      // zum pogleda (−, %, +, Ctrl+točkić), isto kao u editoru; 1 = uklopljeno
+function zumPogleda(z){
+  ZUM_POGLED=Math.max(1, Math.min(4, z));
+  $('#povrs').classList.toggle('zumirano', ZUM_POGLED>1.001);
+  $('#r-zum').textContent=Math.round(ZUM_POGLED*100)+'%';
+  crtajPlatno();
+}
+$('#r-zum').onclick=()=> zumPogleda(1);
+$('#r-zum-vise').onclick=()=> zumPogleda(ZUM_POGLED*1.2);
+$('#r-zum-manje').onclick=()=> zumPogleda(ZUM_POGLED/1.2);
 function velicinaPlatna(){
   const s=$('#povrs').getBoundingClientRect();
   const dpr=Math.min(2, window.devicePixelRatio||1);
-  const w=Math.max(120,Math.floor(s.width-20)), h=Math.max(120,Math.floor(s.height-20));
+  const w=Math.max(120,Math.floor((s.width-20)*ZUM_POGLED)), h=Math.max(120,Math.floor((s.height-20)*ZUM_POGLED));
   platno.style.width=w+'px'; platno.style.height=h+'px';
   platno.width=Math.floor(w*dpr); platno.height=Math.floor(h*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -679,8 +691,16 @@ function krajVuce(){ if(!vuce) return; const bilo=vuce; vuce=null; platno.classL
 platno.addEventListener('pointerup', krajVuce);
 platno.addEventListener('pointercancel', krajVuce);
 platno.addEventListener('wheel', e=>{
-  const t=tekuca(); if(!t || MODUL==='printer') return;
+  // svuda isto: Ctrl+točkić = zum pogleda, točkić = veličina izabranog (slika u ramu / na listu)
+  if(e.ctrlKey){ e.preventDefault(); zumPogleda(ZUM_POGLED*(e.deltaY<0?1.1:1/1.1)); return; }
+  const t=tekuca(); if(!t) return;
   e.preventDefault();
+  if(MODUL==='printer'){
+    if(!PR || !PR.podesavanja.jedna) return;
+    const v=Math.max(20, Math.min(100, (PR.podesavanja.velicina||100)+(e.deltaY<0?3:-3)));
+    if(v!==PR.podesavanja.velicina){ PR.podesavanja.velicina=v; posaljiPrinter({velicina:v}); crtajPlatno(); }
+    return;
+  }
   const novi=ogr((t.pod.zum||1)*(e.deltaY<0?1.08:1/1.08), 0.25, 3);
   if(Math.abs(novi-(t.pod.zum||1))<1e-4) return;
   t.pod.zum=novi; postaviZum(novi);
@@ -735,11 +755,45 @@ function ucitajPod(){
   obelezi('#bojice', p.boja_popune);
   obelezi('#bojice-pozadine', p.boja_pozadine);
 }
+/* poništi / ponovi za podešavanja slike (Ramić, Printer), kao u editoru */
+const ISTORIJA={}, POSLATO={};
+function istorija(sid){ return ISTORIJA[sid]=ISTORIJA[sid]||{undo:[],redo:[]}; }
+function dugmadIstorije(){
+  const h=TEKUCA ? istorija(TEKUCA) : {undo:[],redo:[]};
+  $('#r-undo').disabled=!h.undo.length; $('#r-redo').disabled=!h.redo.length;
+}
+function zabeleziPod(t){
+  const sad=JSON.stringify(t.pod);
+  if(POSLATO[t.id]===undefined){ POSLATO[t.id]=sad; return; }
+  if(POSLATO[t.id]===sad) return;
+  const h=istorija(t.id); h.undo.push(POSLATO[t.id]); if(h.undo.length>60) h.undo.shift();
+  h.redo=[]; POSLATO[t.id]=sad; dugmadIstorije();
+}
+async function vratiPod(iz, u){
+  const t=tekuca(); if(!t) return;
+  const h=istorija(t.id); if(!h[iz].length) return;
+  h[u].push(JSON.stringify(t.pod));
+  t.pod=JSON.parse(h[iz].pop()); POSLATO[t.id]=JSON.stringify(t.pod);
+  dugmadIstorije(); ucitajPod();
+  try{ await fetch('/api/podesi/'+t.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t.pod)}); }catch(e){}
+  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); crtajPlatno();
+}
+$('#r-undo').onclick=()=>vratiPod('undo','redo'); $('#r-redo').onclick=()=>vratiPod('redo','undo');
+document.addEventListener('keydown',e=>{
+  if(!['ramic','printer'].includes(MODUL) || document.querySelector('dialog[open]')
+     || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const ctrl=e.ctrlKey||e.metaKey;
+  if(ctrl && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey ? vratiPod('redo','undo') : vratiPod('undo','redo'); }
+  else if(ctrl && e.key.toLowerCase()==='y'){ e.preventDefault(); vratiPod('redo','undo'); }
+  else if(ctrl && e.key==='0'){ e.preventDefault(); zumPogleda(1); }
+});
 function posalji(){
   const t=tekuca(); if(!t) return Promise.resolve();
+  if(POSLATO[t.id]===undefined) POSLATO[t.id]=JSON.stringify(t.pod);
   clearTimeout(cekaj);
   return new Promise(res=>{
     cekaj=setTimeout(async ()=>{
+      zabeleziPod(t);
       try{ await fetch('/api/podesi/'+t.id,{method:'POST',
         headers:{'Content-Type':'application/json'}, body:JSON.stringify(t.pod)}); }
       catch(e){}
@@ -806,7 +860,10 @@ function crtajPresete(){
 }
 
 /* ============================================ preklop */
-const BOJE=['#FFFFFF','#F2ECE0','#C9B48B','#8A5A3B','#2F4A3C','#2B3A55','#7E2C2C','#111111'];
+/* jedna paleta za celu app (Ožiljak), u Preklopu, oko slike, na listu i u editoru */
+const PALETA=[['Bela','#FFFFFF'],['Papir','#F1EDE3'],['Kraft','#C8A97A'],['Mesing','#B8913A'],
+              ['CIM crvena','#C10E1A'],['Nacrt plava','#1E3A5F'],['Grafit','#222221']];
+const BOJE=PALETA.map(x=>x[1]);
 function paleta(gde, polje){
   const d=$(gde); d.innerHTML='';
   BOJE.forEach(c=>{
