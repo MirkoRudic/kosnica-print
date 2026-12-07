@@ -1134,6 +1134,9 @@ function sveIdeve(){
 async function osveziSazetak(){
   if(MODUL==='printer'){
     const jedna=PR && PR.podesavanja.jedna, ids=jedna?sveIdeve():[TEKUCA];
+    if(STAMPAC && STAMPAC.ok)   // pre slanja, ne posle: posle se više ništa ne može promeniti
+      $('#s-poruka').textContent = (PR && PR.bez_ivica && !STAMPAC.bez_ivica)
+        ? 'Štampač nema A4 bez ivica: uz ivicu lista ostaje beli rub od oko 3 mm.' : '';
     const kop=+$('#kop-broj').value||1;
     $('#s-tabaka').textContent=(jedna?ids.length:1)*kop;
     $('#pregled-stampe').src='/api/printer/pregled?sid='+(TEKUCA||'')+'&ids='+ids.join(',')+'&t='+Date.now();
@@ -1196,8 +1199,7 @@ $('#stampa-potvrdi').onclick = async ()=>{
   }catch(e){ r={ok:false, poruka:String(e)}; }
   b.disabled=false; b.textContent='Pošalji na štampač';
   $('#dij-stampa').close();
-  if(r.ok && MODUL==='printer') poruka('Poslato na štampač: '+(r.listova||1)+' list(a).'
-                  +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''), 'Štampa');
+  if(r.ok && MODUL==='printer') poruka('Poslato na štampač: '+(r.listova||1)+' list(a).', 'Štampa');
   else if(r.ok) poruka('Poslato na štampač: '+(r.tabaka||1)+' list(a), '
                   +(r.po_tabaku||'?')+' po listu.'
                   +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''),

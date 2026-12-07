@@ -509,6 +509,7 @@ def stampaci():
     ime, medij, ulaz = _cilj(d)
     try:
         return jsonify({"ok": True, "izabrani": ime,
+                        "bez_ivica": stampa_win.papir_bez_ivica(ime) is not None,
                         "stampaci": stampa_win.lista_stampaca(),
                         "papiri": stampa_win.tipovi_papira(ime),
                         "ulazi": stampa_win.izvori_papira(ime),
@@ -1467,7 +1468,8 @@ def printer_stampaj():
         dnevnik.greska("stampa", e, "printer, %d listova na %s" % (len(listovi) * kopija, ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
-    dnevnik.upisi("stampa", "printer: %d listova, %s" % (izv.get("listova", 0), ime))
+    dnevnik.upisi("stampa", "printer: %d listova, %s" % (izv.get("listova", 0), ime),
+                  upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
 
 

@@ -103,7 +103,24 @@ def papir_bez_ivica(ime: str) -> int | None:
         n = str(n).lower()
         if "a4" in n and any(r in n for r in BEZ_IVICA_RECI):
             return int(s)
+    _zapisi_papire(ime, imena)
     return None
+
+
+_ZAPISANO = set()
+
+
+def _zapisi_papire(ime, imena):
+    """Jednom po štampaču: koje formate drajver nudi, da se vidi kako Epson zove A4 bez ivica."""
+    if ime in _ZAPISANO:
+        return
+    _ZAPISANO.add(ime)
+    try:
+        import dnevnik
+        dnevnik.upisi("stampac", "nema A4 bez ivica", stampac=ime,
+                      formati=" | ".join(str(n) for n in (imena or []))[:1500])
+    except Exception:
+        pass
 
 
 def mogucnosti(ime: str | None = None) -> dict:
