@@ -1458,6 +1458,7 @@ def printer_stampaj():
         import stampa_win
     except ImportError:
         return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    t_start = time.time()
     t = request.get_json(force=True, silent=True) or {}
     ids, sid = _printer_ids(t)
     kopija = max(1, min(99, int(t.get("kopija", 1) or 1)))
@@ -1478,8 +1479,8 @@ def printer_stampaj():
                     k = printer.na_uspravan(k, R["list"])
                     sl = sl.rotate(90, expand=True)
                 strana.append((sl, k))
-            strane.extend([strana] * kopija)
-        izv = stampa_win.odstampaj_listove(strane, stampac=ime, medij=medij, ulaz=ulaz,
+            strane.append(strana)
+        izv = stampa_win.odstampaj_listove(strane, stampac=ime, medij=medij, ulaz=ulaz, kopija=kopija,
                                            bez_ivica=printer.bez_ivica(pp),
                                            probno=bool(t.get("probno")))
     except Exception as e:
@@ -1487,6 +1488,8 @@ def printer_stampaj():
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
     dnevnik.upisi("stampa", "printer: %d listova, %s" % (izv.get("listova", 0), ime),
+                  sekundi_ukupno=round(time.time() - t_start, 1), sekundi_slanje=izv.get("sekundi_slanje"),
+                  kopije_drajver=izv.get("kopije_drajver"),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
 

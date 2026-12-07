@@ -4,6 +4,7 @@ Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Deskt
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.6.7): Printer šalje svaki list jednom, kopije pravi drajver (DEVMODE Copies + Collate; ako ne prihvati, strane se ponove); u dnevniku `sekundi_ukupno`, `sekundi_slanje`, `kopije_drajver`.
 - 07.12 (1.6.6): Ramić i Printer imaju odvojen Nedavno i biblioteku (`biblioteka_printer`, podrazumevano Documents\Košnica Printer).
 - 07.12 (1.6.5): Printer ima svoj papir, podrazumevano običan (šifra 1), odvojen od Ramićevog.
 - 07.12 (1.6.4): upozorenje o rubu štampača ide u prozor pre štampe (samo za marginu 0 kad drajver nema A4 bez ivica), ne u poruku posle slanja; kad nema A4 bez ivica, u dnevnik se upiše spisak formata iz drajvera.
@@ -32,6 +33,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Stari `podaci/dnevnik.log` može da se obriše.
 
 ## Nije provereno
+- 1.6.7: da li Epson drajver prihvata kopije iz DEVMODE (dnevnik `kopije_drajver`), i koliko traje slanje.
 - 1.6.0 Printer na Windows-u: štampa jedne slike (uspravno i položeno), više slika, A4 bez ivica u Epsonovom drajveru (`papir_bez_ivica` traži ime sa „bez ivica“/„borderless“), mera posle kalibracije.
 - Na računaru u radionici: sopstveni prozor (1.3.0), pip pri promeni requirements, restart posle ažuriranja, Edge rezerva.
 - 1.5.0 na Windows-u: štampa posle izmene rasporeda (lenjir), kalibracija novom formulom (sledeća provera kontrolnim listom treba da izađe 150,0 mm).

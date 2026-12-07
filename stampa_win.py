@@ -145,7 +145,10 @@ DM_MEDIATYPE = 0x08000000
 DM_DEFAULTSOURCE = 0x00000200
 
 
-def _devmode_za(ime: str, medij=None, ulaz=None, papir=None):
+DM_COLLATE = 0x00008000
+
+
+def _devmode_za(ime: str, medij=None, ulaz=None, papir=None, kopija=1):
     """
     Uzmi TEKUCA podesavanja drajvera i nametni ono sto mora: A4, uspravno,
     bez skaliranja, jedna kopija - pa jos tip papira i ulaz ako su trazeni.
@@ -162,9 +165,12 @@ def _devmode_za(ime: str, medij=None, ulaz=None, papir=None):
         dm.PaperSize = int(papir) if papir else DMPAPER_A4
         dm.Orientation = win32con.DMORIENT_PORTRAIT
         dm.Scale = 100
-        dm.Copies = 1
+        dm.Copies = max(1, int(kopija))   # Printer: kopije pravi drajver, slika ide u štampač samo jednom
         polja = (win32con.DM_PAPERSIZE | win32con.DM_ORIENTATION
                  | win32con.DM_SCALE | win32con.DM_COPIES)
+        if kopija > 1:
+            dm.Collate = 1                # ceo komplet listova pa ponovo
+            polja |= DM_COLLATE
         if medij:
             dm.MediaType = int(medij)
             polja |= DM_MEDIATYPE
@@ -203,9 +209,10 @@ def procitaj_podesavanja(ime: str, medij=None, ulaz=None) -> dict:
 class List:
     """Stampacki DC na kom se crta u milimetrima od ivice papira."""
 
-    def __init__(self, ime: str, medij=None, ulaz=None, papir=None):
+    def __init__(self, ime: str, medij=None, ulaz=None, papir=None, kopija=1):
         self.ime = ime
-        dm, self.izvor_dm = _devmode_za(ime, medij, ulaz, papir)
+        dm, self.izvor_dm = _devmode_za(ime, medij, ulaz, papir, kopija)
+        self.kopija = int(self.izvor_dm["posle"].get("Copies") or 1)
         hdc = win32gui.CreateDC("WINSPOOL", ime, dm)
         self.dc = win32ui.CreateDCFromHandle(hdc)
         g = self.dc.GetDeviceCaps
@@ -355,19 +362,28 @@ def odstampaj_tabake(slike, ram, t, raspored, faktor, stampac=None,
 # ----------------------------------------------------------------- printer
 
 def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
-                      bez_ivica=False, probno=False) -> dict:
+                      bez_ivica=False, probno=False, kopija=1) -> dict:
     """
     Modul Printer. `strane` - lista strana, svaka lista (PIL slika, [x, y, w, h] u mm
     na USPRAVNOM A4, kalibracija već primenjena). Kopije su već ponovljene strane.
     `bez_ivica` - traži A4 bez ivica iz drajvera; ako ga nema, štampa običan A4
     i u izveštaju kaže da je rub ostao.
+    `kopija` - koliko puta ceo komplet. Prvo se traži od drajvera (DEVMODE Copies + Collate),
+    pa velika slika ide u spooler samo jednom (07.12.2026: 5 kopija = 5 x ~30 MB je bilo sporo);
+    ako drajver ne prihvati, strane se ponove.
     """
+    import time
+    t0 = time.time()
     ime = stampac or podrazumevani()
     papir = papir_bez_ivica(ime) if bez_ivica else None
-    l = List(ime, medij, ulaz, papir)
+    kopija = max(1, int(kopija))
+    l = List(ime, medij, ulaz, papir, kopija)
+    drajver = l.kopija == kopija
+    if not drajver:
+        strane = list(strane) * kopija
     izv = l.mere()
-    izv.update({"listova": len(strane), "probno": probno, "bez_ivica": bool(papir),
-                "upozorenja": []})
+    izv.update({"listova": len(strane) * (kopija if drajver else 1), "probno": probno,
+                "bez_ivica": bool(papir), "kopije_drajver": drajver, "upozorenja": []})
     if bez_ivica and not papir:
         izv["upozorenja"].append("drajver nema A4 bez ivica: oko slike ostaje beli rub štampača")
     lev, gor = l.odmak_x / l.dpi_x * 25.4, l.odmak_y / l.dpi_y * 25.4
@@ -391,6 +407,7 @@ def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
             l.slika(sl, x, y, w, h)
         l.kraj_strane()
     l.zavrsi()
+    izv["sekundi_slanje"] = round(time.time() - t0, 1)
     return izv
 
 
