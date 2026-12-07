@@ -46,6 +46,7 @@ Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibraci
 - **Margina** po stranama (gore, dole, levo, desno) ili „sve iste“ sa klizačem. **0 mm** → štampa bez ivica: app traži A4 bez ivica u drajveru; ako ga nema, štampa običan A4 i javlja da je ostao rub štampača.
 - **Kopije** (− broj +) su pored dugmeta Štampaj, koje piše „Štampaj N kopija“. Kopija = ceo list još jednom.
 - Štampaj → isti dijalog pre štampe sa pravim izgledom prvog lista; kod jedne slike „Sve iz reda“ = svaka slika na svom listu. „Napravi PDF umesto štampe“ je dole u kartici List (`izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
+- **Odvojeno od Ramića:** Printer ima svoj Nedavno i svoju biblioteku (podrazumevano `Documents\Košnica Printer`, menja se u Podešavanja → Biblioteka → Printer). Slika uvezena u Printeru se ne vidi u Ramiću i obrnuto; slike uvezene pre 1.6.6 su u Ramiću.
 - Papir: Printer pamti svoj, odvojeno od Ramića; podrazumevano **običan papir**. Promena papira u prozoru pre štampe u Printeru ne menja papir Ramića.
 - Printer **nikad ne seče sam**: ni „Skini beli rub“ iz Podešavanja ni prazan rub PDF-a ne važe ovde — slika ide na list cela (to važi samo za Ramić).
 - Položen list ide u štampač kao uspravan A4 okrenut za 90°; kalibracija skalira ceo list oko sredine.

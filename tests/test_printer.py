@@ -163,3 +163,21 @@ class PapirTest(unittest.TestCase):
         d = profili.ucitaj()
         self.assertEqual(d["printer"]["medij"], 326)
         self.assertIsNone(profili.stampac_iz(d).get("medij"))     # Ramićev papir nedirnut
+
+
+class OdvojenoTest(unittest.TestCase):
+    """Ramić i Printer imaju svoj red (Nedavno) i svoju biblioteku (07.12.2026)."""
+    def test_queue_and_library_per_module(self):
+        s = fresh(); c = s.app.test_client()
+        b = io.BytesIO(); Image.new("RGB", (40, 30), "red").save(b, "JPEG"); b.seek(0)
+        c.post("/api/uvoz", data={"fajl": (b, "ram.jpg")}, headers=H, content_type="multipart/form-data")
+        P = dict(H, **{"X-Modul": "printer"})
+        b = io.BytesIO(); Image.new("RGB", (40, 30), "blue").save(b, "JPEG"); b.seek(0)
+        c.post("/api/uvoz", data={"fajl": (b, "print.jpg")}, headers=P, content_type="multipart/form-data")
+        ram = [x["ime"] for x in c.get("/api/podaci", headers=H).get_json()["slike"]]
+        pr = [x["ime"] for x in c.get("/api/podaci", headers=P).get_json()["slike"]]
+        self.assertEqual((ram, pr), (["ram.jpg"], ["print.jpg"]))
+        k1 = c.get("/api/pregledaj", headers=H).get_json()["koren"]
+        k2 = c.get("/api/pregledaj", headers=P).get_json()["koren"]
+        self.assertNotEqual(k1, k2)
+        self.assertTrue(k2.endswith("Košnica Printer"))

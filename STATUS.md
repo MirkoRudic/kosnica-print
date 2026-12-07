@@ -4,6 +4,7 @@ Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Deskt
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.6.6): Ramić i Printer imaju odvojen Nedavno i biblioteku (`biblioteka_printer`, podrazumevano Documents\Košnica Printer).
 - 07.12 (1.6.5): Printer ima svoj papir, podrazumevano običan (šifra 1), odvojen od Ramićevog.
 - 07.12 (1.6.4): upozorenje o rubu štampača ide u prozor pre štampe (samo za marginu 0 kad drajver nema A4 bez ivica), ne u poruku posle slanja; kad nema A4 bez ivica, u dnevnik se upiše spisak formata iz drajvera.
 - 07.12 (1.6.3): Printer ne seče sliku ni kad je uključeno „Skini beli rub“ (ni PDF rub) — `_mala(sid, cela=True)`, `/api/izvor?cela=1`.

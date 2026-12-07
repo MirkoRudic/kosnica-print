@@ -81,6 +81,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.
 - `u_mesto` i `geomMesta` (JS) moraju da ostanu isti: popuni = max skala, cela = min skala, pa `pomak_x/y`.
 - `pomak_x/y` i boja su polja slike, zajednička sa Ramićem; `pozadina_lista` i `boja_lista` su samo za Printer (`popuna` ostaje Ramićeva).
+- Red i biblioteka su po delu app: pregledač šalje `X-Modul` uz svaki `/api/` poziv (omot oko `fetch`), `<img>` šalje `?modul=`; server `_modul()`, `_red()`, `_koren()`. Slika ima polje `modul` (bez njega = Ramić).
 - Štampač uvek dobija uspravan A4 (`_devmode_za`); položen list se okreće u `server.printer_stampaj` (`printer.na_uspravan` + `rotate(90)`).
 
 ## Još nije urađeno

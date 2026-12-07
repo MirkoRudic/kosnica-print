@@ -126,6 +126,21 @@ _KES_PRESETA: dict[str, bytes] = {}
 _KES_MALA: dict[str, tuple] = {}
 
 
+def _modul() -> str:
+    """Koji deo app pita (zaglavlje X-Modul ili ?modul=): Ramić i Printer imaju svoj red i svoju biblioteku."""
+    try:
+        m = request.headers.get("X-Modul") or request.args.get("modul")
+    except RuntimeError:            # van zahteva (testovi, start)
+        m = None
+    return "printer" if m == "printer" else "ramic"
+
+
+def _red(modul: str | None = None) -> list[str]:
+    """Nedavno jednog dela app; slike od pre 1.6.6 nemaju oznaku i pripadaju Ramiću."""
+    m = modul or _modul()
+    return [i for i in REDOSLED if i in SLIKE and SLIKE[i].get("modul", "ramic") == m]
+
+
 def _pod(d: dict) -> Podesavanja:
     p = Podesavanja()
     for k, v in (d or {}).items():
@@ -172,7 +187,7 @@ def podaci():
         "raspored": tabak.raspored(r, d["tabak"], profili.faktor(d)),
         "slike": [{"id": i, "ime": SLIKE[i]["ime"], "pod": SLIKE[i]["pod"],
                    "priprema": SLIKE[i].get("priprema")}
-                  for i in REDOSLED if i in SLIKE],
+                  for i in _red()],
         "popune": [{"kljuc": k, "ime": v} for k, v in POPUNE.items()],
         "app": profili.app_iz(d),
     })
@@ -274,7 +289,7 @@ def _upisi(ime: str, putanja: str, pod: dict | None = None,
     if pod:
         p.update({k: v for k, v in pod.items() if k in p})
     SLIKE[sid] = {"ime": ime, "putanja": putanja, "pod": p,
-                  "priprema": izvor_biblioteke}
+                  "priprema": izvor_biblioteke, "modul": _modul()}
     REDOSLED.insert(0, sid)
     return {"id": sid, "ime": ime, "pod": p, "priprema": izvor_biblioteke}
 
@@ -573,7 +588,7 @@ def pre_stampe():
     """Šta će se odštampati - za prozor potvrde pre slanja na štampač."""
     t = request.get_json(force=True, silent=True) or {}
     d, r = _stanje()
-    ids = [s for s in (t.get("ids") or list(REDOSLED)) if s in SLIKE]
+    ids = [s for s in (t.get("ids") or _red("ramic")) if s in SLIKE]
     kopija = max(1, int(t.get("kopija", 1)))
     f = profili.faktor(d)
     rasp = tabak.raspored(r, d["tabak"], f, bool(t.get("lenjir", d["tabak"].get("lenjir", True))))
@@ -605,7 +620,7 @@ def stampaj():
         }), 501
     t = request.get_json(force=True, silent=True) or {}
     d, r = _stanje()
-    ids = [s for s in (t.get("ids") or list(REDOSLED)) if s in SLIKE]
+    ids = [s for s in (t.get("ids") or _red("ramic")) if s in SLIKE]
     if not ids:
         return jsonify({"ok": False, "poruka": "Nijedna slika nije izabrana."}), 400
     kopija = max(1, int(t.get("kopija", 1)))
@@ -634,7 +649,7 @@ def _izabrana() -> str | None:
     sid = request.args.get("sid")
     if sid in SLIKE:
         return sid
-    return REDOSLED[0] if REDOSLED else None
+    return next(iter(_red()), None)
 
 
 def _uzorak(prvi: str | None = None) -> Image.Image:
@@ -832,7 +847,7 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "svi_papiri", "obrezi_rub", "skupljanje", "modul"):
+    for k in ("tema", "biblioteka", "biblioteka_printer", "svi_papiri", "obrezi_rub", "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "magneti", "solja"):
             continue
         if k in t:
@@ -841,7 +856,7 @@ def podesi_app():
         if k in t:
             d["tabak"][k] = t[k]
     profili.sacuvaj(d)
-    dnevnik.upisi("podesavanja", "", **{k: v for k, v in t.items() if k != "biblioteka"})
+    dnevnik.upisi("podesavanja", "", **{k: v for k, v in t.items() if not k.startswith("biblioteka")})
     return jsonify({"ok": True, "app": a, "tabak": d["tabak"]})
 
 
@@ -940,7 +955,8 @@ def izaberi_fasciklu():
     Otvori sistemski prozor za izbor fascikle. Radi zato sto server zivi
     na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
     """
-    put, greska = _izbor_fascikle("Izaberi fasciklu za biblioteku", _koren())
+    put, greska = _izbor_fascikle("Izaberi fasciklu za biblioteku",
+                                  _koren("printer" if request.args.get("za") == "printer" else "ramic"))
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka":
@@ -1104,9 +1120,10 @@ def otvori_iz_biblioteke():
     return jsonify({"ok": True, "slika": nova})
 
 
-def _koren():
-    d = profili.ucitaj()
-    return profili.app_iz(d).get("biblioteka")
+def _koren(modul: str | None = None):
+    """Fascikla biblioteke: Ramić i Printer imaju svaki svoju (Mirko, 07.12.2026)."""
+    a = profili.app_iz(profili.ucitaj())
+    return a.get("biblioteka_printer") if (modul or _modul()) == "printer" else a.get("biblioteka")
 
 
 @app.get("/api/biblioteka")
@@ -1157,7 +1174,7 @@ def biblioteka_otvori(fascikla):
     z = biblioteka.ucitaj(_koren(), fascikla)
     if not z or not os.path.isfile(z.get("putanja_izvora", "")):
         return jsonify({"ok": False, "poruka": "Priprema nije potpuna."}), 404
-    for sid in list(REDOSLED):
+    for sid in _red():
         if SLIKE.get(sid, {}).get("priprema") == fascikla:
             REDOSLED.remove(sid)
             REDOSLED.insert(0, sid)
@@ -1240,7 +1257,7 @@ def tabak_pregled():
 
     # koji otisci stvarno idu na prvi list
     ids = [x for x in (request.args.get("ids", "").split(",") if request.args.get("ids")
-                       else list(REDOSLED)) if x in SLIKE]
+                       else _red("ramic")) if x in SLIKE]
     kopija = max(1, int(request.args.get("kopija", 1)))
     niz = []
     for sid in ids:
@@ -1362,7 +1379,7 @@ def _printer_listovi(ids: list[str], sid: str | None) -> tuple[dict, list]:
 
 
 def _printer_ids(t: dict) -> tuple[list[str], str | None]:
-    sid = t.get("sid") if t.get("sid") in SLIKE else (REDOSLED[0] if REDOSLED else None)
+    sid = t.get("sid") if t.get("sid") in SLIKE else next(iter(_red("printer")), None)
     ids = [s for s in (t.get("ids") or [sid]) if s in SLIKE]
     return ids, sid
 

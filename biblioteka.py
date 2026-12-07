@@ -25,13 +25,13 @@ OVDE = os.path.dirname(os.path.abspath(__file__))
 PODACI = os.path.join(OVDE, "podaci")
 
 
-def podrazumevana_fascikla() -> str:
+def podrazumevana_fascikla(ime_fascikle: str = "Foto Ramići") -> str:
     dom = os.path.expanduser("~")
     for ime in ("Documents", "Dokumenti"):
         p = os.path.join(dom, ime)
         if os.path.isdir(p):
-            return os.path.join(p, "Foto Ramići")
-    return os.path.join(dom, "Foto Ramići")
+            return os.path.join(p, ime_fascikle)
+    return os.path.join(dom, ime_fascikle)
 
 
 def _bezbedno(ime: str) -> str:

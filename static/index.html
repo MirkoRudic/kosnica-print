@@ -759,10 +759,16 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <div data-sn="Biblioteka">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Biblioteka</span>
-        <div class="red" style="gap:6px">
-          <input type="text" id="p-biblioteka" style="flex:1">
-          <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
-        </div>
+        <div class="polje"><span>Ramić</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-biblioteka" style="flex:1">
+            <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
+          </div></div>
+        <div class="polje"><span>Printer</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-biblioteka-printer" style="flex:1">
+            <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
+          </div></div>
         <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
       </div>
     </div>
@@ -1078,6 +1084,10 @@ const IZV_KES={};
 let tPrsten=null, tIzvor=null, tTabak=null, tCrtanje=null, cekaj=null;
 
 const tekuca = ()=> RED.find(s=>s.id===TEKUCA) || null;
+const TEKUCA_PO={};   // Ramić i Printer imaju svoj red, svoju tekuću sliku i svoju biblioteku
+{ const f=window.fetch.bind(window);
+  window.fetch=(u,o={})=> (typeof u==='string' && u.startsWith('/api/'))
+    ? f(u,{...o, headers:{...(o.headers||{}), 'X-Modul':MODUL}}) : f(u,o); }
 
 /* ============================================ poruke u stilu aplikacije */
 function poruka(tekst, naslov){
@@ -1199,7 +1209,7 @@ async function napuniGranu(gde, put, nivo){
   (d.slike||[]).forEach(s=>{
     const b=document.createElement('button');
     b.className='list';
-    b.innerHTML='<img src="/api/slicica?put='+encodeURIComponent(s.put)+'" alt="">'
+    b.innerHTML='<img src="/api/slicica?modul='+MODUL+'&put='+encodeURIComponent(s.put)+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>';
     b.onclick=async ()=>{
       const r=await (await fetch('/api/otvori_iz_biblioteke',{method:'POST',
@@ -1681,9 +1691,10 @@ $('#dugme-maks').onclick = async ()=>{
 };
 
 /* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
-function postaviModul(m, cuvaj){
+async function postaviModul(m, cuvaj){
   if(!['ramic','printer','magneti','solja'].includes(m)) m='ramic';
-  MODUL=m;
+  if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=TEKUCA_PO[m]||null; }
+  const bilo=MODUL; MODUL=m;
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
   const prazan=(m==='magneti'||m==='solja');
   $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
@@ -1700,6 +1711,7 @@ function postaviModul(m, cuvaj){
   PRIKAZI_POPUNU = !pr && !!$('#tabovi [data-tab="preklop"].aktivan');
   natpisStampe();
   if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
+  if(!prazan && bilo!==m && cuvaj!==false){ await povuci(); crtajRed(); osveziPresete(); crtajDrvo(); }
   IZVOR_ZA=null; if(!prazan) ucitajIzvor();   // Printer slika je cela, Ramić skida beli rub ako je uključeno
   if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
 }
@@ -2143,6 +2155,7 @@ function napuniPodesavanja(){
   crtajListuRamova();
   $$('.tema-dugme').forEach(b=> b.classList.toggle('aktivna', b.dataset.tema===a.tema));
   $('#p-biblioteka').value=a.biblioteka||'';
+  $('#p-biblioteka-printer').value=a.biblioteka_printer||'';
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
   $('#p-lenjir').checked=!!d.tabak.lenjir;
@@ -2234,15 +2247,17 @@ $$('.tema-dugme').forEach(b=> b.onclick=()=>{
   document.documentElement.dataset.tema=b.dataset.tema;
   setTimeout(crtajPlatno,30);
 });
-$('#izaberi-fasciklu').onclick = async ()=>{
-  const b=$('#izaberi-fasciklu'); b.disabled=true;
+async function izaberiFasciklu(dugme, polje, za){
+  const b=$(dugme); b.disabled=true;
   try{
-    const r=await (await fetch('/api/izaberi_fasciklu',{method:'POST'})).json();
-    if(r.ok && r.putanja) $('#p-biblioteka').value=r.putanja;
+    const r=await (await fetch('/api/izaberi_fasciklu?za='+za,{method:'POST'})).json();
+    if(r.ok && r.putanja) $(polje).value=r.putanja;
     else if(r.poruka) poruka(r.poruka);
   }catch(e){}
   b.disabled=false;
-};
+}
+$('#izaberi-fasciklu').onclick=()=> izaberiFasciklu('#izaberi-fasciklu','#p-biblioteka','ramic');
+$('#izaberi-fasciklu-printer').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-printer','#p-biblioteka-printer','printer');
 $('#kal-stampaj').onclick = async ()=>{
   const b=$('#kal-stampaj'); b.disabled=true; b.textContent='Šaljem…';
   let r;
@@ -2267,6 +2282,7 @@ $('#sacuvaj-pod').onclick = async ()=>{
     body:JSON.stringify({
       tema:document.documentElement.dataset.tema,
       biblioteka:$('#p-biblioteka').value.trim()||null,
+      biblioteka_printer:$('#p-biblioteka-printer').value.trim()||null,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
@@ -2277,6 +2293,7 @@ $('#sacuvaj-pod').onclick = async ()=>{
 /* ============================================ start */
 (async ()=>{
   await povuci();
+  if((PODACI.app||{}).modul==='printer'){ MODUL='printer'; await povuci(); }   // red i biblioteka Printera
   crtajPresete();
   await crtajDrvo();
   povuciStampac();
