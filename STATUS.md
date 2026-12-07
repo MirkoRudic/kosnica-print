@@ -1,9 +1,10 @@
-# Košnica Print — stanje (01.12.2026)
+# Košnica Print — stanje (07.12.2026)
 
-Verzija **1.5.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.6.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.6.0): modul **Printer** (SPEC §5) po simulaciji https://claude.ai/artifact/DmowUZowRoYyuufUqk9dwU — jedna ili više slika na A4, margine po stranama, kopije pored Štampaj, PDF; zaglavlje Ramić · Printer · Magneti · Šolja, Podešavanja i Ugasi gore desno. `printer.py`, `tests/test_printer.py`. Proveren na Linux-u (testovi, pregledač); štampa na Windows-u nije probana.
 - 01.12 (1.5.0, pun QA, `QUALITY_REPORT.md`): F9 localguard; kalibracija više ne vraća faktor na 100 % pri ponovnoj proveri; profili.json atomski + brava + rezerva; red slika preživljava restart; PDF najviše 7000 px (A1 je obarao app); beli rub skena; raspored sa lenjirom; jasnoća 30; Raster/Plakat isti u pregledu i otisku; biblioteka (putanje, pregled.jpg, duga imena); sličice preseta na izabranoj slici; uzak prozor; appwindow.js (desni klik); update.py 1.4; prvi testovi (`tests/`); PROCITAJ.md osvežen.
 - 01.12 (1.4.2–1.4.3): update — ponovni pull kad ga prekine istovremena provera.
 - 01.12 (1.4.1): favicon strane sa ikonicom app (P3).
@@ -19,12 +20,12 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Spolja samo preko Cloudflare Tunnel-a sa Access-om; Workers/Pages ne dolaze u obzir (PIL, pymupdf, win32print).
 
 ## Otvoreno
-- Zaglavlje sa vrstama štampe: simulacija https://claude.ai/artifact/RkGhZyXcBS8hQoQKwLVXQv čeka potvrdu (pitanje: zupčanik dole levo ili u zaglavlju).
 - Sadržaj tabova Magneti i Šolja nije definisan.
 - **Prelom** (letci, lifleti, vizitke, plakati — 04.12.2026): simulacija https://claude.ai/artifact/R3GnRBifTo8HnpBkKQZ7af čeka potvrdu (R11). Dogovoreno: zaseban modul (editor ide i na sajt), naši fontovi izdvojeni + set Google fontova + uvoz svog fonta. Predlog tehnike: Fabric.js samo crta i čuva scenu (JSON u mm); PDF za štampu pravi Python (reportlab, fontovi ugrađeni, slike iz originala) — pravilo „ništa od obrade u pregledaču“ ostaje.
 - Tunnel: pre otvaranja spolja — Ugasi samo sa 127.0.0.1, sakriti „Izaberi fasciklu…“.
 - Stari `podaci/dnevnik.log` može da se obriše.
 
 ## Nije provereno
+- 1.6.0 Printer na Windows-u: štampa jedne slike (uspravno i položeno), više slika, A4 bez ivica u Epsonovom drajveru (`papir_bez_ivica` traži ime sa „bez ivica“/„borderless“), mera posle kalibracije.
 - Na računaru u radionici: sopstveni prozor (1.3.0), pip pri promeni requirements, restart posle ažuriranja, Edge rezerva.
 - 1.5.0 na Windows-u: štampa posle izmene rasporeda (lenjir), kalibracija novom formulom (sledeća provera kontrolnim listom treba da izađe 150,0 mm).

@@ -10,7 +10,8 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 1. Pokretanje
 - Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (WebView2; bez njega Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
-- Ugasi (dole levo, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
+- Zaglavlje: logo levo, delovi app u sredini (**Ramić · Printer · Magneti · Šolja**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magneti i Šolja još nemaju sadržaj.
+- Ugasi (gore desno, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
 
 ## 2. Slike
 - Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Biblioteka → „Skini beli rub i kod skeniranih slika“.
@@ -33,11 +34,22 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Biblioteka (fascikla, beli rub), Dnevnik, Verzija i ažuriranje.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
+## 5. Printer (od 1.6.0)
+Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica Tabak se ovde zove **List**.
+- **Na listu: Jedna slika** → slika preko celog lista unutar margina. **Veličina slike** ispod 100 % → slika na sredini, okolo papir.
+- **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Nedavno je stavlja na izabrano mesto. Mesto bez dodeljene slike dobija tekuću.
+- **Položaj lista:** po slici (široka → položeno), uspravno, položeno.
+- **Uklapanje: Popuni** → slika pokriva mesto, višak se pomera mišem (dvoklik vraća na sredinu). **Cela slika** → vidi se cela, ostatak mesta je ono iz kartice Preklop: papir, boja ili zamućena slika.
+- **Margina** po stranama (gore, dole, levo, desno) ili „sve iste“ sa klizačem. **0 mm** → štampa bez ivica: app traži A4 bez ivica u drajveru; ako ga nema, štampa običan A4 i javlja da je ostao rub štampača.
+- **Kopije** (− broj +) su pored dugmeta Štampaj, koje piše „Štampaj N kopija“. Kopija = ceo list još jednom.
+- Štampaj → isti dijalog pre štampe sa pravim izgledom prvog lista; kod jedne slike „Sve iz reda“ = svaka slika na svom listu. „Napravi PDF umesto štampe“ je dole u kartici List (`izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
+- Položen list ide u štampač kao uspravan A4 okrenut za 90°; kalibracija skalira ceo list oko sredine.
+
 ## Namerno ne radi
 - Nema `alert/confirm/prompt` ni sistemskih oblačića; sve u dizajnu app.
 - Ne menja Mirkova podešavanja radi probe (probe sa `probno=1`).
 - Štampa samo na Windows-u.
 
 ## Nije urađeno / nije provereno
-- Zaglavlje sa vrstama štampe (Ramić / Magneti / Šolja) — simulacija čeka potvrdu.
+- Printer na Windows-u: štampa, položen list, bez ivica (traženje A4 bez ivica u Epsonovom drajveru).
 - Pristup spolja preko Cloudflare Tunnel-a + Access — dogovoren pravac, nije počet.

@@ -51,8 +51,10 @@ def podrazumevani() -> str:
 
 # ------------------------------------------------- sta drajver nudi
 
+DC_PAPERS = 2
 DC_BINS = 6
 DC_BINNAMES = 12
+DC_PAPERNAMES = 16
 DC_MEDIATYPENAMES = 34
 DC_MEDIATYPES = 35
 
@@ -86,6 +88,24 @@ def izvori_papira(ime: str) -> list[dict]:
     return _spisak(ime, _port(ime), DC_BINNAMES, DC_BINS)
 
 
+BEZ_IVICA_RECI = ("bez ivic", "borderless", "randlos", "sans marge", "senza margin", "sin márgen")
+
+
+def papir_bez_ivica(ime: str) -> int | None:
+    """Šifra A4 formata bez ivica iz drajvera (Epson ga nudi kao poseban format), ili None."""
+    try:
+        port = _port(ime)
+        imena = win32print.DeviceCapabilities(ime, port, DC_PAPERNAMES)
+        sifre = win32print.DeviceCapabilities(ime, port, DC_PAPERS)
+    except Exception:
+        return None
+    for n, s in zip(imena or [], sifre or []):
+        n = str(n).lower()
+        if "a4" in n and any(r in n for r in BEZ_IVICA_RECI):
+            return int(s)
+    return None
+
+
 def mogucnosti(ime: str | None = None) -> dict:
     ime = ime or podrazumevani()
     return {"stampac": ime, "papiri": tipovi_papira(ime), "izvori": izvori_papira(ime)}
@@ -108,7 +128,7 @@ DM_MEDIATYPE = 0x08000000
 DM_DEFAULTSOURCE = 0x00000200
 
 
-def _devmode_za(ime: str, medij=None, ulaz=None):
+def _devmode_za(ime: str, medij=None, ulaz=None, papir=None):
     """
     Uzmi TEKUCA podesavanja drajvera i nametni ono sto mora: A4, uspravno,
     bez skaliranja, jedna kopija - pa jos tip papira i ulaz ako su trazeni.
@@ -122,7 +142,7 @@ def _devmode_za(ime: str, medij=None, ulaz=None):
     try:
         dm = win32print.GetPrinter(h, 2)["pDevMode"]
         pre = {k: getattr(dm, k, None) for k in _POLJA}
-        dm.PaperSize = DMPAPER_A4
+        dm.PaperSize = int(papir) if papir else DMPAPER_A4
         dm.Orientation = win32con.DMORIENT_PORTRAIT
         dm.Scale = 100
         dm.Copies = 1
@@ -166,9 +186,9 @@ def procitaj_podesavanja(ime: str, medij=None, ulaz=None) -> dict:
 class List:
     """Stampacki DC na kom se crta u milimetrima od ivice papira."""
 
-    def __init__(self, ime: str, medij=None, ulaz=None):
+    def __init__(self, ime: str, medij=None, ulaz=None, papir=None):
         self.ime = ime
-        dm, self.izvor_dm = _devmode_za(ime, medij, ulaz)
+        dm, self.izvor_dm = _devmode_za(ime, medij, ulaz, papir)
         hdc = win32gui.CreateDC("WINSPOOL", ime, dm)
         self.dc = win32ui.CreateDCFromHandle(hdc)
         g = self.dc.GetDeviceCaps
@@ -313,6 +333,48 @@ def odstampaj_tabake(slike, ram, t, raspored, faktor, stampac=None,
         l.kraj_strane()
     l.zavrsi()
     return izvestaj
+
+
+# ----------------------------------------------------------------- printer
+
+def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
+                      bez_ivica=False, probno=False) -> dict:
+    """
+    Modul Printer. `strane` - lista strana, svaka lista (PIL slika, [x, y, w, h] u mm
+    na USPRAVNOM A4, kalibracija već primenjena). Kopije su već ponovljene strane.
+    `bez_ivica` - traži A4 bez ivica iz drajvera; ako ga nema, štampa običan A4
+    i u izveštaju kaže da je rub ostao.
+    """
+    ime = stampac or podrazumevani()
+    papir = papir_bez_ivica(ime) if bez_ivica else None
+    l = List(ime, medij, ulaz, papir)
+    izv = l.mere()
+    izv.update({"listova": len(strane), "probno": probno, "bez_ivica": bool(papir),
+                "upozorenja": []})
+    if bez_ivica and not papir:
+        izv["upozorenja"].append("drajver nema A4 bez ivica: oko slike ostaje beli rub štampača")
+    lev, gor = l.odmak_x / l.dpi_x * 25.4, l.odmak_y / l.dpi_y * 25.4
+    des = (l.fiz_w - l.odmak_x - l.pisi_w) / l.dpi_x * 25.4
+    dol = (l.fiz_h - l.odmak_y - l.pisi_h) / l.dpi_y * 25.4
+    pap_w, pap_h = l.fiz_w / l.dpi_x * 25.4, l.fiz_h / l.dpi_y * 25.4
+    for strana in strane[:1]:
+        for _, (x, y, w, h) in strana:
+            if (x < lev - 0.05 or y < gor - 0.05 or x + w > pap_w - des + 0.05
+                    or y + h > pap_h - dol + 0.05) and not papir:
+                izv["upozorenja"].append("deo slike pada u rub koji štampač ne štampa "
+                                         "(%.1f / %.1f / %.1f / %.1f mm)" % (gor, dol, lev, des))
+                break
+    if probno:
+        l.dc.DeleteDC()
+        return izv
+    l.pocni("Košnica Print - Printer")
+    for strana in strane:
+        l.nova_strana()
+        for sl, (x, y, w, h) in strana:
+            l.slika(sl, x, y, w, h)
+        l.kraj_strane()
+    l.zavrsi()
+    return izv
 
 
 # ----------------------------------------------------------------- za server

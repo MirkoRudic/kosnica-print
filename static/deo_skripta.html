@@ -216,6 +216,8 @@ const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
 let PODACI=null, RED=[], TEKUCA=null, STAMPAC=null, KOREN_BIBL='';
 let IZVOR=new Image(), IZVOR_ZA=null, PRSTEN=new Image(), PRSTEN_OK=false;
 let PRIKAZI_POPUNU=false;
+let MODUL='ramic', PR=null, SEL=0, LIST=null, tPrinter=null;   // Printer: stanje sa servera, izabrano mesto, list na platnu
+const IZV_KES={};
 let tPrsten=null, tIzvor=null, tTabak=null, tCrtanje=null, cekaj=null;
 
 const tekuca = ()=> RED.find(s=>s.id===TEKUCA) || null;
@@ -280,7 +282,11 @@ function crtajRed(){
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
     b.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); ukloni(s.id); return; }
-      TEKUCA=s.id; crtajRed(); osveziPresete();
+      TEKUCA=s.id;
+      if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){   // slika ide na izabrano mesto
+        const m=PR.ids.slice(); m[Math.min(SEL,m.length-1)]=s.id; posaljiPrinter({mesta:m});
+      }
+      crtajRed(); osveziPresete();
     };
     l.appendChild(b);
   });
@@ -292,6 +298,7 @@ function crtajRed(){
   $('#alatke').hidden = !t;
   if(t){ ucitajPod(); ucitajIzvor(); osveziPrsten(); }
   else { PRSTEN_OK=false; crtajPlatno(); }
+  if(MODUL==='printer') osveziPrinter();
 }
 async function ukloni(id){
   await fetch('/api/slika/'+id,{method:'DELETE'});
@@ -441,6 +448,7 @@ function crtajPlatno(){
   const {w:SW,h:SH}=velicinaPlatna();
   ctx.clearRect(0,0,SW,SH);
   if(!t || !IZVOR.width || !PODACI) return;
+  if(MODUL==='printer'){ crtajPrinter(SW,SH); return; }
   const r=PODACI.ram;
 
   // okvir je namerno manji od raspolozivog prostora, da slika oko njega dise
@@ -491,7 +499,7 @@ function crtajPlatno(){
   ctx.setLineDash([]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,253,248,.95)';
   ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1);
 
-  crtajLenjire(SW,SH,rez);
+  crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
 }
 
 function geom(t){
@@ -509,8 +517,8 @@ function prsten(X,Y,W,H, x,y,w,h){
 }
 
 /* --- lenjir u stilu Worda: traka, sitne crtice, retki brojevi --- */
-function crtajLenjire(SW,SH,rez){
-  const r=PODACI.ram, st=getComputedStyle(document.documentElement);
+function crtajLenjire(SW,SH,rez,vid,mmW,mmH){   // rez: ceo raspon u px; vid: naglašen deo
+  const st=getComputedStyle(document.documentElement);
   const traka=st.getPropertyValue('--traka').trim();
   const ivica=st.getPropertyValue('--ivica').trim();
   const boja=st.getPropertyValue('--prigusen').trim();
@@ -527,22 +535,23 @@ function crtajLenjire(SW,SH,rez){
   ctx.strokeRect(4.5, rez.y+.5, LENJIR-10, rez.h-1);
   // raspon prozora je naglasen
   ctx.fillStyle=color_mix(nag, .34);
-  ctx.fillRect(VID.x, 4, VID.w, LENJIR-9);
-  ctx.fillRect(4, VID.y, LENJIR-9, VID.h);
+  ctx.fillRect(vid.x, 4, vid.w, LENJIR-9);
+  ctx.fillRect(4, vid.y, LENJIR-9, vid.h);
 
   ctx.strokeStyle=boja; ctx.fillStyle=boja;
   ctx.font='9px ui-sans-serif,-apple-system,Segoe UI,sans-serif';
   const korak = MM*5>9 ? 5 : 10;
+  const oznaka = MM*10>34 ? 10 : (MM*50>60 ? 50 : 100);   // brojevi se ne sabijaju (ceo A4 u Printeru)
   const dno=LENJIR-5;
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  for(let mm=0; mm<=r.rez[0]+0.01; mm+=korak){
+  for(let mm=0; mm<=mmW+0.01; mm+=korak){
     const x=Math.round(rez.x+mm*MM)+.5;
-    if(mm%10===0 && MM*10>20){ ctx.fillText(String(mm), x, LENJIR/2-.5); }
+    if(mm%oznaka===0){ ctx.fillText(String(mm), x, LENJIR/2-.5); }
     else { ctx.beginPath(); ctx.moveTo(x,dno); ctx.lineTo(x,dno-3); ctx.stroke(); }
   }
-  for(let mm=0; mm<=r.rez[1]+0.01; mm+=korak){
+  for(let mm=0; mm<=mmH+0.01; mm+=korak){
     const y=Math.round(rez.y+mm*MM)+.5;
-    if(mm%10===0 && MM*10>20){
+    if(mm%oznaka===0){
       ctx.save(); ctx.translate(LENJIR/2-.5,y); ctx.rotate(-Math.PI/2);
       ctx.fillText(String(mm),0,0); ctx.restore();
     } else { ctx.beginPath(); ctx.moveTo(dno,y); ctx.lineTo(dno-3,y); ctx.stroke(); }
@@ -561,12 +570,14 @@ function color_mix(boja, alfa){
 /* --- vuci i zumiraj --- */
 let vuce=null;
 platno.addEventListener('pointerdown', e=>{
+  if(MODUL==='printer'){ printerDole(e); return; }
   const t=tekuca(); if(!t) return;
   platno.setPointerCapture(e.pointerId); platno.classList.add('vuce');
   vuce={x:e.clientX,y:e.clientY,px:t.pod.pomak_x,py:t.pod.pomak_y};
 });
 platno.addEventListener('pointermove', e=>{
   if(!vuce) return;
+  if(vuce.mesto){ printerVuci(e); return; }
   const t=tekuca(); if(!t||!IZVOR.width) return;
   const g=geom(t);
   const slobX=VID.w-g.nw, slobY=VID.h-g.nh;        // predznak resava smer
@@ -575,12 +586,13 @@ platno.addEventListener('pointermove', e=>{
   t.pod.pomak_y = Math.abs(slobY)>1 ? ogr(vuce.py+dy/slobY) : 0.5;
   crtajPlatno();
 });
-function krajVuce(){ if(!vuce) return; vuce=null; platno.classList.remove('vuce');
+function krajVuce(){ if(!vuce) return; const bilo=vuce; vuce=null; platno.classList.remove('vuce');
+  if(bilo.mesto){ if(bilo.pomereno) posaljiZa(bilo.s); return; }
   posalji().then(osveziPrsten); }
 platno.addEventListener('pointerup', krajVuce);
 platno.addEventListener('pointercancel', krajVuce);
 platno.addEventListener('wheel', e=>{
-  const t=tekuca(); if(!t) return;
+  const t=tekuca(); if(!t || MODUL==='printer') return;
   e.preventDefault();
   const novi=ogr((t.pod.zum||1)*(e.deltaY<0?1.08:1/1.08), 0.25, 3);
   if(Math.abs(novi-(t.pod.zum||1))<1e-4) return;
@@ -589,6 +601,7 @@ platno.addEventListener('wheel', e=>{
 }, {passive:false});
 platno.addEventListener('dblclick', ()=>{
   const t=tekuca(); if(!t) return;
+  if(MODUL==='printer'){ t.pod.pomak_x=0.5; t.pod.pomak_y=0.5; crtajPlatno(); posalji(); return; }
   t.pod.zum=1; t.pod.pomak_x=0.5; t.pod.pomak_y=0.5;
   ucitajPod(); crtajPlatno(); posalji().then(osveziPrsten);
 });
@@ -599,13 +612,13 @@ $$('[data-rot]').forEach(b=> b.onclick=async ()=>{
   const t=tekuca(); if(!t) return;
   t.pod.rotacija=(((t.pod.rotacija||0)+(+b.dataset.rot))%360+360)%360;
   await posalji();                 // tek kad server zna, trazi novu sliku
-  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak();
+  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter();
 });
 $('#ogledalo').onclick = async ()=>{
   const t=tekuca(); if(!t) return;
   t.pod.ogledalo=!t.pod.ogledalo;
   await posalji();
-  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak();
+  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter();
 };
 
 /* ============================================ podešavanja slike */
@@ -669,7 +682,7 @@ $('#b-jacina').oninput = ()=>{
 function osveziPosle(){
   IZVOR_ZA=null;
   posalji().then(()=>{ clearTimeout(tIzvor);
-    tIzvor=setTimeout(()=>{ ucitajIzvor(); osveziPrsten(); osveziTabak(); },120); });
+    tIzvor=setTimeout(()=>{ ucitajIzvor(); osveziPrsten(); osveziTabak(); if(MODUL==='printer') crtajPlatno(); },120); });
 }
 $('#b-zum').oninput = ()=>{
   const t=tekuca(); if(!t) return;
@@ -730,6 +743,7 @@ async function postaviBoju(polje, c, gde){
   const t=tekuca(); if(!t) return;
   t.pod[polje]=c;
   if(gde) obelezi(gde,c);
+  if(polje==='boja_lista' && PR){ napuniList(); }
   if(polje==='boja_popune'){
     $('#boja-birac').value=c; $('#boja-tekst').textContent=c.toUpperCase();
   }
@@ -763,6 +777,7 @@ function crtajPopune(){
   });
   paleta('#bojice','boja_popune');
   paleta('#bojice-pozadine','boja_pozadine');
+  paleta('#bojice-lista','boja_lista');
 }
 
 /* ============================================ tabak */
@@ -794,6 +809,238 @@ $('#t-razmak').onchange=upisiTabak;
 $('#dugme-maks').onclick = async ()=>{
   const r=await (await fetch('/api/tabak_maks',{method:'POST'})).json();
   if(r.ok) await povuci();
+};
+
+/* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
+function postaviModul(m, cuvaj){
+  if(!['ramic','printer','magneti','solja'].includes(m)) m='ramic';
+  MODUL=m;
+  $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
+  const prazan=(m==='magneti'||m==='solja');
+  $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
+  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magneti':'Šolja');
+  const pr=(m==='printer');
+  $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
+  $('#grupa-zum').hidden=pr;
+  $('#preklop-printer').hidden=!pr; $('#preklop-ramic').hidden=pr;
+  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=!pr;
+  const akt=$('#tabovi button.aktivan');
+  if(pr && akt && akt.dataset.tab!=='list' && (akt.hidden || cuvaj!==undefined))
+    $('#tabovi [data-tab="list"]').click();         // Printer se otvara na kartici List
+  else if(akt && akt.hidden) $('#tabovi [data-tab="tabak"]').click();
+  PRIKAZI_POPUNU = !pr && !!$('#tabovi [data-tab="preklop"].aktivan');
+  natpisStampe();
+  if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
+  if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
+}
+$$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
+
+function osveziPrinter(){
+  if(MODUL!=='printer') return;
+  clearTimeout(tPrinter);
+  tPrinter=setTimeout(async ()=>{
+    try{ primiPrinter(await (await fetch('/api/printer?sid='+(TEKUCA||''))).json()); }catch(e){}
+  },60);
+}
+let tSlanje=null, zaSlanje={};
+function posaljiPrinter(izmena){
+  Object.assign(zaSlanje, izmena);
+  if(PR) Object.assign(PR.podesavanja, izmena);
+  clearTimeout(tSlanje);
+  tSlanje=setTimeout(async ()=>{
+    const telo=zaSlanje; zaSlanje={};
+    try{
+      primiPrinter(await (await fetch('/api/printer?sid='+(TEKUCA||''),{method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(telo)})).json());
+    }catch(e){}
+  },150);
+}
+function primiPrinter(r){
+  if(!r || !r.ok) return;
+  PR=r;
+  if(SEL>=r.ids.length) SEL=0;
+  napuniList();
+  crtajPlatno();
+}
+function izaberi(gde, v){ $$(gde+' button').forEach(b=>b.classList.toggle('aktivan', b.dataset.v===String(v))); }
+function napuniList(){
+  const p=PR.podesavanja, R=PR.raspored;
+  izaberi('#p-jedna', p.jedna?'1':'0');
+  izaberi('#p-orijentacija', p.orijentacija);
+  izaberi('#p-uklapanje', p.uklapanje);
+  $('#p-vise').hidden=p.jedna; $('#p-grupa-vel').hidden=!p.jedna;
+  if(document.activeElement!==$('#p-format')) $('#p-format').value=p.format;
+  $('#p-svoj').hidden=(p.format!=='svoj');
+  if(document.activeElement!==$('#p-svoj-s')) $('#p-svoj-s').value=p.svoj[0];
+  if(document.activeElement!==$('#p-svoj-v')) $('#p-svoj-v').value=p.svoj[1];
+  if(document.activeElement!==$('#p-razmak')) $('#p-razmak').value=p.razmak;
+  $('#p-sve-iste').checked=p.sve_iste;
+  $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=p.margine[+x.dataset.m]; });
+  $('#p-margina').value=p.margine[0]; $('#p-margina').disabled=!p.sve_iste;
+  $('#p-velicina').value=p.velicina; $('#p-velicina-v').textContent=p.velicina+' %';
+  $('#p-bez-ivica').hidden=!PR.bez_ivica;
+  const n=R.mesta.length;
+  $('#p-vise-savet').textContent = n
+    ? 'Staje '+n+' na list. Klikni mesto na listu, pa sliku iz Nedavno da je tu staviš.' : '';
+  $('#p-upozorenje').hidden=!R.upozorenje; $('#p-upozorenje').textContent=R.upozorenje||'';
+  $('#opis-lista').textContent='A4 · '+(R.polozeno?'položeno':'uspravno')
+    +(R.format ? ' · '+(p.jedna?'slika ':n+' × ')+fmtMm(R.format[0])+' × '+fmtMm(R.format[1])+' mm' : '');
+  const t=tekuca();
+  izaberi('#pozadina-lista', t ? (t.pod.pozadina_lista||'papir') : 'papir');
+  $('#grupa-boje-lista').hidden=!(t && t.pod.pozadina_lista==='boja');
+  if(t){ $('#boja-lista-birac').value=t.pod.boja_lista||'#FFFFFF';
+         $('#boja-lista-tekst').textContent=(t.pod.boja_lista||'#FFFFFF').toUpperCase();
+         obelezi('#bojice-lista', t.pod.boja_lista||'#FFFFFF'); }
+}
+const fmtMm = v => (Math.round(v*10)/10).toString().replace('.',',');
+
+$('#p-jedna').onclick=e=>{ const b=e.target.closest('button'); if(b){ SEL=0; posaljiPrinter({jedna:b.dataset.v==='1'}); } };
+$('#p-orijentacija').onclick=e=>{ const b=e.target.closest('button'); if(b) posaljiPrinter({orijentacija:b.dataset.v}); };
+$('#p-uklapanje').onclick=e=>{ const b=e.target.closest('button'); if(b) posaljiPrinter({uklapanje:b.dataset.v}); };
+$('#p-format').onchange=()=> posaljiPrinter({format:$('#p-format').value});
+['#p-svoj-s','#p-svoj-v'].forEach(x=> $(x).oninput=()=>{
+  const a=+$('#p-svoj-s').value, b=+$('#p-svoj-v').value;
+  if(a>=10 && b>=10) posaljiPrinter({svoj:[a,b]}); });
+$('#p-razmak').oninput=()=>{ const v=+$('#p-razmak').value; if(v>=0) posaljiPrinter({razmak:v}); };
+function margine(v, i){
+  const p=PR.podesavanja, m=p.margine.slice();
+  v=Math.max(0,Math.min(60,+v||0));
+  if(p.sve_iste) m.fill(v); else m[i]=v;
+  posaljiPrinter({margine:m});
+  $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=m[+x.dataset.m]; });
+  $('#p-margina').value=m[0];
+}
+$$('.margine input').forEach(x=> x.oninput=()=> margine(x.value, +x.dataset.m));
+$('#p-margina').oninput=()=> margine($('#p-margina').value, 0);
+$('#p-sve-iste').onchange=()=>{
+  const sve=$('#p-sve-iste').checked, m=PR.podesavanja.margine.slice();
+  posaljiPrinter(sve ? {sve_iste:true, margine:[m[0],m[0],m[0],m[0]]} : {sve_iste:false});
+  $('#p-margina').disabled=!sve;
+};
+$('#p-velicina').oninput=()=>{ $('#p-velicina-v').textContent=$('#p-velicina').value+' %';
+  posaljiPrinter({velicina:+$('#p-velicina').value}); };
+$('#pozadina-lista').onclick=async e=>{
+  const b=e.target.closest('button'), t=tekuca(); if(!b||!t||!PR) return;
+  t.pod.pozadina_lista=b.dataset.v; napuniList(); crtajPlatno(); await posalji(); };
+async function bojaLista(c){
+  const t=tekuca(); if(!t) return;
+  t.pod.boja_lista=c; napuniList(); crtajPlatno(); await posalji(); }
+$('#boja-lista-birac').oninput=()=> bojaLista($('#boja-lista-birac').value);
+
+function slikaZa(sid){
+  if(sid===TEKUCA) return IZVOR;
+  const s=RED.find(x=>x.id===sid); if(!s) return null;
+  const url='/api/izvor/'+sid+'?w=900&v='+encodeURIComponent(kljucIzvora(s));
+  let im=IZV_KES[url];
+  if(!im){ im=new Image(); im.onload=()=>crtajPlatno(); im.src=url; IZV_KES[url]=im; }
+  return im;
+}
+function geomMesta(im, r, pod, uklapanje){
+  // isto kao printer.u_mesto(): pokrij (popuni) ili stani ceo (cela), pa pomak
+  const s=(uklapanje==='cela'?Math.min:Math.max)(r.w/im.width, r.h/im.height);
+  const nw=im.width*s, nh=im.height*s;
+  return {nw, nh, x:r.x+(r.w-nw)*ogr(pod.pomak_x??0.5), y:r.y+(r.h-nh)*ogr(pod.pomak_y??0.5)};
+}
+function mestaPx(){
+  if(!PR || !LIST) return [];
+  return PR.raspored.mesta.map(m=>({x:LIST.x+m[0]*LIST.k, y:LIST.y+m[1]*LIST.k, w:m[2]*LIST.k, h:m[3]*LIST.k}));
+}
+function crtajPrinter(SW,SH){
+  if(!PR) return;
+  const R=PR.raspored, [W,H]=R.list, p=PR.podesavanja;
+  const px=SW-LENJIR-24, py=SH-LENJIR-24;
+  const k=Math.min(px/W, py/H)*0.94;
+  LIST={x:LENJIR+12+(px-W*k)/2, y:LENJIR+12+(py-H*k)/2, k, W, H};
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=12; ctx.shadowOffsetY=2;
+  ctx.fillStyle='#FFFFFF'; ctx.fillRect(LIST.x, LIST.y, W*k, H*k); ctx.restore();
+  // površina unutar margina
+  const [mg,md,ml,mr]=p.margine;
+  ctx.setLineDash([3,4]); ctx.lineWidth=1; ctx.strokeStyle='rgba(138,90,59,.35)';
+  ctx.strokeRect(LIST.x+ml*k+.5, LIST.y+mg*k+.5, (W-ml-mr)*k-1, (H-mg-md)*k-1); ctx.setLineDash([]);
+  mestaPx().forEach((r,i)=>{
+    const sid=PR.ids[i], s=RED.find(x=>x.id===sid), im=s && slikaZa(sid);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
+    if(im && im.width){
+      const g=geomMesta(im, r, s.pod, p.uklapanje);
+      if(g.nw<r.w-.5 || g.nh<r.h-.5){
+        const vr=s.pod.pozadina_lista||'papir';
+        if(vr==='boja'){ ctx.fillStyle=s.pod.boja_lista||'#FFFFFF'; ctx.fillRect(r.x,r.y,r.w,r.h); }
+        else if(vr==='zamucena'){
+          const c=Math.max(r.w/im.width, r.h/im.height);
+          ctx.filter='blur('+Math.max(2,Math.max(r.w,r.h)/40)+'px)';
+          ctx.drawImage(im, r.x+(r.w-im.width*c)/2, r.y+(r.h-im.height*c)/2, im.width*c, im.height*c);
+          ctx.filter='none';
+        }
+      }
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(im, g.x, g.y, g.nw, g.nh);
+    } else { ctx.fillStyle='rgba(138,90,59,.10)'; ctx.fillRect(r.x,r.y,r.w,r.h); }
+    ctx.restore();
+    if(!p.jedna){
+      const izabr=(i===SEL);
+      ctx.setLineDash(izabr?[]:[4,3]); ctx.lineWidth=izabr?2:1;
+      ctx.strokeStyle=izabr ? getComputedStyle(document.documentElement).getPropertyValue('--naglasak').trim()
+                            : 'rgba(138,90,59,.55)';
+      ctx.strokeRect(r.x+.5, r.y+.5, r.w-1, r.h-1); ctx.setLineDash([]);
+    }
+  });
+  const ceo={x:LIST.x, y:LIST.y, w:W*k, h:H*k};
+  const unutra={x:LIST.x+ml*k, y:LIST.y+mg*k, w:(W-ml-mr)*k, h:(H-mg-md)*k};
+  MM=k; crtajLenjire(SW,SH,ceo,unutra,W,H);
+}
+function printerDole(e){
+  const t=tekuca(); if(!t || !PR) return;
+  const b=platno.getBoundingClientRect(), x=e.clientX-b.left, y=e.clientY-b.top;
+  const mesta=mestaPx(), i=mesta.findIndex(r=> x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h);
+  if(i<0) return;
+  const sid=PR.ids[i], s=RED.find(q=>q.id===sid); if(!s) return;
+  if(!PR.podesavanja.jedna && (SEL!==i || TEKUCA!==sid)){
+    SEL=i;
+    if(TEKUCA!==sid){ TEKUCA=sid; crtajRed(); osveziPresete(); } else crtajPlatno();
+  }
+  const im=slikaZa(sid); if(!im || !im.width) return;
+  platno.setPointerCapture(e.pointerId); platno.classList.add('vuce');
+  vuce={mesto:mesta[i], s, im, x:e.clientX, y:e.clientY, px:s.pod.pomak_x??0.5, py:s.pod.pomak_y??0.5};
+}
+function printerVuci(e){
+  const v=vuce, g=geomMesta(v.im, v.mesto, v.s.pod, PR.podesavanja.uklapanje);
+  const slobX=v.mesto.w-g.nw, slobY=v.mesto.h-g.nh;
+  const dx=e.clientX-v.x, dy=e.clientY-v.y;
+  v.s.pod.pomak_x = Math.abs(slobX)>1 ? ogr(v.px+dx/slobX) : 0.5;
+  v.s.pod.pomak_y = Math.abs(slobY)>1 ? ogr(v.py+dy/slobY) : 0.5;
+  v.pomereno=true;
+  crtajPlatno();
+}
+async function posaljiZa(s){
+  try{ await fetch('/api/podesi/'+s.id,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(s.pod)}); }catch(e){}
+}
+
+/* kopije pored Štampaj */
+function kopije(n){
+  n=Math.max(1,Math.min(99,Math.round(+n)||1));
+  $('#kop-broj').value=n; natpisStampe();
+}
+function natpisStampe(){
+  const n=+$('#kop-broj').value||1;
+  $('#dugme-stampaj').textContent = MODUL==='printer'
+    ? 'Štampaj '+n+' '+(n%10===1&&n%100!==11?'kopiju':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'kopije':'kopija'))
+    : 'Štampaj';
+}
+$('#kop-manje').onclick=()=> kopije(+$('#kop-broj').value-1);
+$('#kop-vise').onclick=()=> kopije(+$('#kop-broj').value+1);
+$('#kop-broj').oninput=()=> natpisStampe();
+$('#kop-broj').onchange=()=> kopije($('#kop-broj').value);
+
+$('#p-pdf').onclick = async ()=>{
+  if(!TEKUCA) return;
+  const b=$('#p-pdf'); b.disabled=true; b.textContent='Pravim PDF…';
+  try{
+    const r=await (await fetch('/api/printer/pdf',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sid:TEKUCA, kopija:+$('#kop-broj').value||1})})).json();
+    if(r.ok) window.open('/api/preuzmi/'+r.ime,'_blank'); else poruka(r.poruka||'PDF nije napravljen.');
+  }catch(e){ poruka('PDF nije napravljen: '+e); }
+  b.disabled=false; b.textContent='Napravi PDF umesto štampe';
 };
 
 /* ============================================ štampač */
@@ -837,7 +1084,7 @@ $('#izbor-stampaca').onchange=async ()=>{ await zapamtiStampac(); povuciStampac(
 $$('#tabovi button').forEach(b=> b.onclick=()=>{
   $$('#tabovi button').forEach(x=>x.classList.toggle('aktivan',x===b));
   $$('[data-panel]').forEach(p=> p.hidden=(p.dataset.panel!==b.dataset.tab));
-  PRIKAZI_POPUNU = (b.dataset.tab==='preklop');
+  PRIKAZI_POPUNU = (b.dataset.tab==='preklop') && MODUL==='ramic';
   if(b.dataset.tab==='tabak') osveziTabak();
   if(PRIKAZI_POPUNU) osveziPrsten(); else crtajPlatno();
 });
@@ -847,6 +1094,13 @@ function sveIdeve(){
   return $('#s-opseg').value==='sve' ? RED.map(s=>s.id) : [TEKUCA].filter(Boolean);
 }
 async function osveziSazetak(){
+  if(MODUL==='printer'){
+    const jedna=PR && PR.podesavanja.jedna, ids=jedna?sveIdeve():[TEKUCA];
+    const kop=+$('#kop-broj').value||1;
+    $('#s-tabaka').textContent=(jedna?ids.length:1)*kop;
+    $('#pregled-stampe').src='/api/printer/pregled?sid='+(TEKUCA||'')+'&ids='+ids.join(',')+'&t='+Date.now();
+    return;
+  }
   const ids=sveIdeve(), kop=+$('#s-kopija').value;
   const R=PODACI.raspored, po=Math.max(1,R.po_tabaku);
   const uk=ids.length*kop;
@@ -858,8 +1112,11 @@ $('#dugme-stampaj').onclick = async ()=>{
   if(!RED.length) return;
   const o=$('#s-opseg'); o.innerHTML='';
   const t=tekuca();
+  const pr=(MODUL==='printer');
+  $('#s-opseg-red').hidden = pr && PR && !PR.podesavanja.jedna;
+  $('#s-kopija-red').hidden=pr; $('#s-otisaka-red').hidden=pr;
   [['tekuca','Samo '+(t?t.ime:'tekuća slika')],
-   ['sve','Sve iz reda ('+RED.length+')']].forEach(([v,n])=>{
+   ['sve', pr ? 'Sve iz reda, svaka na svom listu ('+RED.length+')' : 'Sve iz reda ('+RED.length+')']].forEach(([v,n])=>{
     const e=document.createElement('option'); e.value=v; e.textContent=n; o.appendChild(e);
   });
   if(STAMPAC && STAMPAC.ok){
@@ -889,6 +1146,11 @@ $('#stampa-potvrdi').onclick = async ()=>{
     await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({sistemsko_ime:$('#s-stampac').value, medij:$('#s-papir').value,
         papir:$('#s-papir').selectedOptions[0]?.textContent||''})});
+    if(MODUL==='printer')
+      r=await (await fetch('/api/printer/stampaj',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sid:TEKUCA, ids:(PR&&PR.podesavanja.jedna)?sveIdeve():[TEKUCA],
+                             kopija:+$('#kop-broj').value||1})})).json();
+    else
     r=await (await fetch('/api/stampaj',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ids:sveIdeve(), kopija:+$('#s-kopija').value,
@@ -896,7 +1158,9 @@ $('#stampa-potvrdi').onclick = async ()=>{
   }catch(e){ r={ok:false, poruka:String(e)}; }
   b.disabled=false; b.textContent='Pošalji na štampač';
   $('#dij-stampa').close();
-  if(r.ok) poruka('Poslato na štampač: '+(r.tabaka||1)+' list(a), '
+  if(r.ok && MODUL==='printer') poruka('Poslato na štampač: '+(r.listova||1)+' list(a).'
+                  +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''), 'Štampa');
+  else if(r.ok) poruka('Poslato na štampač: '+(r.tabaka||1)+' list(a), '
                   +(r.po_tabaku||'?')+' po listu.'
                   +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''),
                   'Štampa');
@@ -1135,6 +1399,7 @@ $('#sacuvaj-pod').onclick = async ()=>{
   crtajPresete();
   await crtajDrvo();
   povuciStampac();
+  postaviModul((PODACI.app||{}).modul||'ramic', false);
   crtajRed();
 })();
 </script>

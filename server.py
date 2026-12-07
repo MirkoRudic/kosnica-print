@@ -28,6 +28,7 @@ import localguard
 import dnevnik
 import profili
 import tabak
+import printer
 import prozor
 import version
 
@@ -828,7 +829,9 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "svi_papiri", "obrezi_rub", "skupljanje"):
+    for k in ("tema", "biblioteka", "svi_papiri", "obrezi_rub", "skupljanje", "modul"):
+        if k == "modul" and t.get(k) not in ("ramic", "printer", "magneti", "solja"):
+            continue
         if k in t:
             a[k] = t[k]
     for k in ("ivica", "razmak", "lenjir", "lenjir_duzina"):
@@ -1234,6 +1237,184 @@ def tabak_pregled():
     odg.headers["X-Na-Listu"] = str(len(prvi))
     odg.headers["Cache-Control"] = "no-store"
     return odg
+
+
+# ------------------------------------------------------------- printer (slike na A4 bez rama)
+
+def _pp(d: dict) -> dict:
+    return printer.sredi(d.get("printer"))
+
+
+def _odnos(sid: str | None) -> float | None:
+    if sid not in SLIKE:
+        return None
+    try:
+        return printer.odnos_slike(_mala(sid), _pod(SLIKE[sid]["pod"]))
+    except Exception:
+        return None
+
+
+def _printer_odgovor(sid: str | None):
+    d = profili.ucitaj()
+    pp = _pp(d)
+    R = printer.raspored(pp, _odnos(sid))
+    n = len(R["mesta"])
+    ids = [sid] * n if pp["jedna"] else printer.ids_mesta(pp, n, sid, SLIKE)
+    return jsonify({"ok": True, "podesavanja": pp, "raspored": R, "ids": ids,
+                    "formati": [{"kljuc": k, "mm": v} for k, v in printer.FORMATI.items()],
+                    "bez_ivica": printer.bez_ivica(pp)})
+
+
+@app.get("/api/printer")
+def printer_stanje():
+    return _printer_odgovor(_izabrana())
+
+
+@app.post("/api/printer")
+@profili.menja
+def printer_podesi():
+    t = request.get_json(force=True, silent=True) or {}
+    d = profili.ucitaj()
+    pp = _pp(d)
+    novo = {k: v for k, v in t.items() if k in printer.PODRAZUMEVANO}
+    pp.update(novo)
+    d["printer"] = printer.sredi(pp)
+    profili.sacuvaj(d)
+    dnevnik.upisi("printer", "", **{k: v for k, v in list(novo.items())[:6] if k != "mesta"})
+    return _printer_odgovor(_izabrana())
+
+
+def _printer_listovi(ids: list[str], sid: str | None) -> tuple[dict, list]:
+    """Listovi za izlaz: [(raspored, [(id slike, mesto_mm), ...]), ...] - bez kopija."""
+    d = profili.ucitaj()
+    pp = _pp(d)
+    out = []
+    if pp["jedna"]:
+        for s in ids:
+            R = printer.raspored(pp, _odnos(s))
+            if R["mesta"]:
+                out.append((R, [(s, R["mesta"][0])]))
+    else:
+        R = printer.raspored(pp, _odnos(sid))
+        mesta = printer.ids_mesta(pp, len(R["mesta"]), sid, SLIKE)
+        stavke = [(s, m) for s, m in zip(mesta, R["mesta"]) if s in SLIKE]
+        if stavke:
+            out.append((R, stavke))
+    return pp, out
+
+
+def _printer_ids(t: dict) -> tuple[list[str], str | None]:
+    sid = t.get("sid") if t.get("sid") in SLIKE else (REDOSLED[0] if REDOSLED else None)
+    ids = [s for s in (t.get("ids") or [sid]) if s in SLIKE]
+    return ids, sid
+
+
+def _printer_slike(pp: dict, listovi: list, dpi: int, mala: bool = False) -> list:
+    """Isto kao listovi, ali umesto id-a gotova slika mesta (obrada u Python procesu, SPEC)."""
+    obr = {}
+    out = []
+    for R, stavke in listovi:
+        gotove = []
+        for s, m in stavke:
+            if s not in obr:
+                pod = _pod(SLIKE[s]["pod"])
+                if mala:                   # _mala je već bez belog ruba
+                    pod.obrezi_rub = False
+                obr[s] = printer.obradi(_mala(s) if mala else SLIKE[s]["putanja"], pod)
+            px = lambda mm: max(1, int(round(mm * dpi / 25.4)))
+            gotove.append((printer.u_mesto(obr[s], px(m[2]), px(m[3]), _pod(SLIKE[s]["pod"]),
+                                           pp["uklapanje"]), m))
+        out.append((R, gotove))
+    return out
+
+
+@app.get("/api/printer/pregled")
+def printer_pregled():
+    """Prvi list kako će izaći (za prozor pre štampe), nad smanjenim kopijama."""
+    sid = _izabrana()
+    ids = [s for s in request.args.get("ids", "").split(",") if s in SLIKE] or [sid]
+    pp, listovi = _printer_listovi(ids, sid)
+    if not listovi:
+        return jsonify({"greska": "nema šta da se štampa"}), 404
+    razmera = 3.0
+    (R, gotove), = _printer_slike(pp, listovi[:1], dpi=int(razmera * 25.4), mala=True)
+    W, H = R["list"]
+    im = Image.new("RGB", (int(W * razmera), int(H * razmera)), "white")
+    for sl, m in gotove:
+        im.paste(sl.resize((max(1, int(m[2] * razmera)), max(1, int(m[3] * razmera)))),
+                 (int(m[0] * razmera), int(m[1] * razmera)))
+    ImageDraw.Draw(im).rectangle([0, 0, im.size[0] - 1, im.size[1] - 1], outline="#B8AE9C")
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=85)
+    odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/jpeg")
+    odg.headers["Cache-Control"] = "no-store"
+    return odg
+
+
+@app.post("/api/printer/pdf")
+def printer_pdf():
+    t = request.get_json(force=True, silent=True) or {}
+    ids, sid = _printer_ids(t)
+    kopija = max(1, min(99, int(t.get("kopija", 1) or 1)))
+    pp, listovi = _printer_listovi(ids, sid)
+    if not listovi:
+        return jsonify({"ok": False, "poruka": "Nema slika za list."}), 400
+    d = profili.ucitaj()
+    f = profili.faktor(d)
+    ime = "printer_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
+    put = os.path.join(IZLAZ, ime)
+    from reportlab.lib.units import mm as MM
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+    c = canvas.Canvas(put)
+    for R, gotove in _printer_slike(pp, listovi, dpi=300):
+        W, H = R["list"]
+        for _ in range(kopija):
+            c.setPageSize((W * MM, H * MM))
+            for sl, m in gotove:
+                x, y, w, h = printer.kalibrisi(m, R["list"], f)
+                c.drawImage(ImageReader(sl), x * MM, (H - y - h) * MM, w * MM, h * MM)
+            c.showPage()
+    c.save()
+    dnevnik.upisi("printer pdf", ime, listova=len(listovi) * kopija)
+    return jsonify({"ok": True, "ime": ime, "listova": len(listovi) * kopija})
+
+
+@app.post("/api/printer/stampaj")
+def printer_stampaj():
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    t = request.get_json(force=True, silent=True) or {}
+    ids, sid = _printer_ids(t)
+    kopija = max(1, min(99, int(t.get("kopija", 1) or 1)))
+    pp, listovi = _printer_listovi(ids, sid)
+    if not listovi:
+        return jsonify({"ok": False, "poruka": "Nema slika za list."}), 400
+    d = profili.ucitaj()
+    f = profili.faktor(d)
+    ime, medij, ulaz = _cilj(d)
+    try:
+        strane = []
+        for R, gotove in _printer_slike(pp, listovi, dpi=350):
+            strana = []
+            for sl, m in gotove:
+                k = printer.kalibrisi(m, R["list"], f)
+                if R["polozeno"]:          # štampač dobija uspravan A4
+                    k = printer.na_uspravan(k, R["list"])
+                    sl = sl.rotate(90, expand=True)
+                strana.append((sl, k))
+            strane.extend([strana] * kopija)
+        izv = stampa_win.odstampaj_listove(strane, stampac=ime, medij=medij, ulaz=ulaz,
+                                           bez_ivica=printer.bez_ivica(pp),
+                                           probno=bool(t.get("probno")))
+    except Exception as e:
+        dnevnik.greska("stampa", e, "printer, %d listova na %s" % (len(listovi) * kopija, ime))
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    izv["ok"] = True
+    dnevnik.upisi("stampa", "printer: %d listova, %s" % (izv.get("listova", 0), ime))
+    return jsonify(izv)
 
 
 def vec_radi(port: int) -> bool:

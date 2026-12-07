@@ -54,6 +54,22 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
   transform:rotate(43deg)}
 
 .ljuska{height:100dvh;display:flex;flex-direction:column}
+/* ---- zaglavlje: delovi app (Ramić, Printer...) ---- */
+.zaglavlje{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+  padding:7px 12px;background:var(--traka);border-bottom:1px solid var(--ivica)}
+.vrste{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
+.vrste button{white-space:nowrap;border:none;background:none;color:var(--prigusen);
+  font-size:13px;padding:6px 15px;border-radius:7px;cursor:pointer}
+.vrste button:hover{color:var(--tekst)}
+.vrste button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
+.kontrole{display:flex;gap:4px;justify-content:flex-end}
+.prazan-modul{flex:1;display:grid;place-items:center;text-align:center;color:var(--prigusen);font-size:13px;padding:24px}
+.prazan-modul b{display:block;font-size:15px;color:var(--tekst);margin-bottom:4px}
+@media (max-width:860px){
+  .zaglavlje{grid-template-columns:1fr auto}
+  .vrste{grid-column:1/-1;grid-row:2;overflow-x:auto}
+  .vrste button{flex:1}
+}
 .app{flex:1;min-height:0;display:grid;
   grid-template-columns:clamp(200px,16vw,258px) minmax(0,1fr) clamp(268px,23vw,330px);
   gap:10px;padding:10px 12px 4px}
@@ -69,7 +85,7 @@ html{overflow-x:hidden}
 
 /* ---- levo ---- */
 .levo{gap:9px}
-.marka{display:flex;align-items:center;gap:9px;padding:1px 2px 0}
+.marka{display:flex;align-items:center;gap:9px;padding:1px 2px 0;min-width:0}
 .marka b{font-size:15px;letter-spacing:-.2px;font-weight:650}
 .marka svg{width:28px;height:28px;flex:none;color:var(--naglasak);
   filter:drop-shadow(0 1px 2px rgba(46,42,36,.18))}
@@ -205,9 +221,22 @@ label.cek{display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointe
 /* ---- podnožje ---- */
 .podnozje{display:flex;justify-content:center;align-items:center;gap:7px;font-size:11px;color:var(--prigusen);padding:4px 0 8px}
 .podnozje .ik{width:14px;height:14px;color:var(--naglasak)}
-.podes-red{display:flex;gap:6px}
-.podes-red #dugme-podesavanja{flex:1}
-.podes-red #dugme-ugasi{padding:8px 10px}
+/* ---- Printer: izbor, margine, kopije ---- */
+.izbor{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
+.izbor button{flex:1;white-space:nowrap;border:none;background:none;color:var(--prigusen);
+  font-size:12px;padding:6px 6px;border-radius:7px;cursor:pointer}
+.izbor button:hover{color:var(--tekst)}
+.izbor button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
+.margine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.margine label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--prigusen)}
+.margine input{padding:6px 7px;text-align:right}
+input.kratko{width:80px;text-align:right}
+.dva-broja{display:flex;align-items:center;gap:5px}.dva-broja input{width:64px;text-align:right}
+.kopije{display:flex;align-items:center;border:1px solid var(--ivica);border-radius:9px;background:var(--ploca)}
+.kopije button{border:none;background:none;color:var(--tekst);width:30px;height:34px;cursor:pointer;font-size:16px;border-radius:8px}
+.kopije button:hover{background:color-mix(in srgb,var(--naglasak) 10%,transparent)}
+.kopije input{width:38px;border:none;padding:0;text-align:center;background:none;-moz-appearance:textfield}
+.kopije input::-webkit-inner-spin-button{display:none}
 
 /* ---- dijalozi ---- */
 dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var(--ploca);
@@ -344,11 +373,30 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 <metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5ZTczYmU4OC1mY2UwLTRkNTItOTE2YS03MTNlMjcxNjIzOWUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaIgJsJfskay91Z2BvCMDkiwAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkNTA5MzAwYy1mMWI2LTQ2MzMtYmY2Yy01MGZhY2U2M2ExNjBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNopB3P2p4k7LUmwe3+NYG/6AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggZlZHD62SSJe99YTCnYEjz4SAZN2X/OCDCf6n1uaqlD2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPDZMlJwVA5YBQQQi2PjayUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINQa5MTMA/HYk4XLvHv4hKrA9MwgY6Kc9CuZRUMP9jQvZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRCZZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjllNzNiZTg4LWZjZTAtNGQ1Mi05MTZhLTcxM2UyNzE2MjM5ZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQwMGM2ZjBkLTI4ODctNDljMi05ZDVhLTIzYmM2NjQ2NGQ1MXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBmVkcPrZJIl731hMKdgSPPhIBk3Zf84IMJ/qfW5qqUPaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg+xkq7mT49Wj/Z/KX0mo5+WPRaQpuRW7IEqMtFKBe5SGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggWB6whJIsHt6kYgoE+Rl6OLTPfqy4ZlUkSbyvlo01a410Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQG2t+VeFdi0sJNy89+LDL5k8jAsQt61R9dMUeGsScXJpYofNSeh+Id9/8ZsYv5bni7L3vUDKcJuJ6UqlT4Vva6g=</c2pa:manifest></metadata><symbol id="i-srce-oziljak" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11.96 7.06 L12.31 6.11 L12.99 4.95 L13.80 3.93 L14.63 3.13 L15.58 2.45 L16.51 2.00 L17.48 1.74 L18.34 1.68 L19.31 1.82 L20.11 2.12 L20.96 2.66 L21.68 3.37 L22.21 4.12 L22.65 5.09 L22.92 6.14 L23.00 7.24 L22.87 8.50 L22.47 9.88 L21.82 11.24 L20.88 12.67 L18.95 14.92 L13.40 20.49 L11.89 22.32 L11.72 21.82 L11.32 21.15 L10.11 19.71 L8.67 18.38 L4.68 15.05 L3.51 13.92 L2.69 12.96 L1.94 11.82 L1.39 10.64 L1.10 9.55 L1.00 8.33 L1.09 7.39 L1.36 6.37 L1.73 5.54 L2.31 4.71 L3.01 4.01 L3.72 3.55 L4.50 3.22 L5.32 3.05 L6.16 3.03 L7.13 3.19 L8.07 3.51 L8.96 3.97 L9.85 4.60 L10.68 5.35 L11.46 6.25Z M10.15 14.97 L11.69 13.84 L13.84 14.61 L14.25 14.59 L14.59 14.39 L14.78 14.12 L14.84 13.80 L14.66 13.28 L14.34 13.04 L13.28 12.68 L14.24 11.91 L14.35 11.52 L14.21 11.14 L13.82 10.87 L13.42 10.89 L11.75 12.07 L10.94 11.68 L9.65 10.96 L10.59 10.54 L10.84 10.30 L10.94 10.05 L10.93 9.78 L10.68 9.38 L10.43 9.25 L10.09 9.24 L8.29 10.03 L6.49 8.50 L7.50 8.29 L7.83 8.06 L7.96 7.82 L7.99 7.55 L7.91 7.29 L7.73 7.08 L7.49 6.95 L7.22 6.92 L5.36 7.30 L3.94 5.54 L3.49 5.37 L2.96 5.52 L2.67 5.91 L2.64 6.39 L2.77 6.68 L3.51 7.67 L2.41 7.90 L2.12 8.07 L1.92 8.50 L1.94 8.77 L2.07 9.01 L2.35 9.21 L2.61 9.26 L4.56 8.89 L6.57 10.79 L5.54 11.25 L5.33 11.42 L5.18 11.87 L5.35 12.31 L5.63 12.51 L6.03 12.54 L7.85 11.75 L10.24 13.17 L9.28 13.89 L9.09 14.33 L9.16 14.66 L9.43 14.96 L9.75 15.06Z"/></symbol>
 </svg>
 <div class="ljuska">
-  <div class="app">
+  <header class="zaglavlje">
+    <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
+    <nav class="vrste" id="vrste">
+      <button data-modul="ramic" class="aktivan">Ramić</button>
+      <button data-modul="printer">Printer</button>
+      <button data-modul="magneti">Magneti</button>
+      <button data-modul="solja">Šolja</button>
+    </nav>
+    <div class="kontrole">
+      <button class="tiho" id="dugme-podesavanja">
+        <svg class="ik"><use href="#i-zupcanik"/></svg>Podešavanja</button>
+      <button class="tiho" id="dugme-ugasi" data-savet="Ugasi" aria-label="Ugasi">
+        <svg class="ik"><use href="#i-struja"/></svg></button>
+    </div>
+  </header>
+
+  <div class="prazan-modul" id="prazan-modul" hidden>
+    <div><b id="prazan-naslov">Magneti</b>Sadržaj ovog dela još nije dogovoren.</div>
+  </div>
+
+  <div class="app" id="app">
 
     <!-- ===================================================== levo -->
     <aside class="levo">
-      <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
       <button class="glavno" id="dugme-uvezi">Uvezi</button>
       <input type="file" id="fajlovi" multiple hidden
              accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.webp">
@@ -364,18 +412,12 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         </div>
       </div>
 
-      <div class="podes-red">
-        <button class="sporedno" id="dugme-podesavanja">
-          <svg class="ik"><use href="#i-zupcanik"/></svg>Podešavanja</button>
-        <button class="sporedno" id="dugme-ugasi" data-savet="Ugasi" aria-label="Ugasi">
-          <svg class="ik"><use href="#i-struja"/></svg></button>
-      </div>
     </aside>
 
     <!-- ===================================================== editor -->
     <main class="sredina">
       <div id="vv-bars"></div>
-      <div class="traka-ed"><span class="ime" id="ime-fajla">—</span></div>
+      <div class="traka-ed"><span class="ime" id="ime-fajla">—</span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena" id="scena">
         <canvas id="platno"></canvas>
         <div class="alatke" id="alatke" hidden>
@@ -395,6 +437,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <button data-tab="boja" class="aktivan">Boja</button>
         <button data-tab="preklop">Preklop</button>
         <button data-tab="tabak">Tabak</button>
+        <button data-tab="list" hidden>List</button>
       </nav>
 
       <div class="telo" id="telo">
@@ -418,6 +461,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
             <input type="range" id="b-zas" min="60" max="180" value="112"></div>
           <div><div class="red"><label for="b-jas">Lokalni kontrast</label><span class="mono" id="v-jas">30</span></div>
             <input type="range" id="b-jas" min="0" max="100" value="30"></div>
+          <div id="grupa-zum">
           <hr class="crta">
           <div><div class="red"><label for="b-zum">Veličina u prozoru</label>
             <span class="mono" id="v-zum">1.00×</span></div>
@@ -426,10 +470,25 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
             <span class="nalepnica">Boja oko slike</span>
             <div class="bojice" id="bojice-pozadine"></div>
           </div>
+          </div>
         </section>
 
         <!-- ------------------------------------------- preklop -->
         <section data-panel="preklop" class="grupa" hidden>
+          <div id="preklop-printer" class="grupa" hidden>
+            <span class="nalepnica">Oko slike (Cela slika)</span>
+            <div class="izbor" id="pozadina-lista">
+              <button data-v="papir">Papir</button><button data-v="boja">Boja</button><button data-v="zamucena">Zamućena slika</button>
+            </div>
+            <div id="grupa-boje-lista" class="grupa" hidden>
+              <div class="bojice" id="bojice-lista"></div>
+              <div class="boja-red">
+                <input type="color" id="boja-lista-birac" value="#FFFFFF">
+                <span class="mono" id="boja-lista-tekst">#FFFFFF</span>
+              </div>
+            </div>
+          </div>
+          <div id="preklop-ramic" class="grupa">
           <div class="plocice" id="plocice-popune" style="grid-template-columns:1fr"></div>
           <div id="grupa-boje-popune" hidden>
             <span class="nalepnica">Boja</span>
@@ -440,6 +499,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
               <button class="sporedno" id="pipeta" data-savet="Uzmi boju sa ekrana" aria-label="Uzmi boju sa ekrana">
                 <svg class="ik"><use href="#i-pipeta"/></svg></button>
             </div>
+          </div>
           </div>
         </section>
 
@@ -461,11 +521,63 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <label class="cek"><input type="checkbox" id="lenjir"> Lenjir za proveru razmere</label>
           <button class="sporedno" id="dugme-pdf">Napravi PDF umesto štampe</button>
         </section>
+
+        <!-- ------------------------------------------- list (Printer) -->
+        <section data-panel="list" class="grupa" hidden>
+          <span class="nalepnica">Na listu</span>
+          <div class="izbor" id="p-jedna">
+            <button data-v="1">Jedna slika</button><button data-v="0">Više slika</button>
+          </div>
+          <div id="p-vise" class="grupa" hidden>
+            <div class="red"><label for="p-format">Format slike (mm)</label>
+              <select id="p-format" style="width:auto">
+                <option value="90x130">9 × 13</option><option value="100x150">10 × 15</option>
+                <option value="130x180">13 × 18</option><option value="a6">A6</option>
+                <option value="a5">A5</option><option value="svoj">svoj…</option>
+              </select></div>
+            <div class="red" id="p-svoj" hidden><label>Širina × visina</label>
+              <span class="dva-broja"><input type="number" id="p-svoj-s" min="10" max="297" step="1">×<input type="number" id="p-svoj-v" min="10" max="297" step="1"></span></div>
+            <div class="red"><label for="p-razmak">Razmak (mm)</label>
+              <input type="number" id="p-razmak" min="0" max="30" step="0.5" class="kratko"></div>
+            <p class="poruka" id="p-vise-savet"></p>
+          </div>
+          <hr class="crta">
+          <span class="nalepnica">Položaj lista</span>
+          <div class="izbor" id="p-orijentacija">
+            <button data-v="auto">Po slici</button><button data-v="u">Uspravno</button><button data-v="p">Položeno</button>
+          </div>
+          <span class="nalepnica">Uklapanje</span>
+          <div class="izbor" id="p-uklapanje">
+            <button data-v="popuni">Popuni</button><button data-v="cela">Cela slika</button>
+          </div>
+          <hr class="crta">
+          <div class="red"><span class="nalepnica">Margina (mm)</span>
+            <label class="cek"><input type="checkbox" id="p-sve-iste"> sve iste</label></div>
+          <div class="margine">
+            <label>gore<input type="number" data-m="0" min="0" max="60" step="0.5"></label>
+            <label>dole<input type="number" data-m="1" min="0" max="60" step="0.5"></label>
+            <label>levo<input type="number" data-m="2" min="0" max="60" step="0.5"></label>
+            <label>desno<input type="number" data-m="3" min="0" max="60" step="0.5"></label>
+          </div>
+          <input type="range" id="p-margina" min="0" max="40" step="0.5">
+          <p class="poruka" id="p-bez-ivica" hidden>Margina 0 mm: štampa bez belog ruba, ako drajver ima A4 bez ivica. Inače štampač ostavi svoj rub od par milimetara.</p>
+          <div id="p-grupa-vel">
+            <div class="red"><label for="p-velicina">Veličina slike</label><span class="mono" id="p-velicina-v">100 %</span></div>
+            <input type="range" id="p-velicina" min="20" max="100" step="1">
+          </div>
+          <p class="poruka lose" id="p-upozorenje" hidden></p>
+          <button class="sporedno" id="p-pdf">Napravi PDF umesto štampe</button>
+        </section>
       </div>
 
       <div class="dno">
         <button class="sporedno" id="dugme-sacuvaj" disabled>Sačuvaj pripremu</button>
         <div class="uporedo">
+          <div class="kopije" id="kopije-p" hidden>
+            <button id="kop-manje" aria-label="Manje kopija">−</button>
+            <input type="number" id="kop-broj" min="1" max="99" value="1" aria-label="Broj kopija">
+            <button id="kop-vise" aria-label="Više kopija">+</button>
+          </div>
           <button class="glavno" id="dugme-stampaj" disabled>Štampaj</button>
         </div>
       </div>
@@ -511,14 +623,14 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <img id="pregled-stampe" alt="">
     <div class="polje"><span>Štampač</span><select id="s-stampac"></select></div>
     <div class="polje"><span>Papir</span><select id="s-papir"></select></div>
-    <div class="polje"><span>Šta se štampa</span><select id="s-opseg"></select></div>
-    <div>
+    <div class="polje" id="s-opseg-red"><span>Šta se štampa</span><select id="s-opseg"></select></div>
+    <div id="s-kopija-red">
       <div class="red"><label for="s-kopija">Komada po slici</label>
         <span class="mono" id="s-kopija-v">1</span></div>
       <input type="range" id="s-kopija" min="1" max="24" value="1">
     </div>
     <div class="sazetak">
-      <div><span>Ukupno otisaka</span><b id="s-otisaka">—</b></div>
+      <div id="s-otisaka-red"><span>Ukupno otisaka</span><b id="s-otisaka">—</b></div>
       <div><span>Listova</span><b id="s-tabaka">—</b></div>
     </div>
     <p class="poruka" id="s-poruka"></p>
@@ -922,6 +1034,8 @@ const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
 let PODACI=null, RED=[], TEKUCA=null, STAMPAC=null, KOREN_BIBL='';
 let IZVOR=new Image(), IZVOR_ZA=null, PRSTEN=new Image(), PRSTEN_OK=false;
 let PRIKAZI_POPUNU=false;
+let MODUL='ramic', PR=null, SEL=0, LIST=null, tPrinter=null;   // Printer: stanje sa servera, izabrano mesto, list na platnu
+const IZV_KES={};
 let tPrsten=null, tIzvor=null, tTabak=null, tCrtanje=null, cekaj=null;
 
 const tekuca = ()=> RED.find(s=>s.id===TEKUCA) || null;
@@ -986,7 +1100,11 @@ function crtajRed(){
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
     b.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); ukloni(s.id); return; }
-      TEKUCA=s.id; crtajRed(); osveziPresete();
+      TEKUCA=s.id;
+      if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){   // slika ide na izabrano mesto
+        const m=PR.ids.slice(); m[Math.min(SEL,m.length-1)]=s.id; posaljiPrinter({mesta:m});
+      }
+      crtajRed(); osveziPresete();
     };
     l.appendChild(b);
   });
@@ -998,6 +1116,7 @@ function crtajRed(){
   $('#alatke').hidden = !t;
   if(t){ ucitajPod(); ucitajIzvor(); osveziPrsten(); }
   else { PRSTEN_OK=false; crtajPlatno(); }
+  if(MODUL==='printer') osveziPrinter();
 }
 async function ukloni(id){
   await fetch('/api/slika/'+id,{method:'DELETE'});
@@ -1147,6 +1266,7 @@ function crtajPlatno(){
   const {w:SW,h:SH}=velicinaPlatna();
   ctx.clearRect(0,0,SW,SH);
   if(!t || !IZVOR.width || !PODACI) return;
+  if(MODUL==='printer'){ crtajPrinter(SW,SH); return; }
   const r=PODACI.ram;
 
   // okvir je namerno manji od raspolozivog prostora, da slika oko njega dise
@@ -1197,7 +1317,7 @@ function crtajPlatno(){
   ctx.setLineDash([]); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,253,248,.95)';
   ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1);
 
-  crtajLenjire(SW,SH,rez);
+  crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
 }
 
 function geom(t){
@@ -1215,8 +1335,8 @@ function prsten(X,Y,W,H, x,y,w,h){
 }
 
 /* --- lenjir u stilu Worda: traka, sitne crtice, retki brojevi --- */
-function crtajLenjire(SW,SH,rez){
-  const r=PODACI.ram, st=getComputedStyle(document.documentElement);
+function crtajLenjire(SW,SH,rez,vid,mmW,mmH){   // rez: ceo raspon u px; vid: naglašen deo
+  const st=getComputedStyle(document.documentElement);
   const traka=st.getPropertyValue('--traka').trim();
   const ivica=st.getPropertyValue('--ivica').trim();
   const boja=st.getPropertyValue('--prigusen').trim();
@@ -1233,22 +1353,23 @@ function crtajLenjire(SW,SH,rez){
   ctx.strokeRect(4.5, rez.y+.5, LENJIR-10, rez.h-1);
   // raspon prozora je naglasen
   ctx.fillStyle=color_mix(nag, .34);
-  ctx.fillRect(VID.x, 4, VID.w, LENJIR-9);
-  ctx.fillRect(4, VID.y, LENJIR-9, VID.h);
+  ctx.fillRect(vid.x, 4, vid.w, LENJIR-9);
+  ctx.fillRect(4, vid.y, LENJIR-9, vid.h);
 
   ctx.strokeStyle=boja; ctx.fillStyle=boja;
   ctx.font='9px ui-sans-serif,-apple-system,Segoe UI,sans-serif';
   const korak = MM*5>9 ? 5 : 10;
+  const oznaka = MM*10>34 ? 10 : (MM*50>60 ? 50 : 100);   // brojevi se ne sabijaju (ceo A4 u Printeru)
   const dno=LENJIR-5;
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  for(let mm=0; mm<=r.rez[0]+0.01; mm+=korak){
+  for(let mm=0; mm<=mmW+0.01; mm+=korak){
     const x=Math.round(rez.x+mm*MM)+.5;
-    if(mm%10===0 && MM*10>20){ ctx.fillText(String(mm), x, LENJIR/2-.5); }
+    if(mm%oznaka===0){ ctx.fillText(String(mm), x, LENJIR/2-.5); }
     else { ctx.beginPath(); ctx.moveTo(x,dno); ctx.lineTo(x,dno-3); ctx.stroke(); }
   }
-  for(let mm=0; mm<=r.rez[1]+0.01; mm+=korak){
+  for(let mm=0; mm<=mmH+0.01; mm+=korak){
     const y=Math.round(rez.y+mm*MM)+.5;
-    if(mm%10===0 && MM*10>20){
+    if(mm%oznaka===0){
       ctx.save(); ctx.translate(LENJIR/2-.5,y); ctx.rotate(-Math.PI/2);
       ctx.fillText(String(mm),0,0); ctx.restore();
     } else { ctx.beginPath(); ctx.moveTo(dno,y); ctx.lineTo(dno-3,y); ctx.stroke(); }
@@ -1267,12 +1388,14 @@ function color_mix(boja, alfa){
 /* --- vuci i zumiraj --- */
 let vuce=null;
 platno.addEventListener('pointerdown', e=>{
+  if(MODUL==='printer'){ printerDole(e); return; }
   const t=tekuca(); if(!t) return;
   platno.setPointerCapture(e.pointerId); platno.classList.add('vuce');
   vuce={x:e.clientX,y:e.clientY,px:t.pod.pomak_x,py:t.pod.pomak_y};
 });
 platno.addEventListener('pointermove', e=>{
   if(!vuce) return;
+  if(vuce.mesto){ printerVuci(e); return; }
   const t=tekuca(); if(!t||!IZVOR.width) return;
   const g=geom(t);
   const slobX=VID.w-g.nw, slobY=VID.h-g.nh;        // predznak resava smer
@@ -1281,12 +1404,13 @@ platno.addEventListener('pointermove', e=>{
   t.pod.pomak_y = Math.abs(slobY)>1 ? ogr(vuce.py+dy/slobY) : 0.5;
   crtajPlatno();
 });
-function krajVuce(){ if(!vuce) return; vuce=null; platno.classList.remove('vuce');
+function krajVuce(){ if(!vuce) return; const bilo=vuce; vuce=null; platno.classList.remove('vuce');
+  if(bilo.mesto){ if(bilo.pomereno) posaljiZa(bilo.s); return; }
   posalji().then(osveziPrsten); }
 platno.addEventListener('pointerup', krajVuce);
 platno.addEventListener('pointercancel', krajVuce);
 platno.addEventListener('wheel', e=>{
-  const t=tekuca(); if(!t) return;
+  const t=tekuca(); if(!t || MODUL==='printer') return;
   e.preventDefault();
   const novi=ogr((t.pod.zum||1)*(e.deltaY<0?1.08:1/1.08), 0.25, 3);
   if(Math.abs(novi-(t.pod.zum||1))<1e-4) return;
@@ -1295,6 +1419,7 @@ platno.addEventListener('wheel', e=>{
 }, {passive:false});
 platno.addEventListener('dblclick', ()=>{
   const t=tekuca(); if(!t) return;
+  if(MODUL==='printer'){ t.pod.pomak_x=0.5; t.pod.pomak_y=0.5; crtajPlatno(); posalji(); return; }
   t.pod.zum=1; t.pod.pomak_x=0.5; t.pod.pomak_y=0.5;
   ucitajPod(); crtajPlatno(); posalji().then(osveziPrsten);
 });
@@ -1305,13 +1430,13 @@ $$('[data-rot]').forEach(b=> b.onclick=async ()=>{
   const t=tekuca(); if(!t) return;
   t.pod.rotacija=(((t.pod.rotacija||0)+(+b.dataset.rot))%360+360)%360;
   await posalji();                 // tek kad server zna, trazi novu sliku
-  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak();
+  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter();
 });
 $('#ogledalo').onclick = async ()=>{
   const t=tekuca(); if(!t) return;
   t.pod.ogledalo=!t.pod.ogledalo;
   await posalji();
-  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak();
+  IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter();
 };
 
 /* ============================================ podešavanja slike */
@@ -1375,7 +1500,7 @@ $('#b-jacina').oninput = ()=>{
 function osveziPosle(){
   IZVOR_ZA=null;
   posalji().then(()=>{ clearTimeout(tIzvor);
-    tIzvor=setTimeout(()=>{ ucitajIzvor(); osveziPrsten(); osveziTabak(); },120); });
+    tIzvor=setTimeout(()=>{ ucitajIzvor(); osveziPrsten(); osveziTabak(); if(MODUL==='printer') crtajPlatno(); },120); });
 }
 $('#b-zum').oninput = ()=>{
   const t=tekuca(); if(!t) return;
@@ -1436,6 +1561,7 @@ async function postaviBoju(polje, c, gde){
   const t=tekuca(); if(!t) return;
   t.pod[polje]=c;
   if(gde) obelezi(gde,c);
+  if(polje==='boja_lista' && PR){ napuniList(); }
   if(polje==='boja_popune'){
     $('#boja-birac').value=c; $('#boja-tekst').textContent=c.toUpperCase();
   }
@@ -1469,6 +1595,7 @@ function crtajPopune(){
   });
   paleta('#bojice','boja_popune');
   paleta('#bojice-pozadine','boja_pozadine');
+  paleta('#bojice-lista','boja_lista');
 }
 
 /* ============================================ tabak */
@@ -1500,6 +1627,238 @@ $('#t-razmak').onchange=upisiTabak;
 $('#dugme-maks').onclick = async ()=>{
   const r=await (await fetch('/api/tabak_maks',{method:'POST'})).json();
   if(r.ok) await povuci();
+};
+
+/* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
+function postaviModul(m, cuvaj){
+  if(!['ramic','printer','magneti','solja'].includes(m)) m='ramic';
+  MODUL=m;
+  $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
+  const prazan=(m==='magneti'||m==='solja');
+  $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
+  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magneti':'Šolja');
+  const pr=(m==='printer');
+  $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
+  $('#grupa-zum').hidden=pr;
+  $('#preklop-printer').hidden=!pr; $('#preklop-ramic').hidden=pr;
+  $('#kopije-p').hidden=!pr; $('#opis-lista').hidden=!pr;
+  const akt=$('#tabovi button.aktivan');
+  if(pr && akt && akt.dataset.tab!=='list' && (akt.hidden || cuvaj!==undefined))
+    $('#tabovi [data-tab="list"]').click();         // Printer se otvara na kartici List
+  else if(akt && akt.hidden) $('#tabovi [data-tab="tabak"]').click();
+  PRIKAZI_POPUNU = !pr && !!$('#tabovi [data-tab="preklop"].aktivan');
+  natpisStampe();
+  if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
+  if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
+}
+$$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
+
+function osveziPrinter(){
+  if(MODUL!=='printer') return;
+  clearTimeout(tPrinter);
+  tPrinter=setTimeout(async ()=>{
+    try{ primiPrinter(await (await fetch('/api/printer?sid='+(TEKUCA||''))).json()); }catch(e){}
+  },60);
+}
+let tSlanje=null, zaSlanje={};
+function posaljiPrinter(izmena){
+  Object.assign(zaSlanje, izmena);
+  if(PR) Object.assign(PR.podesavanja, izmena);
+  clearTimeout(tSlanje);
+  tSlanje=setTimeout(async ()=>{
+    const telo=zaSlanje; zaSlanje={};
+    try{
+      primiPrinter(await (await fetch('/api/printer?sid='+(TEKUCA||''),{method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(telo)})).json());
+    }catch(e){}
+  },150);
+}
+function primiPrinter(r){
+  if(!r || !r.ok) return;
+  PR=r;
+  if(SEL>=r.ids.length) SEL=0;
+  napuniList();
+  crtajPlatno();
+}
+function izaberi(gde, v){ $$(gde+' button').forEach(b=>b.classList.toggle('aktivan', b.dataset.v===String(v))); }
+function napuniList(){
+  const p=PR.podesavanja, R=PR.raspored;
+  izaberi('#p-jedna', p.jedna?'1':'0');
+  izaberi('#p-orijentacija', p.orijentacija);
+  izaberi('#p-uklapanje', p.uklapanje);
+  $('#p-vise').hidden=p.jedna; $('#p-grupa-vel').hidden=!p.jedna;
+  if(document.activeElement!==$('#p-format')) $('#p-format').value=p.format;
+  $('#p-svoj').hidden=(p.format!=='svoj');
+  if(document.activeElement!==$('#p-svoj-s')) $('#p-svoj-s').value=p.svoj[0];
+  if(document.activeElement!==$('#p-svoj-v')) $('#p-svoj-v').value=p.svoj[1];
+  if(document.activeElement!==$('#p-razmak')) $('#p-razmak').value=p.razmak;
+  $('#p-sve-iste').checked=p.sve_iste;
+  $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=p.margine[+x.dataset.m]; });
+  $('#p-margina').value=p.margine[0]; $('#p-margina').disabled=!p.sve_iste;
+  $('#p-velicina').value=p.velicina; $('#p-velicina-v').textContent=p.velicina+' %';
+  $('#p-bez-ivica').hidden=!PR.bez_ivica;
+  const n=R.mesta.length;
+  $('#p-vise-savet').textContent = n
+    ? 'Staje '+n+' na list. Klikni mesto na listu, pa sliku iz Nedavno da je tu staviš.' : '';
+  $('#p-upozorenje').hidden=!R.upozorenje; $('#p-upozorenje').textContent=R.upozorenje||'';
+  $('#opis-lista').textContent='A4 · '+(R.polozeno?'položeno':'uspravno')
+    +(R.format ? ' · '+(p.jedna?'slika ':n+' × ')+fmtMm(R.format[0])+' × '+fmtMm(R.format[1])+' mm' : '');
+  const t=tekuca();
+  izaberi('#pozadina-lista', t ? (t.pod.pozadina_lista||'papir') : 'papir');
+  $('#grupa-boje-lista').hidden=!(t && t.pod.pozadina_lista==='boja');
+  if(t){ $('#boja-lista-birac').value=t.pod.boja_lista||'#FFFFFF';
+         $('#boja-lista-tekst').textContent=(t.pod.boja_lista||'#FFFFFF').toUpperCase();
+         obelezi('#bojice-lista', t.pod.boja_lista||'#FFFFFF'); }
+}
+const fmtMm = v => (Math.round(v*10)/10).toString().replace('.',',');
+
+$('#p-jedna').onclick=e=>{ const b=e.target.closest('button'); if(b){ SEL=0; posaljiPrinter({jedna:b.dataset.v==='1'}); } };
+$('#p-orijentacija').onclick=e=>{ const b=e.target.closest('button'); if(b) posaljiPrinter({orijentacija:b.dataset.v}); };
+$('#p-uklapanje').onclick=e=>{ const b=e.target.closest('button'); if(b) posaljiPrinter({uklapanje:b.dataset.v}); };
+$('#p-format').onchange=()=> posaljiPrinter({format:$('#p-format').value});
+['#p-svoj-s','#p-svoj-v'].forEach(x=> $(x).oninput=()=>{
+  const a=+$('#p-svoj-s').value, b=+$('#p-svoj-v').value;
+  if(a>=10 && b>=10) posaljiPrinter({svoj:[a,b]}); });
+$('#p-razmak').oninput=()=>{ const v=+$('#p-razmak').value; if(v>=0) posaljiPrinter({razmak:v}); };
+function margine(v, i){
+  const p=PR.podesavanja, m=p.margine.slice();
+  v=Math.max(0,Math.min(60,+v||0));
+  if(p.sve_iste) m.fill(v); else m[i]=v;
+  posaljiPrinter({margine:m});
+  $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=m[+x.dataset.m]; });
+  $('#p-margina').value=m[0];
+}
+$$('.margine input').forEach(x=> x.oninput=()=> margine(x.value, +x.dataset.m));
+$('#p-margina').oninput=()=> margine($('#p-margina').value, 0);
+$('#p-sve-iste').onchange=()=>{
+  const sve=$('#p-sve-iste').checked, m=PR.podesavanja.margine.slice();
+  posaljiPrinter(sve ? {sve_iste:true, margine:[m[0],m[0],m[0],m[0]]} : {sve_iste:false});
+  $('#p-margina').disabled=!sve;
+};
+$('#p-velicina').oninput=()=>{ $('#p-velicina-v').textContent=$('#p-velicina').value+' %';
+  posaljiPrinter({velicina:+$('#p-velicina').value}); };
+$('#pozadina-lista').onclick=async e=>{
+  const b=e.target.closest('button'), t=tekuca(); if(!b||!t||!PR) return;
+  t.pod.pozadina_lista=b.dataset.v; napuniList(); crtajPlatno(); await posalji(); };
+async function bojaLista(c){
+  const t=tekuca(); if(!t) return;
+  t.pod.boja_lista=c; napuniList(); crtajPlatno(); await posalji(); }
+$('#boja-lista-birac').oninput=()=> bojaLista($('#boja-lista-birac').value);
+
+function slikaZa(sid){
+  if(sid===TEKUCA) return IZVOR;
+  const s=RED.find(x=>x.id===sid); if(!s) return null;
+  const url='/api/izvor/'+sid+'?w=900&v='+encodeURIComponent(kljucIzvora(s));
+  let im=IZV_KES[url];
+  if(!im){ im=new Image(); im.onload=()=>crtajPlatno(); im.src=url; IZV_KES[url]=im; }
+  return im;
+}
+function geomMesta(im, r, pod, uklapanje){
+  // isto kao printer.u_mesto(): pokrij (popuni) ili stani ceo (cela), pa pomak
+  const s=(uklapanje==='cela'?Math.min:Math.max)(r.w/im.width, r.h/im.height);
+  const nw=im.width*s, nh=im.height*s;
+  return {nw, nh, x:r.x+(r.w-nw)*ogr(pod.pomak_x??0.5), y:r.y+(r.h-nh)*ogr(pod.pomak_y??0.5)};
+}
+function mestaPx(){
+  if(!PR || !LIST) return [];
+  return PR.raspored.mesta.map(m=>({x:LIST.x+m[0]*LIST.k, y:LIST.y+m[1]*LIST.k, w:m[2]*LIST.k, h:m[3]*LIST.k}));
+}
+function crtajPrinter(SW,SH){
+  if(!PR) return;
+  const R=PR.raspored, [W,H]=R.list, p=PR.podesavanja;
+  const px=SW-LENJIR-24, py=SH-LENJIR-24;
+  const k=Math.min(px/W, py/H)*0.94;
+  LIST={x:LENJIR+12+(px-W*k)/2, y:LENJIR+12+(py-H*k)/2, k, W, H};
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=12; ctx.shadowOffsetY=2;
+  ctx.fillStyle='#FFFFFF'; ctx.fillRect(LIST.x, LIST.y, W*k, H*k); ctx.restore();
+  // površina unutar margina
+  const [mg,md,ml,mr]=p.margine;
+  ctx.setLineDash([3,4]); ctx.lineWidth=1; ctx.strokeStyle='rgba(138,90,59,.35)';
+  ctx.strokeRect(LIST.x+ml*k+.5, LIST.y+mg*k+.5, (W-ml-mr)*k-1, (H-mg-md)*k-1); ctx.setLineDash([]);
+  mestaPx().forEach((r,i)=>{
+    const sid=PR.ids[i], s=RED.find(x=>x.id===sid), im=s && slikaZa(sid);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
+    if(im && im.width){
+      const g=geomMesta(im, r, s.pod, p.uklapanje);
+      if(g.nw<r.w-.5 || g.nh<r.h-.5){
+        const vr=s.pod.pozadina_lista||'papir';
+        if(vr==='boja'){ ctx.fillStyle=s.pod.boja_lista||'#FFFFFF'; ctx.fillRect(r.x,r.y,r.w,r.h); }
+        else if(vr==='zamucena'){
+          const c=Math.max(r.w/im.width, r.h/im.height);
+          ctx.filter='blur('+Math.max(2,Math.max(r.w,r.h)/40)+'px)';
+          ctx.drawImage(im, r.x+(r.w-im.width*c)/2, r.y+(r.h-im.height*c)/2, im.width*c, im.height*c);
+          ctx.filter='none';
+        }
+      }
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(im, g.x, g.y, g.nw, g.nh);
+    } else { ctx.fillStyle='rgba(138,90,59,.10)'; ctx.fillRect(r.x,r.y,r.w,r.h); }
+    ctx.restore();
+    if(!p.jedna){
+      const izabr=(i===SEL);
+      ctx.setLineDash(izabr?[]:[4,3]); ctx.lineWidth=izabr?2:1;
+      ctx.strokeStyle=izabr ? getComputedStyle(document.documentElement).getPropertyValue('--naglasak').trim()
+                            : 'rgba(138,90,59,.55)';
+      ctx.strokeRect(r.x+.5, r.y+.5, r.w-1, r.h-1); ctx.setLineDash([]);
+    }
+  });
+  const ceo={x:LIST.x, y:LIST.y, w:W*k, h:H*k};
+  const unutra={x:LIST.x+ml*k, y:LIST.y+mg*k, w:(W-ml-mr)*k, h:(H-mg-md)*k};
+  MM=k; crtajLenjire(SW,SH,ceo,unutra,W,H);
+}
+function printerDole(e){
+  const t=tekuca(); if(!t || !PR) return;
+  const b=platno.getBoundingClientRect(), x=e.clientX-b.left, y=e.clientY-b.top;
+  const mesta=mestaPx(), i=mesta.findIndex(r=> x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h);
+  if(i<0) return;
+  const sid=PR.ids[i], s=RED.find(q=>q.id===sid); if(!s) return;
+  if(!PR.podesavanja.jedna && (SEL!==i || TEKUCA!==sid)){
+    SEL=i;
+    if(TEKUCA!==sid){ TEKUCA=sid; crtajRed(); osveziPresete(); } else crtajPlatno();
+  }
+  const im=slikaZa(sid); if(!im || !im.width) return;
+  platno.setPointerCapture(e.pointerId); platno.classList.add('vuce');
+  vuce={mesto:mesta[i], s, im, x:e.clientX, y:e.clientY, px:s.pod.pomak_x??0.5, py:s.pod.pomak_y??0.5};
+}
+function printerVuci(e){
+  const v=vuce, g=geomMesta(v.im, v.mesto, v.s.pod, PR.podesavanja.uklapanje);
+  const slobX=v.mesto.w-g.nw, slobY=v.mesto.h-g.nh;
+  const dx=e.clientX-v.x, dy=e.clientY-v.y;
+  v.s.pod.pomak_x = Math.abs(slobX)>1 ? ogr(v.px+dx/slobX) : 0.5;
+  v.s.pod.pomak_y = Math.abs(slobY)>1 ? ogr(v.py+dy/slobY) : 0.5;
+  v.pomereno=true;
+  crtajPlatno();
+}
+async function posaljiZa(s){
+  try{ await fetch('/api/podesi/'+s.id,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(s.pod)}); }catch(e){}
+}
+
+/* kopije pored Štampaj */
+function kopije(n){
+  n=Math.max(1,Math.min(99,Math.round(+n)||1));
+  $('#kop-broj').value=n; natpisStampe();
+}
+function natpisStampe(){
+  const n=+$('#kop-broj').value||1;
+  $('#dugme-stampaj').textContent = MODUL==='printer'
+    ? 'Štampaj '+n+' '+(n%10===1&&n%100!==11?'kopiju':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'kopije':'kopija'))
+    : 'Štampaj';
+}
+$('#kop-manje').onclick=()=> kopije(+$('#kop-broj').value-1);
+$('#kop-vise').onclick=()=> kopije(+$('#kop-broj').value+1);
+$('#kop-broj').oninput=()=> natpisStampe();
+$('#kop-broj').onchange=()=> kopije($('#kop-broj').value);
+
+$('#p-pdf').onclick = async ()=>{
+  if(!TEKUCA) return;
+  const b=$('#p-pdf'); b.disabled=true; b.textContent='Pravim PDF…';
+  try{
+    const r=await (await fetch('/api/printer/pdf',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sid:TEKUCA, kopija:+$('#kop-broj').value||1})})).json();
+    if(r.ok) window.open('/api/preuzmi/'+r.ime,'_blank'); else poruka(r.poruka||'PDF nije napravljen.');
+  }catch(e){ poruka('PDF nije napravljen: '+e); }
+  b.disabled=false; b.textContent='Napravi PDF umesto štampe';
 };
 
 /* ============================================ štampač */
@@ -1543,7 +1902,7 @@ $('#izbor-stampaca').onchange=async ()=>{ await zapamtiStampac(); povuciStampac(
 $$('#tabovi button').forEach(b=> b.onclick=()=>{
   $$('#tabovi button').forEach(x=>x.classList.toggle('aktivan',x===b));
   $$('[data-panel]').forEach(p=> p.hidden=(p.dataset.panel!==b.dataset.tab));
-  PRIKAZI_POPUNU = (b.dataset.tab==='preklop');
+  PRIKAZI_POPUNU = (b.dataset.tab==='preklop') && MODUL==='ramic';
   if(b.dataset.tab==='tabak') osveziTabak();
   if(PRIKAZI_POPUNU) osveziPrsten(); else crtajPlatno();
 });
@@ -1553,6 +1912,13 @@ function sveIdeve(){
   return $('#s-opseg').value==='sve' ? RED.map(s=>s.id) : [TEKUCA].filter(Boolean);
 }
 async function osveziSazetak(){
+  if(MODUL==='printer'){
+    const jedna=PR && PR.podesavanja.jedna, ids=jedna?sveIdeve():[TEKUCA];
+    const kop=+$('#kop-broj').value||1;
+    $('#s-tabaka').textContent=(jedna?ids.length:1)*kop;
+    $('#pregled-stampe').src='/api/printer/pregled?sid='+(TEKUCA||'')+'&ids='+ids.join(',')+'&t='+Date.now();
+    return;
+  }
   const ids=sveIdeve(), kop=+$('#s-kopija').value;
   const R=PODACI.raspored, po=Math.max(1,R.po_tabaku);
   const uk=ids.length*kop;
@@ -1564,8 +1930,11 @@ $('#dugme-stampaj').onclick = async ()=>{
   if(!RED.length) return;
   const o=$('#s-opseg'); o.innerHTML='';
   const t=tekuca();
+  const pr=(MODUL==='printer');
+  $('#s-opseg-red').hidden = pr && PR && !PR.podesavanja.jedna;
+  $('#s-kopija-red').hidden=pr; $('#s-otisaka-red').hidden=pr;
   [['tekuca','Samo '+(t?t.ime:'tekuća slika')],
-   ['sve','Sve iz reda ('+RED.length+')']].forEach(([v,n])=>{
+   ['sve', pr ? 'Sve iz reda, svaka na svom listu ('+RED.length+')' : 'Sve iz reda ('+RED.length+')']].forEach(([v,n])=>{
     const e=document.createElement('option'); e.value=v; e.textContent=n; o.appendChild(e);
   });
   if(STAMPAC && STAMPAC.ok){
@@ -1595,6 +1964,11 @@ $('#stampa-potvrdi').onclick = async ()=>{
     await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({sistemsko_ime:$('#s-stampac').value, medij:$('#s-papir').value,
         papir:$('#s-papir').selectedOptions[0]?.textContent||''})});
+    if(MODUL==='printer')
+      r=await (await fetch('/api/printer/stampaj',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sid:TEKUCA, ids:(PR&&PR.podesavanja.jedna)?sveIdeve():[TEKUCA],
+                             kopija:+$('#kop-broj').value||1})})).json();
+    else
     r=await (await fetch('/api/stampaj',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ids:sveIdeve(), kopija:+$('#s-kopija').value,
@@ -1602,7 +1976,9 @@ $('#stampa-potvrdi').onclick = async ()=>{
   }catch(e){ r={ok:false, poruka:String(e)}; }
   b.disabled=false; b.textContent='Pošalji na štampač';
   $('#dij-stampa').close();
-  if(r.ok) poruka('Poslato na štampač: '+(r.tabaka||1)+' list(a), '
+  if(r.ok && MODUL==='printer') poruka('Poslato na štampač: '+(r.listova||1)+' list(a).'
+                  +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''), 'Štampa');
+  else if(r.ok) poruka('Poslato na štampač: '+(r.tabaka||1)+' list(a), '
                   +(r.po_tabaku||'?')+' po listu.'
                   +((r.upozorenja&&r.upozorenja.length)?'\n'+r.upozorenja.join('\n'):''),
                   'Štampa');
@@ -1841,6 +2217,7 @@ $('#sacuvaj-pod').onclick = async ()=>{
   crtajPresete();
   await crtajDrvo();
   povuciStampac();
+  postaviModul((PODACI.app||{}).modul||'ramic', false);
   crtajRed();
 })();
 </script>

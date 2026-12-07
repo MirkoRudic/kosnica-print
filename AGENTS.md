@@ -18,6 +18,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `server.py` | Flask na 127.0.0.1:8733, sve API rute, orkestracija štampe |
 | `obrada.py` | obrada slike bez zavisnosti od platforme (`smesti`, `napust`, `auto_nivoi`, preseti); PDF kroz pymupdf 400 dpi, HEIC kroz pillow-heif |
 | `tabak.py` | raspored na A4, crtice za rez, PDF kroz reportlab |
+| `printer.py` | modul Printer (SPEC §5): raspored jedne ili više slika na A4 (`raspored`, `ids_mesta`), slika u mestu (`u_mesto`), kalibracija oko sredine lista, okret položenog lista za štampač; podešavanja u `profili.json` → `printer` |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
 | `biblioteka.py` | drvo fascikli i pripreme |
@@ -69,13 +70,19 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | — | `tempdir.py` i `runlock.py` se ne koriste: radne kopije su u `podaci/slike/` (čiste se pri startu), STL za merenje privremeno u `izlaz/`, a drugi klik se rešava proverom porta pre pokretanja. |
 | **V5** | (odluka 01.12.2026, QA) nema samoinstalacije: provera i „Ažuriraj odmah“ u Podešavanja → Verzija (V3), ili `/api/update` posle pusha. Isto kao Nadzor. |
 | **P1** | (01.12.2026) radi kao `pythonw.exe` iz git klona; prečicu pravi `PripremaMagneta.vbs`; sopstveni .exe tek uz P8. |
-| **P4/UI18** | (01.12.2026) nema zaglavlja: logo levo gore, Podešavanja i Ugasi dole levo (SPEC §1); Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
+| **P4/UI18** | (07.12.2026, simulacija Printer) zaglavlje ima logo i ime levo (UI18 kaže bez), delove app u sredini, Podešavanja i Ugasi desno. Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
 | **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. |
 | **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
+## Printer — zamke
+
+- Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.
+- `u_mesto` i `geomMesta` (JS) moraju da ostanu isti: popuni = max skala, cela = min skala, pa `pomak_x/y`.
+- `pomak_x/y` i boja su polja slike, zajednička sa Ramićem; `pozadina_lista` i `boja_lista` su samo za Printer (`popuna` ostaje Ramićeva).
+- Štampač uvek dobija uspravan A4 (`_devmode_za`); položen list se okreće u `server.printer_stampaj` (`printer.na_uspravan` + `rotate(90)`).
+
 ## Još nije urađeno
 
-- **Zaglavlje sa vrstama štampe** (Ramić / Magneti / Šolja) — simulacija je
-  napravljena, čeka se potvrda pre produkcije.
+- Sadržaj delova **Magneti** i **Šolja**.

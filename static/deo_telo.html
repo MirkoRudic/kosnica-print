@@ -1,11 +1,30 @@
 <body>
 __SPRAJT__
 <div class="ljuska">
-  <div class="app">
+  <header class="zaglavlje">
+    <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
+    <nav class="vrste" id="vrste">
+      <button data-modul="ramic" class="aktivan">Ramić</button>
+      <button data-modul="printer">Printer</button>
+      <button data-modul="magneti">Magneti</button>
+      <button data-modul="solja">Šolja</button>
+    </nav>
+    <div class="kontrole">
+      <button class="tiho" id="dugme-podesavanja">
+        <svg class="ik"><use href="#i-zupcanik"/></svg>Podešavanja</button>
+      <button class="tiho" id="dugme-ugasi" data-savet="Ugasi" aria-label="Ugasi">
+        <svg class="ik"><use href="#i-struja"/></svg></button>
+    </div>
+  </header>
+
+  <div class="prazan-modul" id="prazan-modul" hidden>
+    <div><b id="prazan-naslov">Magneti</b>Sadržaj ovog dela još nije dogovoren.</div>
+  </div>
+
+  <div class="app" id="app">
 
     <!-- ===================================================== levo -->
     <aside class="levo">
-      <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
       <button class="glavno" id="dugme-uvezi">Uvezi</button>
       <input type="file" id="fajlovi" multiple hidden
              accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.webp">
@@ -21,18 +40,12 @@ __SPRAJT__
         </div>
       </div>
 
-      <div class="podes-red">
-        <button class="sporedno" id="dugme-podesavanja">
-          <svg class="ik"><use href="#i-zupcanik"/></svg>Podešavanja</button>
-        <button class="sporedno" id="dugme-ugasi" data-savet="Ugasi" aria-label="Ugasi">
-          <svg class="ik"><use href="#i-struja"/></svg></button>
-      </div>
     </aside>
 
     <!-- ===================================================== editor -->
     <main class="sredina">
       <div id="vv-bars"></div>
-      <div class="traka-ed"><span class="ime" id="ime-fajla">—</span></div>
+      <div class="traka-ed"><span class="ime" id="ime-fajla">—</span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena" id="scena">
         <canvas id="platno"></canvas>
         <div class="alatke" id="alatke" hidden>
@@ -52,6 +65,7 @@ __SPRAJT__
         <button data-tab="boja" class="aktivan">Boja</button>
         <button data-tab="preklop">Preklop</button>
         <button data-tab="tabak">Tabak</button>
+        <button data-tab="list" hidden>List</button>
       </nav>
 
       <div class="telo" id="telo">
@@ -75,6 +89,7 @@ __SPRAJT__
             <input type="range" id="b-zas" min="60" max="180" value="112"></div>
           <div><div class="red"><label for="b-jas">Lokalni kontrast</label><span class="mono" id="v-jas">30</span></div>
             <input type="range" id="b-jas" min="0" max="100" value="30"></div>
+          <div id="grupa-zum">
           <hr class="crta">
           <div><div class="red"><label for="b-zum">Veličina u prozoru</label>
             <span class="mono" id="v-zum">1.00×</span></div>
@@ -83,10 +98,25 @@ __SPRAJT__
             <span class="nalepnica">Boja oko slike</span>
             <div class="bojice" id="bojice-pozadine"></div>
           </div>
+          </div>
         </section>
 
         <!-- ------------------------------------------- preklop -->
         <section data-panel="preklop" class="grupa" hidden>
+          <div id="preklop-printer" class="grupa" hidden>
+            <span class="nalepnica">Oko slike (Cela slika)</span>
+            <div class="izbor" id="pozadina-lista">
+              <button data-v="papir">Papir</button><button data-v="boja">Boja</button><button data-v="zamucena">Zamućena slika</button>
+            </div>
+            <div id="grupa-boje-lista" class="grupa" hidden>
+              <div class="bojice" id="bojice-lista"></div>
+              <div class="boja-red">
+                <input type="color" id="boja-lista-birac" value="#FFFFFF">
+                <span class="mono" id="boja-lista-tekst">#FFFFFF</span>
+              </div>
+            </div>
+          </div>
+          <div id="preklop-ramic" class="grupa">
           <div class="plocice" id="plocice-popune" style="grid-template-columns:1fr"></div>
           <div id="grupa-boje-popune" hidden>
             <span class="nalepnica">Boja</span>
@@ -97,6 +127,7 @@ __SPRAJT__
               <button class="sporedno" id="pipeta" data-savet="Uzmi boju sa ekrana" aria-label="Uzmi boju sa ekrana">
                 <svg class="ik"><use href="#i-pipeta"/></svg></button>
             </div>
+          </div>
           </div>
         </section>
 
@@ -118,11 +149,63 @@ __SPRAJT__
           <label class="cek"><input type="checkbox" id="lenjir"> Lenjir za proveru razmere</label>
           <button class="sporedno" id="dugme-pdf">Napravi PDF umesto štampe</button>
         </section>
+
+        <!-- ------------------------------------------- list (Printer) -->
+        <section data-panel="list" class="grupa" hidden>
+          <span class="nalepnica">Na listu</span>
+          <div class="izbor" id="p-jedna">
+            <button data-v="1">Jedna slika</button><button data-v="0">Više slika</button>
+          </div>
+          <div id="p-vise" class="grupa" hidden>
+            <div class="red"><label for="p-format">Format slike (mm)</label>
+              <select id="p-format" style="width:auto">
+                <option value="90x130">9 × 13</option><option value="100x150">10 × 15</option>
+                <option value="130x180">13 × 18</option><option value="a6">A6</option>
+                <option value="a5">A5</option><option value="svoj">svoj…</option>
+              </select></div>
+            <div class="red" id="p-svoj" hidden><label>Širina × visina</label>
+              <span class="dva-broja"><input type="number" id="p-svoj-s" min="10" max="297" step="1">×<input type="number" id="p-svoj-v" min="10" max="297" step="1"></span></div>
+            <div class="red"><label for="p-razmak">Razmak (mm)</label>
+              <input type="number" id="p-razmak" min="0" max="30" step="0.5" class="kratko"></div>
+            <p class="poruka" id="p-vise-savet"></p>
+          </div>
+          <hr class="crta">
+          <span class="nalepnica">Položaj lista</span>
+          <div class="izbor" id="p-orijentacija">
+            <button data-v="auto">Po slici</button><button data-v="u">Uspravno</button><button data-v="p">Položeno</button>
+          </div>
+          <span class="nalepnica">Uklapanje</span>
+          <div class="izbor" id="p-uklapanje">
+            <button data-v="popuni">Popuni</button><button data-v="cela">Cela slika</button>
+          </div>
+          <hr class="crta">
+          <div class="red"><span class="nalepnica">Margina (mm)</span>
+            <label class="cek"><input type="checkbox" id="p-sve-iste"> sve iste</label></div>
+          <div class="margine">
+            <label>gore<input type="number" data-m="0" min="0" max="60" step="0.5"></label>
+            <label>dole<input type="number" data-m="1" min="0" max="60" step="0.5"></label>
+            <label>levo<input type="number" data-m="2" min="0" max="60" step="0.5"></label>
+            <label>desno<input type="number" data-m="3" min="0" max="60" step="0.5"></label>
+          </div>
+          <input type="range" id="p-margina" min="0" max="40" step="0.5">
+          <p class="poruka" id="p-bez-ivica" hidden>Margina 0 mm: štampa bez belog ruba, ako drajver ima A4 bez ivica. Inače štampač ostavi svoj rub od par milimetara.</p>
+          <div id="p-grupa-vel">
+            <div class="red"><label for="p-velicina">Veličina slike</label><span class="mono" id="p-velicina-v">100 %</span></div>
+            <input type="range" id="p-velicina" min="20" max="100" step="1">
+          </div>
+          <p class="poruka lose" id="p-upozorenje" hidden></p>
+          <button class="sporedno" id="p-pdf">Napravi PDF umesto štampe</button>
+        </section>
       </div>
 
       <div class="dno">
         <button class="sporedno" id="dugme-sacuvaj" disabled>Sačuvaj pripremu</button>
         <div class="uporedo">
+          <div class="kopije" id="kopije-p" hidden>
+            <button id="kop-manje" aria-label="Manje kopija">−</button>
+            <input type="number" id="kop-broj" min="1" max="99" value="1" aria-label="Broj kopija">
+            <button id="kop-vise" aria-label="Više kopija">+</button>
+          </div>
           <button class="glavno" id="dugme-stampaj" disabled>Štampaj</button>
         </div>
       </div>
@@ -168,14 +251,14 @@ __SPRAJT__
     <img id="pregled-stampe" alt="">
     <div class="polje"><span>Štampač</span><select id="s-stampac"></select></div>
     <div class="polje"><span>Papir</span><select id="s-papir"></select></div>
-    <div class="polje"><span>Šta se štampa</span><select id="s-opseg"></select></div>
-    <div>
+    <div class="polje" id="s-opseg-red"><span>Šta se štampa</span><select id="s-opseg"></select></div>
+    <div id="s-kopija-red">
       <div class="red"><label for="s-kopija">Komada po slici</label>
         <span class="mono" id="s-kopija-v">1</span></div>
       <input type="range" id="s-kopija" min="1" max="24" value="1">
     </div>
     <div class="sazetak">
-      <div><span>Ukupno otisaka</span><b id="s-otisaka">—</b></div>
+      <div id="s-otisaka-red"><span>Ukupno otisaka</span><b id="s-otisaka">—</b></div>
       <div><span>Listova</span><b id="s-tabaka">—</b></div>
     </div>
     <p class="poruka" id="s-poruka"></p>

@@ -74,6 +74,8 @@ class Podesavanja:
     obrezi_rub: bool = False  # skini beli rub skenera (po potrebi, iz Podesavanja)
     popuna: str = "ogledalo"  # cime se popunjava deo ispod lajsne
     boja_popune: str = "#FFFFFF"
+    pozadina_lista: str = "papir"   # Printer: čime se popuni mesto oko cele slike (papir | boja | zamucena)
+    boja_lista: str = "#FFFFFF"
     dpi: int = 350
 
 
