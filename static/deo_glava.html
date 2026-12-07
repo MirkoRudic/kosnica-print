@@ -63,6 +63,13 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .vrste button:hover{color:var(--tekst)}
 .vrste button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .kontrole{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+#dij-podesavanja .dij-glava{gap:12px}
+#pod-moduli{margin:0 auto}
+.dnevnik{min-height:0}
+.dnevnik .dnev-traka{padding:0;border:none;margin:0}
+.dnev-telo{flex:1;min-height:180px;max-height:calc(100dvh - 360px);overflow:auto;border:1px solid var(--ivica);
+  border-radius:9px;background:var(--scena);padding:8px 10px}
+.dnev-telo pre{margin:0;font:11.5px/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word}
 .kontrole .nova-verzija{padding:5px 11px;font-size:12px;border-color:var(--naglasak);color:var(--naglasak);font-weight:600}
 .prazan-modul{flex:1;display:grid;place-items:center;text-align:center;color:var(--prigusen);font-size:13px;padding:24px}
 .prazan-modul b{display:block;font-size:15px;color:var(--tekst);margin-bottom:4px}

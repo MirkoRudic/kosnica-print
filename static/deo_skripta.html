@@ -859,7 +859,7 @@ async function postaviModul(m, cuvaj){
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
   const prazan=(m==='magneti'||m==='solja');
   $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
-  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magneti':'Šolja');
+  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magnet':'Šolja');
   const pr=(m==='printer');
   $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
   $('#grupa-zum').hidden=pr;
@@ -1112,13 +1112,15 @@ async function povuciStampac(){
   puniSelect($('#izbor-stampaca'), s.stampaci, s.izabrani, 'ime', 'ime');
   const pap=papiriZa(s);
   puniSelect($('#izbor-papira'), pap, s.medij ?? (pap[0]||{}).sifra, 'sifra', 'ime');
-  if(s.medij===null || s.medij===undefined) zapamtiStampac();
+  if((s.medij===null || s.medij===undefined) && MODUL!=='printer') zapamtiStampac();
 }
 async function zapamtiStampac(){
+  const pr=($('#dij-podesavanja').open ? POD_MODUL : MODUL)==='printer';   // Printer ima svoj papir
   await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({sistemsko_ime:$('#izbor-stampaca').value,
-      medij:$('#izbor-papira').value,
-      papir:$('#izbor-papira').selectedOptions[0]?.textContent||''})});
+    body:JSON.stringify(pr ? {sistemsko_ime:$('#izbor-stampaca').value}
+      : {sistemsko_ime:$('#izbor-stampaca').value, medij:$('#izbor-papira').value,
+         papir:$('#izbor-papira').selectedOptions[0]?.textContent||''})});
+  if(pr && $('#izbor-papira').value) posaljiPrinter({medij:+$('#izbor-papira').value});
 }
 $('#izbor-papira').onchange=zapamtiStampac;
 $('#izbor-stampaca').onchange=async ()=>{ await zapamtiStampac(); povuciStampac(); };
@@ -1266,19 +1268,16 @@ async function ucitajDnevnik(){
   const r=await (await fetch('/api/dnevnik?'+u)).json();
   const p=$('#dnevnik-telo');
   p.textContent=(r.redovi||[]).join('\n') || 'Nema redova za ovaj filter.';
-  p.parentElement.scrollTop=p.parentElement.scrollHeight;
+  p.parentElement.scrollTop=p.parentElement.scrollHeight;   // najnovije dole
   prikaziVelicinu(r);
 }
 
 function prikaziVelicinu(r){
   const t=r.mb.toFixed(1).replace('.',',')+' MB · '+r.fajlova+' fajl'+(r.fajlova===1?'':'ova');
   $('#dnevnik-velicina').textContent=t;
-  $('#pod-dnevnik-mb').textContent='dnevnik '+t;
 }
 
-$('#dugme-dnevnik').onclick=async ()=>{ await ucitajDnevnik(); $('#dij-dnevnik').showModal(); };
 $('#dnevnik-osvezi').onclick=ucitajDnevnik;
-$('#dnevnik-zatvori').onclick=()=> $('#dij-dnevnik').close();
 $('#dnevnik-dana').onchange=ucitajDnevnik;
 $('#dnevnik-greske').onchange=ucitajDnevnik;
 $('#dnevnik-trazi').oninput=()=>{ clearTimeout(tDnevnik); tDnevnik=setTimeout(ucitajDnevnik,250); };
@@ -1295,15 +1294,25 @@ $('#dnevnik-obrisi').onclick=async ()=>{
 /* ============================================ podešavanja */
 const dij=$('#dij-podesavanja');
 let RAM_INDEKS=0;
-$('#dugme-podesavanja').onclick=()=>{ napuniPodesavanja(); vsn.layout($('#dij-podesavanja .dij-telo')); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
+let POD_MODUL='ramic';
+function podesiModul(m){   // tabovi modula u Podešavanjima: zajedničko se vidi svuda, posebno samo u svom modulu
+  POD_MODUL=m;
+  $$('#pod-moduli button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
+  $$('#dij-podesavanja [data-moduli]').forEach(x=> x.hidden=!x.dataset.moduli.split(' ').includes(m));
+  $$('#dij-podesavanja [data-za]').forEach(x=> x.hidden=x.dataset.za!==m);
+  if(m==='printer' && PR && $('#izbor-papira').options.length) $('#izbor-papira').value=String(PR.podesavanja.medij);
+  else if(m==='ramic' && STAMPAC && STAMPAC.medij!=null) $('#izbor-papira').value=String(STAMPAC.medij);
+  vsn.layout($('#dij-podesavanja .dij-telo'));
+}
+$$('#pod-moduli button').forEach(b=> b.onclick=()=> podesiModul(b.dataset.modul));
+$('#dugme-podesavanja').onclick=()=>{ napuniPodesavanja(); podesiModul(MODUL); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
 
 async function ucitajOAppu(){
   try{
     const h=await (await fetch('/health')).json();
     $('#oznaka-verzije').textContent=h.oznaka||h.app;
     const vb=$('#ver-box'); vb.querySelectorAll('.vv-row').forEach(e=>e.remove()); vv.section(vb, h.oznaka||h.app);
-    const r=await (await fetch('/api/dnevnik?dana=1&koliko=1')).json();
-    prikaziVelicinu(r);
+    await ucitajDnevnik();
   }catch(e){}
 }
 $('#zatvori-pod').onclick=()=> dij.close();

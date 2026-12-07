@@ -4,10 +4,10 @@ __SPRAJT__
   <header class="zaglavlje">
     <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
     <nav class="vrste" id="vrste">
-      <button data-modul="ramic" class="aktivan">Ramić</button>
       <button data-modul="printer">Printer</button>
-      <button data-modul="magneti">Magneti</button>
       <button data-modul="solja">Šolja</button>
+      <button data-modul="magneti">Magnet</button>
+      <button data-modul="ramic" class="aktivan">Ramić</button>
     </nav>
     <div class="kontrole">
       <button class="sporedno nova-verzija" id="nova-verzija" hidden></button>
@@ -19,7 +19,7 @@ __SPRAJT__
   </header>
 
   <div class="prazan-modul" id="prazan-modul" hidden>
-    <div><b id="prazan-naslov">Magneti</b>Sadržaj ovog dela još nije dogovoren.</div>
+    <div><b id="prazan-naslov">Magnet</b>Sadržaj ovog dela još nije dogovoren.</div>
   </div>
 
   <div class="app" id="app">
@@ -272,36 +272,15 @@ __SPRAJT__
   </div>
 </div></dialog>
 
-<!-- ======================================================= dnevnik -->
-<dialog id="dij-dnevnik"><div class="dij">
-  <div class="dij-glava"><b>Dnevnik</b>
-    <button class="sporedno" id="dnevnik-osvezi">Osveži</button>
-    <button class="tiho" id="dnevnik-zatvori"><svg class="ik"><use href="#i-x"/></svg></button></div>
-  <div class="dnev-traka">
-    <input type="text" id="dnevnik-trazi" placeholder="Traži u dnevniku…">
-    <select id="dnevnik-dana">
-      <option value="1">danas</option>
-      <option value="2" selected>2 dana</option>
-      <option value="7">7 dana</option>
-      <option value="30">30 dana</option>
-    </select>
-    <label class="cek"><input type="checkbox" id="dnevnik-greske"> Samo greške</label>
-    <span class="mono" id="dnevnik-velicina">—</span>
-  </div>
-  <div class="dij-telo"><pre id="dnevnik-telo">—</pre></div>
-  <div class="dij-dno">
-    <select id="dnevnik-starost" style="width:auto">
-      <option value="7">starije od 7 dana</option>
-      <option value="30" selected>starije od 30 dana</option>
-      <option value="90">starije od 90 dana</option>
-    </select>
-    <button class="sporedno" id="dnevnik-obrisi">Obriši</button>
-  </div>
-</div></dialog>
+
 
 <!-- ======================================================= podešavanja -->
 <dialog id="dij-podesavanja"><div class="dij">
   <div class="dij-glava"><b>Podešavanja</b>
+    <nav class="vrste" id="pod-moduli">
+      <button data-modul="printer">Printer</button><button data-modul="solja">Šolja</button>
+      <button data-modul="magneti">Magnet</button><button data-modul="ramic">Ramić</button>
+    </nav>
     <button class="tiho" id="zatvori-pod"><svg class="ik"><use href="#i-x"/></svg></button></div>
   <div class="dij-telo">
     <div data-sn="Izgled">
@@ -314,7 +293,7 @@ __SPRAJT__
         </div>
       </div>
     </div>
-    <div data-sn="Ramovi" class="dvokolona">
+    <div data-sn="Ramovi" class="dvokolona" data-moduli="ramic">
       <div class="grupa">
         <span class="nalepnica">Ramovi</span>
         <div class="lista-ramova" id="lista-ramova"></div>
@@ -341,7 +320,7 @@ __SPRAJT__
         <p class="poruka" id="poruka-rama"></p>
       </div>
     </div>
-    <div data-sn="Štampač">
+    <div data-sn="Štampač" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Štampač</span>
         <div class="dvoje">
@@ -354,7 +333,7 @@ __SPRAJT__
         <label class="cek"><input type="checkbox" id="p-svi-papiri"> Prikaži sve tipove papira iz drajvera</label>
       </div>
     </div>
-    <div data-sn="Kalibracija">
+    <div data-sn="Kalibracija" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Kalibracija</span>
         <p class="poruka">Odštampaj kontrolni list, izmeri liniju šublerom i unesi
@@ -373,28 +352,48 @@ __SPRAJT__
         <label class="cek"><input type="checkbox" id="p-lenjir"> Lenjir i na listovima sa slikama</label>
       </div>
     </div>
-    <div data-sn="Biblioteka">
+    <div data-sn="Slike" data-moduli="ramic">
+      <div class="grupa celo">
+        <span class="nalepnica" data-vsn-title>Slike</span>
+        <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
+      </div>
+    </div>
+    <div data-sn="Biblioteka" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Biblioteka</span>
-        <div class="polje"><span>Ramić</span>
+        <div class="polje" data-za="ramic"><span>Fascikla</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
           </div></div>
-        <div class="polje"><span>Printer</span>
+        <div class="polje" data-za="printer"><span>Fascikla</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-printer" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
           </div></div>
-        <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
       </div>
     </div>
     <div data-sn="Dnevnik">
-      <div class="grupa celo">
+      <div class="grupa celo dnevnik">
         <span class="nalepnica" data-vsn-title>Dnevnik</span>
-        <div class="verzija"><span class="mono" id="pod-dnevnik-mb">—</span></div>
-        <button class="sporedno" id="dugme-dnevnik">
-          <svg class="ik"><use href="#i-dnevnik"/></svg>Dnevnik</button>
+        <span class="mono" id="dnevnik-velicina">—</span>
+        <div class="dnev-traka">
+          <input type="text" id="dnevnik-trazi" placeholder="Traži u dnevniku…">
+          <select id="dnevnik-dana" style="width:auto">
+            <option value="1">danas</option><option value="2" selected>2 dana</option>
+            <option value="7">7 dana</option><option value="30">30 dana</option>
+          </select>
+          <label class="cek"><input type="checkbox" id="dnevnik-greske"> Samo greške</label>
+          <button class="sporedno" id="dnevnik-osvezi">Osveži</button>
+        </div>
+        <div class="dnev-telo"><pre id="dnevnik-telo">—</pre></div>
+        <div class="red" style="gap:6px;justify-content:flex-end">
+          <select id="dnevnik-starost" style="width:auto">
+            <option value="7">starije od 7 dana</option><option value="30" selected>starije od 30 dana</option>
+            <option value="90">starije od 90 dana</option>
+          </select>
+          <button class="sporedno" id="dnevnik-obrisi">Obriši</button>
+        </div>
       </div>
     </div>
     <div data-sn="Verzija">

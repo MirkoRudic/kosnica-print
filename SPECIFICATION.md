@@ -10,7 +10,8 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 1. Pokretanje
 - Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (WebView2; bez njega Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
-- Zaglavlje: logo levo, delovi app u sredini (**Ramić · Printer · Magneti · Šolja**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magneti i Šolja još nemaju sadržaj.
+- Zaglavlje: logo levo, delovi app u sredini (**Printer · Šolja · Magnet · Ramić**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magnet i Šolja još nemaju sadržaj.
+- Podešavanja: gore tabovi delova app (otvara se na tekućem). Zajedničko (Izgled, Dnevnik, Verzija) se vidi svuda; Ramić još ima Ramove, Slike (beli rub), Štampač, Kalibraciju i Biblioteku; Printer Štampač (sa svojim papirom), Kalibraciju i Biblioteku. Dnevnik je izlistan u svojoj oblasti, ispod veličine i broja fajlova.
 - Nova verzija: pri pokretanju se app sama ažurira (ako ima mrežu); dok radi i pojavi se nova, gore desno stoji dugme „Nova verzija X“ → klik ažurira, prozor se sam osveži.
 - Ugasi (gore desno, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
 

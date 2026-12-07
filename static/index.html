@@ -63,6 +63,13 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .vrste button:hover{color:var(--tekst)}
 .vrste button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .kontrole{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+#dij-podesavanja .dij-glava{gap:12px}
+#pod-moduli{margin:0 auto}
+.dnevnik{min-height:0}
+.dnevnik .dnev-traka{padding:0;border:none;margin:0}
+.dnev-telo{flex:1;min-height:180px;max-height:calc(100dvh - 360px);overflow:auto;border:1px solid var(--ivica);
+  border-radius:9px;background:var(--scena);padding:8px 10px}
+.dnev-telo pre{margin:0;font:11.5px/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word}
 .kontrole .nova-verzija{padding:5px 11px;font-size:12px;border-color:var(--naglasak);color:var(--naglasak);font-weight:600}
 .prazan-modul{flex:1;display:grid;place-items:center;text-align:center;color:var(--prigusen);font-size:13px;padding:24px}
 .prazan-modul b{display:block;font-size:15px;color:var(--tekst);margin-bottom:4px}
@@ -387,10 +394,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <header class="zaglavlje">
     <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
     <nav class="vrste" id="vrste">
-      <button data-modul="ramic" class="aktivan">Ramić</button>
       <button data-modul="printer">Printer</button>
-      <button data-modul="magneti">Magneti</button>
       <button data-modul="solja">Šolja</button>
+      <button data-modul="magneti">Magnet</button>
+      <button data-modul="ramic" class="aktivan">Ramić</button>
     </nav>
     <div class="kontrole">
       <button class="sporedno nova-verzija" id="nova-verzija" hidden></button>
@@ -402,7 +409,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   </header>
 
   <div class="prazan-modul" id="prazan-modul" hidden>
-    <div><b id="prazan-naslov">Magneti</b>Sadržaj ovog dela još nije dogovoren.</div>
+    <div><b id="prazan-naslov">Magnet</b>Sadržaj ovog dela još nije dogovoren.</div>
   </div>
 
   <div class="app" id="app">
@@ -655,36 +662,15 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   </div>
 </div></dialog>
 
-<!-- ======================================================= dnevnik -->
-<dialog id="dij-dnevnik"><div class="dij">
-  <div class="dij-glava"><b>Dnevnik</b>
-    <button class="sporedno" id="dnevnik-osvezi">Osveži</button>
-    <button class="tiho" id="dnevnik-zatvori"><svg class="ik"><use href="#i-x"/></svg></button></div>
-  <div class="dnev-traka">
-    <input type="text" id="dnevnik-trazi" placeholder="Traži u dnevniku…">
-    <select id="dnevnik-dana">
-      <option value="1">danas</option>
-      <option value="2" selected>2 dana</option>
-      <option value="7">7 dana</option>
-      <option value="30">30 dana</option>
-    </select>
-    <label class="cek"><input type="checkbox" id="dnevnik-greske"> Samo greške</label>
-    <span class="mono" id="dnevnik-velicina">—</span>
-  </div>
-  <div class="dij-telo"><pre id="dnevnik-telo">—</pre></div>
-  <div class="dij-dno">
-    <select id="dnevnik-starost" style="width:auto">
-      <option value="7">starije od 7 dana</option>
-      <option value="30" selected>starije od 30 dana</option>
-      <option value="90">starije od 90 dana</option>
-    </select>
-    <button class="sporedno" id="dnevnik-obrisi">Obriši</button>
-  </div>
-</div></dialog>
+
 
 <!-- ======================================================= podešavanja -->
 <dialog id="dij-podesavanja"><div class="dij">
   <div class="dij-glava"><b>Podešavanja</b>
+    <nav class="vrste" id="pod-moduli">
+      <button data-modul="printer">Printer</button><button data-modul="solja">Šolja</button>
+      <button data-modul="magneti">Magnet</button><button data-modul="ramic">Ramić</button>
+    </nav>
     <button class="tiho" id="zatvori-pod"><svg class="ik"><use href="#i-x"/></svg></button></div>
   <div class="dij-telo">
     <div data-sn="Izgled">
@@ -697,7 +683,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         </div>
       </div>
     </div>
-    <div data-sn="Ramovi" class="dvokolona">
+    <div data-sn="Ramovi" class="dvokolona" data-moduli="ramic">
       <div class="grupa">
         <span class="nalepnica">Ramovi</span>
         <div class="lista-ramova" id="lista-ramova"></div>
@@ -724,7 +710,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <p class="poruka" id="poruka-rama"></p>
       </div>
     </div>
-    <div data-sn="Štampač">
+    <div data-sn="Štampač" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Štampač</span>
         <div class="dvoje">
@@ -737,7 +723,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <label class="cek"><input type="checkbox" id="p-svi-papiri"> Prikaži sve tipove papira iz drajvera</label>
       </div>
     </div>
-    <div data-sn="Kalibracija">
+    <div data-sn="Kalibracija" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Kalibracija</span>
         <p class="poruka">Odštampaj kontrolni list, izmeri liniju šublerom i unesi
@@ -756,28 +742,48 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <label class="cek"><input type="checkbox" id="p-lenjir"> Lenjir i na listovima sa slikama</label>
       </div>
     </div>
-    <div data-sn="Biblioteka">
+    <div data-sn="Slike" data-moduli="ramic">
+      <div class="grupa celo">
+        <span class="nalepnica" data-vsn-title>Slike</span>
+        <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
+      </div>
+    </div>
+    <div data-sn="Biblioteka" data-moduli="ramic printer">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Biblioteka</span>
-        <div class="polje"><span>Ramić</span>
+        <div class="polje" data-za="ramic"><span>Fascikla</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
           </div></div>
-        <div class="polje"><span>Printer</span>
+        <div class="polje" data-za="printer"><span>Fascikla</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-printer" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
           </div></div>
-        <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
       </div>
     </div>
     <div data-sn="Dnevnik">
-      <div class="grupa celo">
+      <div class="grupa celo dnevnik">
         <span class="nalepnica" data-vsn-title>Dnevnik</span>
-        <div class="verzija"><span class="mono" id="pod-dnevnik-mb">—</span></div>
-        <button class="sporedno" id="dugme-dnevnik">
-          <svg class="ik"><use href="#i-dnevnik"/></svg>Dnevnik</button>
+        <span class="mono" id="dnevnik-velicina">—</span>
+        <div class="dnev-traka">
+          <input type="text" id="dnevnik-trazi" placeholder="Traži u dnevniku…">
+          <select id="dnevnik-dana" style="width:auto">
+            <option value="1">danas</option><option value="2" selected>2 dana</option>
+            <option value="7">7 dana</option><option value="30">30 dana</option>
+          </select>
+          <label class="cek"><input type="checkbox" id="dnevnik-greske"> Samo greške</label>
+          <button class="sporedno" id="dnevnik-osvezi">Osveži</button>
+        </div>
+        <div class="dnev-telo"><pre id="dnevnik-telo">—</pre></div>
+        <div class="red" style="gap:6px;justify-content:flex-end">
+          <select id="dnevnik-starost" style="width:auto">
+            <option value="7">starije od 7 dana</option><option value="30" selected>starije od 30 dana</option>
+            <option value="90">starije od 90 dana</option>
+          </select>
+          <button class="sporedno" id="dnevnik-obrisi">Obriši</button>
+        </div>
       </div>
     </div>
     <div data-sn="Verzija">
@@ -1697,7 +1703,7 @@ async function postaviModul(m, cuvaj){
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
   const prazan=(m==='magneti'||m==='solja');
   $('#app').hidden=prazan; $('#prazan-modul').hidden=!prazan;
-  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magneti':'Šolja');
+  if(prazan) $('#prazan-naslov').textContent=(m==='magneti'?'Magnet':'Šolja');
   const pr=(m==='printer');
   $('[data-tab="tabak"]').hidden=pr; $('[data-tab="list"]').hidden=!pr;
   $('#grupa-zum').hidden=pr;
@@ -1950,13 +1956,15 @@ async function povuciStampac(){
   puniSelect($('#izbor-stampaca'), s.stampaci, s.izabrani, 'ime', 'ime');
   const pap=papiriZa(s);
   puniSelect($('#izbor-papira'), pap, s.medij ?? (pap[0]||{}).sifra, 'sifra', 'ime');
-  if(s.medij===null || s.medij===undefined) zapamtiStampac();
+  if((s.medij===null || s.medij===undefined) && MODUL!=='printer') zapamtiStampac();
 }
 async function zapamtiStampac(){
+  const pr=($('#dij-podesavanja').open ? POD_MODUL : MODUL)==='printer';   // Printer ima svoj papir
   await fetch('/api/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({sistemsko_ime:$('#izbor-stampaca').value,
-      medij:$('#izbor-papira').value,
-      papir:$('#izbor-papira').selectedOptions[0]?.textContent||''})});
+    body:JSON.stringify(pr ? {sistemsko_ime:$('#izbor-stampaca').value}
+      : {sistemsko_ime:$('#izbor-stampaca').value, medij:$('#izbor-papira').value,
+         papir:$('#izbor-papira').selectedOptions[0]?.textContent||''})});
+  if(pr && $('#izbor-papira').value) posaljiPrinter({medij:+$('#izbor-papira').value});
 }
 $('#izbor-papira').onchange=zapamtiStampac;
 $('#izbor-stampaca').onchange=async ()=>{ await zapamtiStampac(); povuciStampac(); };
@@ -2104,19 +2112,16 @@ async function ucitajDnevnik(){
   const r=await (await fetch('/api/dnevnik?'+u)).json();
   const p=$('#dnevnik-telo');
   p.textContent=(r.redovi||[]).join('\n') || 'Nema redova za ovaj filter.';
-  p.parentElement.scrollTop=p.parentElement.scrollHeight;
+  p.parentElement.scrollTop=p.parentElement.scrollHeight;   // najnovije dole
   prikaziVelicinu(r);
 }
 
 function prikaziVelicinu(r){
   const t=r.mb.toFixed(1).replace('.',',')+' MB · '+r.fajlova+' fajl'+(r.fajlova===1?'':'ova');
   $('#dnevnik-velicina').textContent=t;
-  $('#pod-dnevnik-mb').textContent='dnevnik '+t;
 }
 
-$('#dugme-dnevnik').onclick=async ()=>{ await ucitajDnevnik(); $('#dij-dnevnik').showModal(); };
 $('#dnevnik-osvezi').onclick=ucitajDnevnik;
-$('#dnevnik-zatvori').onclick=()=> $('#dij-dnevnik').close();
 $('#dnevnik-dana').onchange=ucitajDnevnik;
 $('#dnevnik-greske').onchange=ucitajDnevnik;
 $('#dnevnik-trazi').oninput=()=>{ clearTimeout(tDnevnik); tDnevnik=setTimeout(ucitajDnevnik,250); };
@@ -2133,15 +2138,25 @@ $('#dnevnik-obrisi').onclick=async ()=>{
 /* ============================================ podešavanja */
 const dij=$('#dij-podesavanja');
 let RAM_INDEKS=0;
-$('#dugme-podesavanja').onclick=()=>{ napuniPodesavanja(); vsn.layout($('#dij-podesavanja .dij-telo')); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
+let POD_MODUL='ramic';
+function podesiModul(m){   // tabovi modula u Podešavanjima: zajedničko se vidi svuda, posebno samo u svom modulu
+  POD_MODUL=m;
+  $$('#pod-moduli button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
+  $$('#dij-podesavanja [data-moduli]').forEach(x=> x.hidden=!x.dataset.moduli.split(' ').includes(m));
+  $$('#dij-podesavanja [data-za]').forEach(x=> x.hidden=x.dataset.za!==m);
+  if(m==='printer' && PR && $('#izbor-papira').options.length) $('#izbor-papira').value=String(PR.podesavanja.medij);
+  else if(m==='ramic' && STAMPAC && STAMPAC.medij!=null) $('#izbor-papira').value=String(STAMPAC.medij);
+  vsn.layout($('#dij-podesavanja .dij-telo'));
+}
+$$('#pod-moduli button').forEach(b=> b.onclick=()=> podesiModul(b.dataset.modul));
+$('#dugme-podesavanja').onclick=()=>{ napuniPodesavanja(); podesiModul(MODUL); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
 
 async function ucitajOAppu(){
   try{
     const h=await (await fetch('/health')).json();
     $('#oznaka-verzije').textContent=h.oznaka||h.app;
     const vb=$('#ver-box'); vb.querySelectorAll('.vv-row').forEach(e=>e.remove()); vv.section(vb, h.oznaka||h.app);
-    const r=await (await fetch('/api/dnevnik?dana=1&koliko=1')).json();
-    prikaziVelicinu(r);
+    await ucitajDnevnik();
   }catch(e){}
 }
 $('#zatvori-pod').onclick=()=> dij.close();
