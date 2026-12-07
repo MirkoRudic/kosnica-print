@@ -1,0 +1,147 @@
+"""Modul Prelom: dokument, raspored na tabaku, PDF sa napustom i markama, biblioteka (SPEC §7)."""
+import io
+import json
+import os
+import unittest
+
+from PIL import Image
+
+from tests.helpers import H, D, fresh
+import prelom
+
+P = dict(H, **{"X-Modul": "prelom"})
+
+
+def dok(**k):
+    d = {"format": {"ime": "A6", "w": 105, "h": 148}, "napust": 3, "sigurno": 4}
+    d.update(k)
+    return prelom.sredi(d)
+
+
+def strane_slike(b, dpi=40):
+    return prelom.iscrtaj(b, dpi)
+
+
+class DokumentTest(unittest.TestCase):
+    def test_broken_document_gets_defaults(self):
+        d = prelom.sredi({"format": "x", "napust": "nan", "tabak": {"papir": "B1", "kolicina": -5},
+                          "strane": {"lice": {"scena": {"objekti": [{"t": "zmaj"}, 3, {"t": "krug"}]}}}})
+        self.assertEqual(d["format"]["ime"], "A5")
+        self.assertEqual(d["napust"], 3.0)
+        self.assertEqual(d["tabak"]["papir"], "A4")
+        self.assertEqual(d["tabak"]["kolicina"], 1)
+        self.assertEqual([o["t"] for o in d["strane"]["lice"]["scena"]["objekti"]], ["krug"])
+        self.assertFalse(prelom.ima_ledja(d))
+
+
+class RasporedTest(unittest.TestCase):
+    def test_a6_with_bleed_and_marks_two_per_a4(self):
+        R = prelom.raspored(dok())
+        self.assertEqual(R["n"], 2)
+        self.assertEqual(R["tabaka"], 5)              # 10 komada
+
+    def test_no_bleed_no_marks_no_margin_four_a6(self):
+        d = dok(napust=0, tabak={"margina": 0, "razmak": 0, "marke": False, "kolicina": 8})
+        R = prelom.raspored(d)
+        self.assertEqual(R["n"], 4)
+        self.assertEqual(R["tabaka"], 2)
+
+    def test_too_big_for_sheet(self):
+        self.assertIsNone(prelom.raspored(dok(format={"w": 300, "h": 420})))
+        with self.assertRaises(ValueError):
+            prelom.pdf(dok(format={"w": 300, "h": 420}), lambda s: None)
+
+    def test_business_cards_on_a3(self):
+        d = dok(format={"ime": "Vizitka", "w": 85, "h": 55}, tabak={"papir": "A3", "kolicina": 100})
+        R = prelom.raspored(d)
+        self.assertEqual((R["pw"], R["ph"]), (297, 420))   # pri istom broju uspravan tabak
+        self.assertGreaterEqual(R["n"], 18)
+
+
+class PdfTest(unittest.TestCase):
+    def test_background_fills_bleed_marks_outside(self):
+        d = dok(tabak={"kolicina": 2, "marke": True})
+        d["strane"]["lice"]["scena"]["pozadina"] = "#C10E1A"
+        b, R = prelom.pdf(d, lambda s: None)
+        str_ = strane_slike(b, 25.4)                 # 1 px = 1 mm
+        self.assertEqual(len(str_), 1)
+        im = str_[0]
+        x, y = R["mesta"][0]
+        self.assertEqual(im.getpixel((int(x + 2), int(y + 2)))[:3], (193, 14, 26))    # napust je obojen
+        self.assertEqual(im.getpixel((int(x - 0.5) - 1, int(y - 0.5) - 1))[:3], (255, 255, 255))
+
+    def test_back_is_mirrored_and_pages_alternate(self):
+        d = dok(tabak={"kolicina": 3, "marke": False, "margina": 0, "razmak": 0})
+        crvena = {"t": "pravougaonik", "cx": 10, "cy": 77, "sx": 1, "sy": 1, "w": 20, "h": 154, "boja": "#C10E1A"}
+        d["strane"]["lice"]["scena"]["objekti"] = [crvena]
+        d["strane"]["ledja"]["scena"]["objekti"] = [dict(crvena, boja="#1E3A5F")]
+        b, R = prelom.pdf(d, lambda s: None)
+        s = strane_slike(b, 25.4)
+        self.assertEqual(len(s), 2 * R["tabaka"])
+        self.assertTrue(R["rot"])                      # A6 sa napustom: dva okrenuta komada
+        # lice: traka levo na komadu, okrenut 90° nadesno -> traka gore u komadu
+        x, y = R["mesta"][0]
+        px = s[0].getpixel((int(x + R["a"] / 2), int(y + 5)))
+        self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(px, (193, 14, 26))), px)
+        # poleđina se okreće na drugu stranu: traka dole
+        px = s[1].getpixel((int(R["pw"] - x - R["a"] / 2), int(y + R["b"] - 5)))
+        self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(px, (30, 58, 95))), px)
+
+    def test_text_font_embedded_and_image(self):
+        d = dok()
+        d["strane"]["lice"]["scena"]["objekti"] = [
+            {"t": "tekst", "cx": 50, "cy": 30, "sx": .25, "sy": .25, "w": 300, "h": 50, "font": "IBM Plex Sans",
+             "vel": 40, "boja": "#222221", "poravnanje": "center", "redovi": [{"t": "Ožiljak Ћ", "y": 10}]},
+            {"t": "slika", "cx": 50, "cy": 100, "sx": .1, "sy": .1, "w": 200, "h": 100, "sid": "a",
+             "filteri": {"cb": True}}]
+        b, _ = prelom.pdf(d, lambda s: Image.new("RGB", (200, 100), (255, 0, 0)))
+        import fitz
+        with fitz.open(stream=b, filetype="pdf") as p:
+            fontovi = [f[3] for f in p[0].get_fonts()]
+            self.assertTrue(any("IBMPlexSans" in f for f in fontovi), fontovi)
+            self.assertEqual(len(p[0].get_images()), 1)
+
+    def test_filters_match_fabric(self):
+        im = Image.new("RGB", (2, 1), (100, 150, 200))
+        cb = prelom._filteri(im, {"cb": True}).getpixel((0, 0))
+        self.assertEqual(cb[:3], (150, 150, 150))
+        sv = prelom._filteri(im, {"svetlo": 0.2}).getpixel((0, 0))
+        self.assertEqual(sv[:3], (151, 201, 251))
+
+    def test_check_text_outside_safe_zone(self):
+        d = dok()
+        d["strane"]["lice"]["scena"]["objekti"] = [
+            {"t": "tekst", "cx": 5, "cy": 30, "sx": .25, "sy": .25, "w": 200, "h": 40, "redovi": [{"t": "Ivica"}]}]
+        self.assertEqual(prelom.provera(d), ["Tekst izlazi iz sigurne zone: „Ivica“"])
+
+
+class RuteTest(unittest.TestCase):
+    def setUp(self):
+        self.s = fresh(); self.c = self.s.app.test_client()
+        self.s.PRELOM_FAJL = str(D / "prelom.json")
+        d = self.s.profili.ucitaj(); d["app"]["biblioteka_prelom"] = str(D / "bib_prelom"); self.s.profili.sacuvaj(d)
+
+    def test_state_save_and_library_roundtrip(self):
+        r = self.c.get("/api/prelom", headers=P).get_json()
+        self.assertTrue(any(f["ime"] == "Special Elite" for f in r["fontovi"]))
+        b = io.BytesIO(); Image.new("RGB", (300, 200), (0, 255, 0)).save(b, "PNG"); b.seek(0)
+        sid = self.c.post("/api/uvoz", data={"fajl": (b, "z.png")}, headers=P,
+                          content_type="multipart/form-data").get_json()["dodate"][0]["id"]
+        d = r["dok"]
+        d["strane"]["lice"]["scena"]["objekti"] = [{"t": "slika", "cx": 70, "cy": 100, "sx": .2, "sy": .2,
+                                                    "w": 300, "h": 200, "sid": sid}]
+        d["strane"]["lice"]["fabric"] = {"objects": [{"type": "image", "sid": sid, "src": "/api/solja/slika/%s?w=1600" % sid}]}
+        self.assertTrue(self.c.post("/api/prelom", json={"dok": d}, headers=P).get_json()["ok"])
+        r = self.c.post("/api/prelom/sacuvaj", json={"naziv": "Letak"}, headers=P).get_json()
+        put = D / "bib_prelom" / r["fascikla"]
+        self.assertTrue((put / "prelom.json").is_file() and (put / "pregled.jpg").is_file())
+        sad = self.c.get("/api/pregledaj?put=", headers=P).get_json()
+        self.assertTrue(sad["fascikle"][0]["prelom"])
+        o = self.c.post("/api/prelom/otvori", json={"put": r["fascikla"]}, headers=P).get_json()
+        novi = o["dok"]["strane"]["lice"]["scena"]["objekti"][0]["sid"]
+        self.assertNotEqual(novi, sid)
+        self.assertEqual(o["dok"]["strane"]["lice"]["fabric"]["objects"][0]["src"], "/api/solja/slika/%s?w=1600" % novi)
+        self.assertEqual(self.s.SLIKE[novi]["modul"], "prelom")
+        pdf = self.c.post("/api/prelom/pdf", headers=P).get_json()
+        self.assertTrue(pdf["ok"])
+        os.remove(os.path.join(self.s.IZLAZ, pdf["ime"]))

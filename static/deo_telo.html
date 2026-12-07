@@ -5,6 +5,7 @@ __SPRAJT__
     <div class="marka"><svg><use href="#i-znak"/></svg><b>Košnica Print</b></div>
     <nav class="vrste" id="vrste">
       <button data-modul="printer">Printer</button>
+      <button data-modul="prelom">Prelom</button>
       <button data-modul="solja">Šolja</button>
       <button data-modul="magneti">Magnet</button>
       <button data-modul="ramic" class="aktivan">Ramić</button>
@@ -68,6 +69,24 @@ __SPRAJT__
           <button id="so-obrisi" data-savet="Obriši element" aria-label="Obriši element">
             <svg class="ik"><use href="#i-kanta"/></svg></button>
         </div>
+      </div>
+      <div class="scena scena-prelom" id="scena-prelom" hidden>
+        <div class="pl-alati">
+          <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
+          <span class="pl-razmak"></span>
+          <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
+          <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik (R)" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
+          <button class="mini" data-alat="krug" data-savet="Krug (O)" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
+          <button class="mini" data-alat="linija" data-savet="Linija (L)" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
+          <span class="pl-razmak"></span>
+          <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+          <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <span class="pl-razmak"></span>
+          <button class="mini" id="pl-zum-manje" aria-label="Umanji">−</button>
+          <button class="mini mono" id="pl-zum" data-savet="Uklopi (Ctrl+0)">100%</button>
+          <button class="mini" id="pl-zum-vise" aria-label="Uvećaj">+</button>
+        </div>
+        <div class="pl-povrs" id="pl-povrs"><canvas id="pl-platno"></canvas></div>
       </div>
     </main>
 
@@ -279,6 +298,22 @@ __SPRAJT__
         </div>
       </div>
     </aside>
+
+    <!-- ===================================================== desno: prelom -->
+    <aside class="desno desno-prelom" hidden>
+      <nav class="tabovi" id="pl-tabovi">
+        <button data-pt="element" class="aktivan">Element</button><button data-pt="strana">Strana</button>
+        <button data-pt="tabak">Tabak</button></nav>
+      <div class="telo" id="pl-telo"></div>
+      <div class="dno">
+        <div class="uporedo">
+          <button class="sporedno" id="pl-sacuvaj">Sačuvaj</button>
+          <button class="sporedno" id="pl-pdf">PDF</button>
+        </div>
+        <button class="glavno" id="pl-stampaj">Štampaj</button>
+      </div>
+      <input type="file" id="pl-font-fajl" accept=".ttf" hidden>
+    </aside>
   </div>
 
   <div class="podnozje"><svg class="ik"><use href="#i-srce-oziljak"/></svg>Napravljeno u Zajedničkoj zanatskoj radionici Ožiljak<svg class="ik"><use href="#i-srce-oziljak"/></svg></div>
@@ -344,7 +379,7 @@ __SPRAJT__
 <dialog id="dij-podesavanja"><div class="dij">
   <div class="dij-glava"><b>Podešavanja</b>
     <nav class="vrste" id="pod-moduli">
-      <button data-modul="printer">Printer</button><button data-modul="solja">Šolja</button>
+      <button data-modul="printer">Printer</button><button data-modul="prelom">Prelom</button><button data-modul="solja">Šolja</button>
       <button data-modul="magneti">Magnet</button><button data-modul="ramic">Ramić</button>
     </nav>
     <button class="tiho" id="zatvori-pod"><svg class="ik"><use href="#i-x"/></svg></button></div>
@@ -386,7 +421,7 @@ __SPRAJT__
         <p class="poruka" id="poruka-rama"></p>
       </div>
     </div>
-    <div data-sn="Štampač" data-moduli="ramic printer">
+    <div data-sn="Štampač" data-moduli="ramic printer prelom">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Štampač</span>
         <div class="dvoje">
@@ -410,7 +445,7 @@ __SPRAJT__
         <p class="poruka">U Epsonovom prozoru izaberi preset „Šolja A4“ (ogledalo, High, bez korekcije boja) i potvrdi. Ramić i Printer na ovom štampaču ne štampaju.</p>
       </div>
     </div>
-    <div data-sn="Kalibracija" data-moduli="ramic printer">
+    <div data-sn="Kalibracija" data-moduli="ramic printer prelom">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Kalibracija</span>
         <p class="poruka">Odštampaj kontrolni list, izmeri liniju šublerom i unesi
@@ -435,7 +470,7 @@ __SPRAJT__
         <label class="cek"><input type="checkbox" id="p-obrezi-rub"> Skini beli rub i kod skeniranih slika (JPG, PNG); kod PDF-a se skida uvek</label>
       </div>
     </div>
-    <div data-sn="Biblioteka" data-moduli="ramic printer solja">
+    <div data-sn="Biblioteka" data-moduli="ramic printer prelom solja">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Biblioteka</span>
         <div class="polje" data-za="ramic"><span>Fascikla</span>
@@ -447,6 +482,11 @@ __SPRAJT__
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-solja" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-solja">Izaberi…</button>
+          </div></div>
+        <div class="polje" data-za="prelom"><span>Fascikla</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-biblioteka-prelom" style="flex:1">
+            <button class="sporedno" id="izaberi-fasciklu-prelom">Izaberi…</button>
           </div></div>
         <div class="polje" data-za="printer"><span>Fascikla</span>
           <div class="red" style="gap:6px">

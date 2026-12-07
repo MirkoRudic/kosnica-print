@@ -1,0 +1,521 @@
+"""
+Modul Prelom (SPEC §7): letak, vizitka, razglednica... sa napustom, na tabaku.
+
+Pregledač (Fabric.js) samo crta i šalje scenu u milimetrima; PDF pravi ovaj modul
+kroz reportlab, sa ugrađenim fontovima i slikama iz originala. Štampa je isti PDF
+iscrtan kroz pymupdf, pa nema dva puta istog posla.
+
+Scena jedne strane (koordinate u mm od gornjeg levog ugla napusta, y nadole):
+    {"pozadina": "#RRGGBB", "objekti": [ {t, cx, cy, ugao, sx, sy, prov, ...} ]}
+Objekat se crta u svojim lokalnim jedinicama (Fabric px) oko svog centra;
+sx/sy su mm po lokalnoj jedinici (Fabric scale / px po mm).
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import io
+import json
+import math
+import os
+
+from PIL import Image, ImageFont
+
+OVDE = os.path.dirname(os.path.abspath(__file__))
+FONTOVI_APP = os.path.join(OVDE, "fontovi")              # Ožiljak, idu uz app
+FONTOVI_MOJI = os.path.join(OVDE, "podaci", "fontovi")   # Mirko ih dodaje iz app
+FONTOVI_WIN = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+OZILJAK = ["Special Elite", "Saira Stencil One", "IBM Plex Sans", "Courier Prime", "Ruslan Display", "Inter"]
+
+FORMATI = [
+    {"ime": "A6", "w": 105, "h": 148},
+    {"ime": "A5", "w": 148, "h": 210},
+    {"ime": "DL", "w": 99, "h": 210},
+    {"ime": "A4", "w": 210, "h": 297},
+    {"ime": "Vizitka", "w": 85, "h": 55},
+    {"ime": "Razglednica", "w": 148, "h": 105},
+    {"ime": "Kvadrat", "w": 148, "h": 148},
+]
+PAPIRI = [
+    {"id": "A4", "ime": "A4", "w": 210, "h": 297, "stampa": True},
+    {"id": "A3", "ime": "A3", "w": 297, "h": 420, "stampa": True},
+    {"id": "SRA3", "ime": "SRA3", "w": 320, "h": 450, "stampa": False},   # samo PDF, za štampariju
+]
+MARKA = 4.0       # dužina marke za sečenje, mm
+ZAZOR = 1.0       # marka počinje 1 mm od komada
+MAKS_DPI = 400    # slika veća od ovoga za svoju meru se smanji pre ugradnje
+
+PRAZNA = {"pozadina": "#FFFFFF", "objekti": []}
+PODRAZUMEVANO = {
+    "format": {"ime": "A5", "w": 148, "h": 210},
+    "napust": 3.0, "sigurno": 4.0, "vodice": True,
+    "strane": {"lice": {"scena": PRAZNA, "fabric": None}, "ledja": {"scena": PRAZNA, "fabric": None}},
+    "tabak": {"papir": "A4", "kolicina": 10, "razmak": 2.0, "margina": 5.0, "marke": True},
+}
+
+
+# ----------------------------------------------------------------- sređivanje
+
+def _broj(v, pod, lo, hi):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return pod
+    if math.isnan(v):
+        return pod
+    return max(lo, min(hi, v))
+
+
+def _boja(v, pod="#FFFFFF"):
+    if isinstance(v, str) and len(v) == 7 and v[0] == "#":
+        try:
+            int(v[1:], 16)
+            return v.upper()
+        except ValueError:
+            pass
+    return pod
+
+
+def _scena(s) -> dict:
+    s = s if isinstance(s, dict) else {}
+    obj = [o for o in (s.get("objekti") or []) if isinstance(o, dict)
+           and o.get("t") in ("tekst", "slika", "pravougaonik", "krug", "linija")]
+    return {"pozadina": _boja(s.get("pozadina"), "#FFFFFF"), "objekti": obj}
+
+
+def sredi(d: dict | None) -> dict:
+    """Dopuni i ograniči dokument: pokvaren prelom.json ne obara app."""
+    d = d if isinstance(d, dict) else {}
+    f = d.get("format") if isinstance(d.get("format"), dict) else dict(PODRAZUMEVANO["format"])
+    t = d.get("tabak") if isinstance(d.get("tabak"), dict) else {}
+    pt = PODRAZUMEVANO["tabak"]
+    papir = t.get("papir") if t.get("papir") in [p["id"] for p in PAPIRI] else pt["papir"]
+    strane = {}
+    for k in ("lice", "ledja"):
+        s = (d.get("strane") or {}).get(k) if isinstance(d.get("strane"), dict) else None
+        s = s if isinstance(s, dict) else {}
+        strane[k] = {"scena": _scena(s.get("scena")),
+                     "fabric": s.get("fabric") if isinstance(s.get("fabric"), dict) else None}
+    return {
+        "format": {"ime": str(f.get("ime") or "Ručno")[:30],
+                   "w": _broj(f.get("w"), 148, 20, 450), "h": _broj(f.get("h"), 210, 20, 450)},
+        "napust": _broj(d.get("napust"), 3.0, 0, 10),
+        "sigurno": _broj(d.get("sigurno"), 4.0, 0, 20),
+        "vodice": bool(d.get("vodice", True)),
+        "strane": strane,
+        "tabak": {"papir": papir,
+                  "kolicina": int(_broj(t.get("kolicina"), pt["kolicina"], 1, 9999)),
+                  "razmak": _broj(t.get("razmak"), pt["razmak"], 0, 20),
+                  "margina": _broj(t.get("margina"), pt["margina"], 0, 20),
+                  "marke": bool(t.get("marke", True))},
+    }
+
+
+def ima_ledja(d: dict) -> bool:
+    return bool(d["strane"]["ledja"]["scena"]["objekti"])
+
+
+# ----------------------------------------------------------------- raspored na tabaku
+
+def papir(pid: str) -> dict:
+    return next((p for p in PAPIRI if p["id"] == pid), PAPIRI[0])
+
+
+def raspored(d: dict) -> dict | None:
+    """
+    Najviše komada (sa napustom) na tabaku. Proba tabak uspravno i položeno i komad
+    uspravno i okrenut; pri istom broju bira uspravan tabak. Isto računa i pregledač
+    u kartici Tabak (samo za prikaz) - ovde je merodavno.
+    """
+    P, t = papir(d["tabak"]["papir"]), d["tabak"]
+    g, m, n = t["razmak"], t["margina"], d["napust"]
+    w, h = d["format"]["w"] + 2 * n, d["format"]["h"] + 2 * n
+    rub = (ZAZOR + MARKA) if t["marke"] else 0.0
+    najbolja = None
+    for pw, ph in ((P["w"], P["h"]), (P["h"], P["w"])):
+        for rot in (False, True):
+            a, b = (h, w) if rot else (w, h)
+            uw, uh = pw - 2 * m - 2 * rub, ph - 2 * m - 2 * rub
+            k, r = int((uw + g) // (a + g)), int((uh + g) // (b + g))
+            if k <= 0 or r <= 0:
+                continue
+            o = {"pw": pw, "ph": ph, "rot": rot, "k": k, "r": r, "a": a, "b": b, "n": k * r}
+            if najbolja is None or o["n"] > najbolja["n"]:
+                najbolja = o
+    if not najbolja:
+        return None
+    R = najbolja
+    R["ox"] = (R["pw"] - (R["k"] * R["a"] + (R["k"] - 1) * g)) / 2
+    R["oy"] = (R["ph"] - (R["r"] * R["b"] + (R["r"] - 1) * g)) / 2
+    R["mesta"] = [[R["ox"] + i * (R["a"] + g), R["oy"] + j * (R["b"] + g)]
+                  for j in range(R["r"]) for i in range(R["k"])]
+    R["tabaka"] = math.ceil(t["kolicina"] / R["n"])
+    R["polozeno"] = R["pw"] > R["ph"]
+    return R
+
+
+# ----------------------------------------------------------------- fontovi
+
+_FONTOVI: dict | None = None
+_RL_IMENA: dict[str, str] = {}
+
+
+def _stil(sti: str) -> str:
+    s = (sti or "").lower()
+    b = "bold" in s or "black" in s or "heavy" in s
+    i = "italic" in s or "oblique" in s
+    return {(False, False): "r", (True, False): "b", (False, True): "i", (True, True): "bi"}[(b, i)]
+
+
+def _pokrivenost(put: str) -> tuple[bool, bool]:
+    from reportlab.pdfbase.ttfonts import TTFont
+    m = TTFont("x", put).face.charToGlyph
+    return all(ord(c) in m for c in "čćđšžČĆĐŠŽ"), ord("Ћ") in m
+
+
+def _skeniraj(fascikla: str, grupa: str, fontovi: dict, kes: dict):
+    for put in sorted(glob.glob(os.path.join(fascikla, "*.ttf")) + glob.glob(os.path.join(fascikla, "*.TTF"))):
+        try:
+            if os.path.getsize(put) > 30_000_000:   # ogromni (CJK, emotikoni) ne trebaju letku
+                continue
+            kljuc = "%s|%d" % (put, os.path.getmtime(put))
+            if kljuc not in kes:
+                fam, sti = ImageFont.truetype(put, 10).getname()
+                lat, cir = _pokrivenost(put)       # reportlab mora da ga pročita, inače ne ide u PDF
+                kes[kljuc] = [fam, sti, lat, cir]
+            fam, sti, lat, cir = kes[kljuc]
+        except Exception:
+            continue
+        f = fontovi.setdefault(fam, {"ime": fam, "grupa": grupa, "stilovi": {}, "lat": lat, "cir": cir})
+        f["stilovi"].setdefault(_stil(sti), put)
+        if _stil(sti) == "r":
+            f["lat"], f["cir"] = lat, cir
+
+
+def fontovi(osvezi: bool = False) -> dict:
+    """Porodica -> {ime, grupa (ozi/moji/win), stilovi {r,b,i,bi: putanja}, lat, cir}. Keš u podaci/fontovi.json."""
+    global _FONTOVI
+    if _FONTOVI is not None and not osvezi:
+        return _FONTOVI
+    kes_put = os.path.join(OVDE, "podaci", "fontovi.json")
+    try:
+        with open(kes_put, "r", encoding="utf-8") as f:
+            kes = json.load(f)
+    except (OSError, ValueError):
+        kes = {}
+    out: dict = {}
+    _skeniraj(FONTOVI_APP, "ozi", out, kes)
+    _skeniraj(FONTOVI_MOJI, "moji", out, kes)
+    if os.path.isdir(FONTOVI_WIN):
+        _skeniraj(FONTOVI_WIN, "win", out, kes)
+    out = {k: v for k, v in out.items() if "r" in v["stilovi"] or v["stilovi"]}
+    for v in out.values():
+        v["stilovi"].setdefault("r", next(iter(v["stilovi"].values())))
+    try:
+        os.makedirs(os.path.dirname(kes_put), exist_ok=True)
+        with open(kes_put, "w", encoding="utf-8") as f:
+            json.dump(kes, f)
+    except OSError:
+        pass
+    _FONTOVI = out
+    return out
+
+
+def spisak_fontova() -> list[dict]:
+    """Za pregledač: Ožiljak prvi (njihovim redom), pa moji, pa Windows po abecedi."""
+    f = fontovi()
+    red = {"ozi": 0, "moji": 1, "win": 2}
+    def kljuc(v):
+        return (red[v["grupa"]], OZILJAK.index(v["ime"]) if v["ime"] in OZILJAK else 99, v["ime"].lower())
+    return [{"ime": v["ime"], "grupa": v["grupa"], "stilovi": sorted(v["stilovi"]), "lat": v["lat"], "cir": v["cir"]}
+            for v in sorted(f.values(), key=kljuc)]
+
+
+def put_fonta(ime: str, stil: str = "r") -> str | None:
+    v = fontovi().get(ime)
+    if not v:
+        return None
+    s = v["stilovi"]
+    return s.get(stil) or (s.get("b") if stil == "bi" else None) or s.get("r")
+
+
+def _rl_font(ime: str, b: bool, i: bool) -> str:
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    put = put_fonta(ime, ("b" if b else "") + ("i" if i else "") or "r") or put_fonta(OZILJAK[2])
+    if not put:
+        return "Helvetica"
+    if put not in _RL_IMENA:
+        nm = "F" + hashlib.md5(put.encode("utf-8")).hexdigest()[:10]
+        pdfmetrics.registerFont(TTFont(nm, put))
+        _RL_IMENA[put] = nm
+    return _RL_IMENA[put]
+
+
+# ----------------------------------------------------------------- slike
+
+def _filteri(im: Image.Image, f: dict | None) -> Image.Image:
+    """Isti filteri kao Fabric u pregledaču (svetlo/kontrast/zasićenje -1..1, crno-belo)."""
+    f = f or {}
+    sv, ko, za = (float(f.get(k) or 0) for k in ("svetlo", "kontrast", "zasicenje"))
+    cb = bool(f.get("cb"))
+    if not (sv or ko or za or cb):
+        return im
+    import numpy as np
+    a = np.asarray(im.convert("RGBA")).astype(np.float32)
+    rgb = a[..., :3]
+    if sv:                                    # Fabric Brightness: + v*255
+        rgb += sv * 255
+    if ko:                                    # Fabric Contrast
+        c = ko * 255
+        F = 259 * (c + 255) / (255 * (259 - c))
+        rgb[:] = F * (rgb - 128) + 128
+    if za:                                    # Fabric Saturation
+        mx = rgb.max(axis=2, keepdims=True)
+        rgb += (mx - rgb) * -za
+    if cb:                                    # Fabric Grayscale (average)
+        sr = rgb.mean(axis=2, keepdims=True)
+        rgb[:] = sr
+    a[..., :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def _slika_za(o: dict, slika_fn):
+    im = slika_fn(o.get("sid"))
+    if im is None:
+        return None
+    w_mm = abs(float(o.get("w", 1)) * float(o.get("sx", 1)))
+    h_mm = abs(float(o.get("h", 1)) * float(o.get("sy", 1)))
+    maks = (max(1, int(w_mm / 25.4 * MAKS_DPI)), max(1, int(h_mm / 25.4 * MAKS_DPI)))
+    if im.width > maks[0] * 1.05 or im.height > maks[1] * 1.05:
+        im = im.resize(maks, Image.LANCZOS)
+    return _filteri(im, o.get("filteri"))
+
+
+# ----------------------------------------------------------------- crtanje jedne strane
+
+def _boja_rl(c, h, alfa=1.0, puni=True):
+    from reportlab.lib.colors import HexColor
+    if not h or h == "transparent":
+        return False
+    try:
+        col = HexColor(h[:7])
+    except Exception:
+        return False
+    if puni:
+        c.setFillColor(col, alpha=alfa)
+    else:
+        c.setStrokeColor(col, alpha=alfa)
+    return True
+
+
+def _crtaj_objekat(c, o: dict, slika_fn):
+    from reportlab.lib.utils import ImageReader
+    t = o.get("t")
+    prov = _broj(o.get("prov"), 1.0, 0, 1)
+    c.saveState()
+    c.translate(float(o.get("cx", 0)), float(o.get("cy", 0)))
+    if o.get("ugao"):
+        c.rotate(float(o["ugao"]))            # y nadole: pozitivan ugao je u smeru kazaljke, kao u Fabricu
+    c.scale(float(o.get("sx", 1)) or 1e-6, float(o.get("sy", 1)) or 1e-6)
+    sw = float(o.get("sw") or 0)
+    ima_potez = sw > 0 and _boja_rl(c, o.get("potez"), prov, puni=False)
+    if ima_potez:
+        c.setLineWidth(sw)
+    if t == "pravougaonik":
+        w, h = float(o.get("w", 0)), float(o.get("h", 0))
+        puni = _boja_rl(c, o.get("boja"), prov)
+        r = float(o.get("rx") or 0)
+        if r > 0:
+            c.roundRect(-w / 2, -h / 2, w, h, r, stroke=int(ima_potez), fill=int(puni))
+        else:
+            c.rect(-w / 2, -h / 2, w, h, stroke=int(ima_potez), fill=int(puni))
+    elif t == "krug":
+        r = float(o.get("r", 0))
+        puni = _boja_rl(c, o.get("boja"), prov)
+        c.circle(0, 0, r, stroke=int(ima_potez), fill=int(puni))
+    elif t == "linija":
+        if ima_potez:
+            c.line(float(o["x1"]), float(o["y1"]), float(o["x2"]), float(o["y2"]))
+    elif t == "slika":
+        im = _slika_za(o, slika_fn)
+        if im is not None:
+            w, h = float(o.get("w", 0)), float(o.get("h", 0))
+            c.saveState()
+            c.translate(-w / 2, h / 2)
+            c.scale(1, -1)                    # slika se crta u y-nagore, ovde je y nadole
+            if prov < 1:
+                c.setFillAlpha(prov)
+            c.drawImage(ImageReader(im), 0, 0, w, h, mask="auto")
+            c.restoreState()
+    elif t == "tekst":
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        ime = _rl_font(o.get("font") or "", bool(o.get("b")), bool(o.get("i")))
+        vel = float(o.get("vel", 12))
+        razmak = float(o.get("razmak") or 0)
+        w = float(o.get("w", 0))
+        _boja_rl(c, o.get("boja") or "#000000", prov)
+        for red in o.get("redovi") or []:
+            tekst = str(red.get("t", ""))
+            if not tekst:
+                continue
+            sirina = stringWidth(tekst, ime, vel) + razmak * max(0, len(tekst) - 1)
+            por = o.get("poravnanje")
+            x = -w / 2 + ((w - sirina) / 2 if por == "center" else (w - sirina) if por == "right" else 0)
+            c.saveState()
+            c.translate(x, float(red.get("y", 0)))
+            c.scale(1, -1)
+            to = c.beginText(0, 0)
+            to.setFont(ime, vel)
+            if razmak:
+                to.setCharSpace(razmak)
+            to.textOut(tekst)
+            c.drawText(to)
+            c.restoreState()
+    c.restoreState()
+
+
+def crtaj_stranu(c, d: dict, strana: str, slika_fn):
+    """Strana sa napustom u tekućem koordinatnom sistemu (mm, y nadole, 0,0 = ugao napusta)."""
+    n = d["napust"]
+    W, H = d["format"]["w"] + 2 * n, d["format"]["h"] + 2 * n
+    sc = d["strane"][strana]["scena"]
+    c.saveState()
+    p = c.beginPath()
+    p.rect(0, 0, W, H)
+    c.clipPath(p, stroke=0, fill=0)
+    if _boja_rl(c, sc["pozadina"]):
+        c.rect(0, 0, W, H, stroke=0, fill=1)
+    for o in sc["objekti"]:
+        try:
+            _crtaj_objekat(c, o, slika_fn)
+        except (TypeError, ValueError, KeyError):
+            continue                          # jedan pokvaren objekat ne kvari ceo letak
+    c.restoreState()
+
+
+# ----------------------------------------------------------------- PDF tabaka
+
+def _marke(c, R, d):
+    n = d["napust"]
+    g = d["tabak"]["razmak"]
+    gx = R["ox"] + R["k"] * R["a"] + (R["k"] - 1) * g
+    gy = R["oy"] + R["r"] * R["b"] + (R["r"] - 1) * g
+    c.setStrokeColorRGB(0, 0, 0)
+    c.setLineWidth(0.1)
+    for i in range(R["k"]):
+        x0 = R["ox"] + i * (R["a"] + g)
+        for x in (x0 + n, x0 + R["a"] - n):
+            c.line(x, R["oy"] - ZAZOR, x, R["oy"] - ZAZOR - MARKA)
+            c.line(x, gy + ZAZOR, x, gy + ZAZOR + MARKA)
+    for j in range(R["r"]):
+        y0 = R["oy"] + j * (R["b"] + g)
+        for y in (y0 + n, y0 + R["b"] - n):
+            c.line(R["ox"] - ZAZOR, y, R["ox"] - ZAZOR - MARKA, y)
+            c.line(gx + ZAZOR, y, gx + ZAZOR + MARKA, y)
+
+
+def pdf(d: dict, slika_fn, strane: list[str] | None = None, tabaka: int | None = None) -> tuple[bytes, dict]:
+    """
+    PDF tabaka. `strane`: koje strane redom (podrazumevano lice, pa poleđina ako postoji,
+    naizmenično po tabaku). Poleđina je preslikana levo-desno (okretanje po dužoj ivici).
+    Vraća (bajtovi, raspored).
+    """
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+    R = raspored(d)
+    if R is None:
+        raise ValueError("Format sa napustom ne staje na izabrani tabak.")
+    if strane is None:
+        strane = ["lice", "ledja"] if ima_ledja(d) else ["lice"]
+    n_tab = tabaka or R["tabaka"]
+    b = io.BytesIO()
+    c = canvas.Canvas(b, pagesize=(R["pw"] * mm, R["ph"] * mm))
+    c.setTitle("Košnica Print - Prelom")
+    W, H = d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"]
+    for s in strane:                                    # svaka strana jednom, kao XObject
+        c.beginForm("strana_" + s, 0, 0, W, H)
+        crtaj_stranu(c, d, s, slika_fn)
+        c.endForm()
+    for _ in range(n_tab):
+        for s in strane:
+            c.saveState()
+            c.translate(0, R["ph"] * mm)
+            c.scale(mm, -mm)                            # mm, y nadole, kao u pregledaču
+            for x, y in R["mesta"]:
+                c.saveState()
+                if s == "ledja":
+                    x = R["pw"] - x - R["a"]
+                if not R["rot"]:
+                    c.translate(x, y)
+                elif s == "ledja":
+                    c.translate(x, y + R["b"])
+                    c.rotate(-90)
+                else:
+                    c.translate(x + R["a"], y)
+                    c.rotate(90)
+                c.doForm("strana_" + s)
+                c.restoreState()
+            if d["tabak"]["marke"]:
+                if s == "ledja":                         # marke se ogledaju zajedno sa komadima
+                    c.translate(R["pw"], 0)
+                    c.scale(-1, 1)
+                _marke(c, R, d)
+            c.restoreState()
+            c.showPage()
+    c.save()
+    return b.getvalue(), R
+
+
+def pdf_komada(d: dict, slika_fn, strana: str = "lice") -> bytes:
+    """Jedan komad sa napustom (za pregled u biblioteci)."""
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+    W, H = d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"]
+    b = io.BytesIO()
+    c = canvas.Canvas(b, pagesize=(W * mm, H * mm))
+    c.translate(0, H * mm)
+    c.scale(mm, -mm)
+    crtaj_stranu(c, d, strana, slika_fn)
+    c.showPage()
+    c.save()
+    return b.getvalue()
+
+
+def iscrtaj(pdf_bajtovi: bytes, dpi: float) -> list[Image.Image]:
+    """Strane PDF-a kao slike (za štampu i pregled)."""
+    import fitz
+    out = []
+    with fitz.open(stream=pdf_bajtovi, filetype="pdf") as doc:
+        for p in doc:
+            pm = p.get_pixmap(dpi=int(dpi), alpha=False)
+            out.append(Image.frombytes("RGB", (pm.width, pm.height), pm.samples))
+    return out
+
+
+def provera(d: dict, strana: str = "lice", slika_fn=None) -> list[str]:
+    """Upozorenja pre štampe: tekst van sigurne zone, slika sa malo tačaka."""
+    out = []
+    n, s = d["napust"], d["sigurno"]
+    x0, y0 = n + s, n + s
+    x1, y1 = n + d["format"]["w"] - s, n + d["format"]["h"] - s
+    for o in d["strane"][strana]["scena"]["objekti"]:
+        try:
+            if o["t"] == "tekst":
+                hw, hh = abs(o["w"] * o["sx"]) / 2, abs(o["h"] * o["sy"]) / 2
+                a = math.radians(float(o.get("ugao") or 0))
+                ex = hw * abs(math.cos(a)) + hh * abs(math.sin(a))
+                ey = hw * abs(math.sin(a)) + hh * abs(math.cos(a))
+                if o["cx"] - ex < x0 - 0.1 or o["cx"] + ex > x1 + 0.1 or o["cy"] - ey < y0 - 0.1 or o["cy"] + ey > y1 + 0.1:
+                    prvi = ((o.get("redovi") or [{}])[0].get("t") or "")[:30]
+                    out.append("Tekst izlazi iz sigurne zone: „%s“" % prvi)
+            elif o["t"] == "slika" and slika_fn:
+                im = slika_fn(o.get("sid"))
+                if im is None:
+                    continue
+                dpi = im.width / (abs(o["w"] * o["sx"]) / 25.4)
+                if dpi < 200:
+                    out.append("Slika ima %d dpi: „%s“" % (dpi, o.get("ime") or "slika"))
+        except (KeyError, TypeError, ZeroDivisionError, ValueError):
+            continue
+    return out

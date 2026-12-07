@@ -62,6 +62,18 @@ Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje).
 - „Sačuvaj šolju“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno).
 - Šolja ima svoj Nedavno i svoju biblioteku, kao Printer.
 
+## 7. Prelom (od 1.8.0)
+Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen na **tabak**. Tab je između Printera i Šolje.
+- **Strana** (kartica): format A6, A5, DL, A4, Vizitka 85×55, Razglednica 148×105, Kvadrat 148×148 ili svoj (š × v mm), uspravno/položeno; boja pozadine; **napust** (podrazumevano 3 mm) i **sigurna zona** (4 mm); vodice (rez crveno, sigurna zona isprekidano, napust posvetljen). Promena formata ne pomera elemente (ostaju od gornjeg levog ugla); promena napusta pomera sve elemente obe strane zajedno.
+- **Lice / Poleđina** iznad platna; svaka strana ima svoje elemente i svoje Poništi/Ponovi (Ctrl+Z / Ctrl+Y). Poleđina bez elemenata = jednostrano.
+- **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
+- **Element** (kartica): X, Y, širina, visina u mm od ivice reza; rotacija; providnost; poravnanje na komad (levo/sredina/desno, gore/sredina/dole); napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: svetlo, kontrast, zasićenje, crno-belo, „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje.
+- **Fontovi:** Ožiljak (Special Elite, Saira Stencil One, IBM Plex Sans, Courier Prime, Ruslan Display, Inter) idu uz app; dodati (+ pored fonta, TTF) idu u `podaci/fontovi`; zatim Windows fontovi. Ispod fonta piše ako nema ČĆĐŠŽ ili ćirilicu. Pregled i PDF koriste isti TTF fajl.
+- **Tabak** (kartica): A4, A3 ili SRA3; komada, razmak, margina, marke za sečenje; app sama okreće tabak i komad da stane najviše i piše „Po tabaku“ i „Tabaka“. Ispod je provera: tekst van sigurne zone, slika ispod 200 dpi. SRA3 ide samo u PDF (za štampariju).
+- **Štampaj** → potvrda (broj tabaka, upozorenja) → lice na svim tabacima; ako ima poleđina, app kaže da se tabaci okrenu po dužoj ivici i vrate, pa štampa poleđinu (preslikanu levo-desno). Štampa na štampač i papir Printera, sa kalibracijom; ne štampa na L8050. A3 se traži od drajvera.
+- **PDF** → ceo tabak (lice, poleđina naizmenično) u `izlaz/prelom_YYYYMMDD_HHMMSS.pdf`, fontovi ugrađeni, slike iz originala (najviše 400 dpi za svoju meru).
+- **Sačuvaj** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara (slike idu u Nedavno). Prelom ima svoj Nedavno i biblioteku.
+
 ## Nedavno i Biblioteka
 - **Ctrl + točkić** iznad Nedavno ili Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
 
@@ -71,5 +83,6 @@ Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje).
 - Štampa samo na Windows-u.
 
 ## Nije urađeno / nije provereno
+- Prelom na Windows-u: štampa lica i poleđine, A3 iz drajvera, Windows fontovi u PDF-u.
 - Printer na Windows-u: štampa, položen list, bez ivica (traženje A4 bez ivica u Epsonovom drajveru).
 - Pristup spolja preko Cloudflare Tunnel-a + Access — dogovoren pravac, nije počet.

@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.7.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.8.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 07.12 (1.8.0): modul **Prelom** po simulaciji https://claude.ai/artifact/R3GnRBifTo8HnpBkKQZ7af (SPEC §7), tab između Printera i Šolje: Fabric.js 5.3.0 (`static/fabric.min.js`) crta, `prelom.py` pravi PDF (reportlab, ugrađeni fontovi, slike iz originala) i štampu (isti PDF kroz pymupdf, 300 dpi); lice/poleđina, napust, sigurna zona, tabak A4/A3/SRA3 sa markama, fontovi Ožiljka u `fontovi/`, dodavanje TTF-a, biblioteka preloma. Proveren na Linux-u (testovi, pregledač, PDF upoređen sa platnom); štampa na Windows-u nije probana. Iz simulacije nije preneto: režim „Deo tabaka“, biblioteka Klijenti/Pozadine/Paterni, panel slojeva i meni na desni klik.
 - 07.12 (1.7.0): modul **Šolja** po simulaciji https://claude.ai/artifact/PxzrUnG9XjVFLasbzbXW1F (SPEC §6): editor 210 × 100 mm, 3D šolja, Tabak 1–3, štampa samo na L8050 sa zapamćenim drajverom, biblioteka šolja; Ramić/Printer ne štampaju na L8050. Ctrl + točkić za veličinu sličica u Nedavno i Biblioteci. Proveren na Linux-u (testovi, pregledač); štampa na L8050 nije probana.
 - 07.12 (1.6.9): redosled Printer · Šolja · Magnet · Ramić; Podešavanja sa tabovima delova app (posebno po modulu, zajedničko svuda), beli rub prebačen u Ramić → Slike, Dnevnik izlistan u Podešavanjima (bez posebnog prozora). Na laptopu instalirano 07.12 (Python 3.14, `D:\VAJB\kosnica-print`).
 - 07.12 (1.6.8): bez broja pored „Nedavno“ (novo pravilo UI26).
@@ -31,7 +32,6 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 
 ## Otvoreno
 - Sadržaj tabova Magneti i Šolja nije definisan.
-- **Prelom** (letci, lifleti, vizitke, plakati — 04.12.2026): simulacija https://claude.ai/artifact/R3GnRBifTo8HnpBkKQZ7af čeka potvrdu (R11). Dogovoreno: zaseban modul (editor ide i na sajt), naši fontovi izdvojeni + set Google fontova + uvoz svog fonta. Predlog tehnike: Fabric.js samo crta i čuva scenu (JSON u mm); PDF za štampu pravi Python (reportlab, fontovi ugrađeni, slike iz originala) — pravilo „ništa od obrade u pregledaču“ ostaje.
 - Tunnel: pre otvaranja spolja — Ugasi samo sa 127.0.0.1, sakriti „Izaberi fasciklu…“.
 - Stari `podaci/dnevnik.log` može da se obriše.
 
@@ -39,6 +39,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Mera šolje privremeno Ø 8,2 × 9,6 cm (`solja.SOLJA`; Mirko meri u radionici).
 
 ## Nije provereno
+- 1.8.0 Prelom na Windows-u: štampa lica pa poleđine (okretanje po dužoj ivici), A3 iz drajvera, Windows fontovi u PDF-u (TTC i OTF/CFF se ne vide).
 - 1.7.0 Šolja na Windows-u: Epsonov prozor iz „Zapamti podešavanja drajvera…“, da li vraćen DEVMODE nosi ogledalo, štampa na L8050, fontovi.
 - 1.6.7: da li Epson drajver prihvata kopije iz DEVMODE (dnevnik `kopije_drajver`), i koliko traje slanje.
 - 1.6.0 Printer na Windows-u: štampa jedne slike (uspravno i položeno), više slika, A4 bez ivica u Epsonovom drajveru (`papir_bez_ivica` traži ime sa „bez ivica“/„borderless“), mera posle kalibracije.

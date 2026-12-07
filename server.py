@@ -31,6 +31,7 @@ import profili
 import tabak
 import printer
 import solja
+import prelom
 import prozor
 import version
 
@@ -133,7 +134,7 @@ def _modul() -> str:
         m = request.headers.get("X-Modul") or request.args.get("modul")
     except RuntimeError:            # van zahteva (testovi, start)
         m = None
-    return m if m in ("printer", "solja") else "ramic"
+    return m if m in ("printer", "solja", "prelom") else "ramic"
 
 
 def _red(modul: str | None = None) -> list[str]:
@@ -854,9 +855,9 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "svi_papiri", "obrezi_rub",
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "svi_papiri", "obrezi_rub",
               "skupljanje", "modul"):
-        if k == "modul" and t.get(k) not in ("ramic", "printer", "magneti", "solja"):
+        if k == "modul" and t.get(k) not in ("ramic", "printer", "prelom", "magneti", "solja"):
             continue
         if k in t:
             a[k] = t[k]
@@ -965,7 +966,7 @@ def izaberi_fasciklu():
     """
     za = request.args.get("za")
     put, greska = _izbor_fascikle("Izaberi fasciklu za biblioteku",
-                                  _koren(za if za in ("printer", "solja") else "ramic"))
+                                  _koren(za if za in ("printer", "solja", "prelom") else "ramic"))
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka":
@@ -1054,7 +1055,8 @@ def pregledaj():
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
     priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
-                or os.path.isfile(os.path.join(pun, "solja.json")))   # sačuvana šolja se otvara cela
+                or os.path.isfile(os.path.join(pun, "solja.json"))     # sačuvana šolja se otvara cela
+                or os.path.isfile(os.path.join(pun, "prelom.json")))   # i prelom
     try:
         for ime in sorted(os.listdir(pun)):
             if priprema and not ime.lower().startswith("izvor."):
@@ -1064,7 +1066,8 @@ def pregledaj():
                 fascikle.append({"ime": ime,
                                  "put": os.path.join(rel, ime).replace("\\", "/"),
                                  "priprema": os.path.isfile(os.path.join(p, "priprema.json")),
-                                 "solja": os.path.isfile(os.path.join(p, "solja.json"))})
+                                 "solja": os.path.isfile(os.path.join(p, "solja.json")),
+                                 "prelom": os.path.isfile(os.path.join(p, "prelom.json"))})
             elif os.path.splitext(ime)[1].lower() in SLIKOVNI:
                 slike.append({"ime": ime,
                               "put": os.path.join(rel, ime).replace("\\", "/"),
@@ -1136,7 +1139,8 @@ def _koren(modul: str | None = None):
     """Fascikla biblioteke: Ramić i Printer imaju svaki svoju (Mirko, 07.12.2026)."""
     a = profili.app_iz(profili.ucitaj())
     m = modul or _modul()
-    return a.get({"printer": "biblioteka_printer", "solja": "biblioteka_solja"}.get(m, "biblioteka"))
+    return a.get({"printer": "biblioteka_printer", "solja": "biblioteka_solja",
+                  "prelom": "biblioteka_prelom"}.get(m, "biblioteka"))
 
 
 @app.get("/api/biblioteka")
@@ -1756,6 +1760,222 @@ def solja_otvori():
     return jsonify({"ok": True, "dizajn": dz})
 
 
+# ------------------------------------------------------------- prelom (letak, vizitka..., SPEC §7)
+
+PRELOM_FAJL = os.path.join(OVDE, "podaci", "prelom.json")
+DMPAPER_A3 = 8
+
+
+def _prelom_dok() -> dict:
+    try:
+        with open(PRELOM_FAJL, "r", encoding="utf-8") as f:
+            return prelom.sredi(json.load(f))
+    except (OSError, ValueError):
+        return prelom.sredi(None)
+
+
+def _prelom_upisi(dok: dict):
+    os.makedirs(os.path.dirname(PRELOM_FAJL), exist_ok=True)
+    tmp = PRELOM_FAJL + ".cuva"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dok, f, ensure_ascii=False)
+    os.replace(tmp, PRELOM_FAJL)
+
+
+@app.get("/api/prelom")
+def prelom_stanje():
+    return jsonify({"ok": True, "dok": _prelom_dok(), "formati": prelom.FORMATI, "papiri": prelom.PAPIRI,
+                    "fontovi": prelom.spisak_fontova()})
+
+
+@app.post("/api/prelom")
+def prelom_cuvaj():
+    t = request.get_json(force=True, silent=True) or {}
+    dok = prelom.sredi(t.get("dok"))
+    _prelom_upisi(dok)
+    return jsonify({"ok": True})
+
+
+@app.get("/api/prelom/font")
+def prelom_font():
+    """TTF za pregledač: isti fajl koji ide u PDF, pa su mere slova iste."""
+    put = prelom.put_fonta(request.args.get("ime", ""), request.args.get("s", "r"))
+    if not put or not os.path.isfile(put):
+        return jsonify({"greska": "nema fonta"}), 404
+    odg = send_file(put, mimetype="font/ttf")
+    odg.headers["Cache-Control"] = "max-age=86400"
+    return odg
+
+
+@app.post("/api/prelom/font")
+def prelom_dodaj_font():
+    """Mirkov font (.ttf) ide u podaci/fontovi; reportlab mora da ga pročita, inače ne ide u PDF."""
+    f = request.files.get("fajl")
+    if not f or not f.filename.lower().endswith(".ttf"):
+        return jsonify({"ok": False, "poruka": "Treba TTF fajl (.ttf)."}), 400
+    os.makedirs(prelom.FONTOVI_MOJI, exist_ok=True)
+    ime = biblioteka._bezbedno(os.path.splitext(os.path.basename(f.filename))[0]) + ".ttf"
+    put = os.path.join(prelom.FONTOVI_MOJI, ime)
+    f.save(put)
+    try:
+        prelom._pokrivenost(put)
+    except Exception:
+        os.remove(put)
+        return jsonify({"ok": False, "poruka": "Ovaj font ne može da ide u PDF (verovatno OpenType/CFF)."}), 400
+    dnevnik.upisi("prelom", "dodat font " + ime)
+    return jsonify({"ok": True, "fontovi": prelom.spisak_fontova() if prelom.fontovi(True) else []})
+
+
+def _prelom_slika(sid):
+    return _solja_slika(sid)          # original sa providnošću (isti keš kao Šolja)
+
+
+def _prelom_pdf(dok: dict, strane=None, tabaka=None):
+    return prelom.pdf(dok, _prelom_slika, strane, tabaka)
+
+
+@app.post("/api/prelom/provera")
+def prelom_provera():
+    t = request.get_json(force=True, silent=True) or {}
+    dok = prelom.sredi(t.get("dok")) if t.get("dok") else _prelom_dok()
+    R = prelom.raspored(dok)
+    return jsonify({"ok": True, "upozorenja": prelom.provera(dok, "lice", _prelom_slika)
+                    + prelom.provera(dok, "ledja", _prelom_slika),
+                    "raspored": R and {k: R[k] for k in ("pw", "ph", "rot", "k", "r", "n", "tabaka", "polozeno")},
+                    "ledja": prelom.ima_ledja(dok)})
+
+
+@app.post("/api/prelom/pdf")
+def prelom_napravi_pdf():
+    dok = _prelom_dok()
+    try:
+        b, R = _prelom_pdf(dok)
+    except ValueError as e:
+        return jsonify({"ok": False, "poruka": str(e)}), 400
+    ime = "prelom_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
+    os.makedirs(IZLAZ, exist_ok=True)
+    with open(os.path.join(IZLAZ, ime), "wb") as f:
+        f.write(b)
+    dnevnik.upisi("prelom pdf", ime, tabaka=R["tabaka"], po_tabaku=R["n"])
+    return jsonify({"ok": True, "ime": ime})
+
+
+@app.post("/api/prelom/stampaj")
+def prelom_stampaj():
+    """Jedna strana (lice ili poleđina) na svim tabacima; poleđina ide posle okretanja papira."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    t0 = time.time()
+    t = request.get_json(force=True, silent=True) or {}
+    strana = "ledja" if t.get("strana") == "ledja" else "lice"
+    dok = _prelom_dok()
+    P = prelom.papir(dok["tabak"]["papir"])
+    if not P["stampa"]:
+        return jsonify({"ok": False, "poruka": "%s se ne štampa ovde: napravi PDF za štampariju." % P["ime"]}), 400
+    d = profili.ucitaj()
+    ime, _, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
+    pp = printer.sredi(d.get("printer"))       # Prelom štampa na papir Printera
+    f = profili.faktor(d)
+    try:
+        b, R = _prelom_pdf(dok, [strana], 1)
+        sl = prelom.iscrtaj(b, 300)[0]
+        lst = (R["pw"], R["ph"])
+        m = printer.kalibrisi([0, 0, lst[0], lst[1]], lst, f)
+        if R["polozeno"]:                       # štampač dobija uspravan list
+            m = printer.na_uspravan(m, lst)
+            sl = sl.rotate(90, expand=True)
+        izv = stampa_win.odstampaj_listove([[(sl, m)]], stampac=ime, medij=pp["medij"], ulaz=ulaz,
+                                           kopija=R["tabaka"], probno=bool(t.get("probno")),
+                                           format_papira=DMPAPER_A3 if P["id"] == "A3" else None,
+                                           naziv="Košnica Print - Prelom")
+    except Exception as e:
+        dnevnik.greska("stampa", e, "prelom %s na %s" % (strana, ime))
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    izv["ok"] = True
+    dnevnik.upisi("stampa", "prelom %s: %d tabaka %s, %s" % (strana, izv.get("listova", 0), P["ime"], ime),
+                  sekundi_ukupno=round(time.time() - t0, 1),
+                  upozorenja="; ".join(izv.get("upozorenja") or []) or None)
+    return jsonify(izv)
+
+
+@app.post("/api/prelom/sacuvaj")
+def prelom_sacuvaj():
+    """Prelom u biblioteku: fascikla sa prelom.json, slikama i pregledom lica."""
+    t = request.get_json(force=True, silent=True) or {}
+    naziv = biblioteka._bezbedno(t.get("naziv") or "Prelom")
+    koren = _koren("prelom")
+    os.makedirs(koren, exist_ok=True)
+    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
+    os.makedirs(os.path.join(put, "slike"))
+    dok = _prelom_dok()
+    for s in dok["strane"].values():
+        for o in s["scena"]["objekti"]:
+            if o.get("t") == "slika" and o.get("sid") in SLIKE:
+                src = SLIKE[o["sid"]]["putanja"]
+                ime = o["sid"] + os.path.splitext(src)[1].lower()
+                dest = os.path.join(put, "slike", ime)
+                if not os.path.exists(dest):
+                    shutil.copy2(src, dest)
+                o["fajl"] = "slike/" + ime
+                o["ime"] = SLIKE[o["sid"]]["ime"]
+    with open(os.path.join(put, "prelom.json"), "w", encoding="utf-8") as f:
+        json.dump(dok, f, ensure_ascii=False)
+    try:
+        prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0].save(
+            os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
+    except Exception as e:
+        dnevnik.greska("prelom", e, "pregled")
+    dnevnik.upisi("prelom", "sačuvan " + os.path.basename(put))
+    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
+
+
+def _zameni_sid(fab, stari: str, novi: str):
+    """Fabric JSON: slika nosi sid i adresu; posle otvaranja iz biblioteke sid je nov."""
+    if isinstance(fab, dict):
+        if fab.get("type") == "image" and fab.get("sid") == stari:
+            fab["sid"] = novi
+            fab["src"] = "/api/solja/slika/%s?w=1600" % novi
+        for v in fab.values():
+            _zameni_sid(v, stari, novi)
+    elif isinstance(fab, list):
+        for v in fab:
+            _zameni_sid(v, stari, novi)
+
+
+@app.post("/api/prelom/otvori")
+def prelom_otvori():
+    """Otvori sačuvan prelom: slike idu u Nedavno (Prelom), dokument postaje tekući."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        put = _unutar(_koren("prelom"), t.get("put", ""))
+        with open(os.path.join(put, "prelom.json"), "r", encoding="utf-8") as f:
+            dok = prelom.sredi(json.load(f))
+    except (ValueError, OSError):
+        return jsonify({"ok": False, "poruka": "Prelom nije pronađen."}), 404
+    novi = {}
+    for s in dok["strane"].values():
+        for o in s["scena"]["objekti"]:
+            if o.get("t") != "slika" or not o.get("fajl"):
+                continue
+            if o["fajl"] not in novi:
+                src = os.path.join(put, o["fajl"])
+                if not os.path.isfile(src):
+                    continue
+                os.makedirs(RADNA, exist_ok=True)
+                dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
+                shutil.copy2(src, dest)
+                novi[o["fajl"]] = _upisi(o.get("ime") or os.path.basename(src), dest)["id"]
+            stari, o["sid"] = o.get("sid"), novi[o["fajl"]]
+            _zameni_sid(s["fabric"], stari, o["sid"])
+    _prelom_upisi(dok)
+    _sacuvaj_red()
+    return jsonify({"ok": True, "dok": dok})
+
+
 def vec_radi(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(0.4)
@@ -1798,6 +2018,7 @@ if __name__ == "__main__":
     if "--restart" not in sys.argv and update.on_start():
         sys.exit(0)  # V5 git klon: povučena nova verzija je pokrenuta, ona otvara prozor
     ucitaj_red()  # posle provere da li app već radi: drugi klik ne dira radne kopije
+    threading.Thread(target=prelom.fontovi, daemon=True).start()   # Windows fontovi za Prelom, keš u podaci/fontovi.json
     d, r = _stanje()
     print("Priprema magneta")
     print("  ram        %s  (prozor %.2f x %.2f, rez %.2f x %.2f)"

@@ -1,0 +1,10 @@
+Fontovi radionice Ožiljak za modul Prelom (svi slobodni za ugradnju u PDF i deljenje):
+
+Special Elite          Apache License 2.0     github.com/google/fonts (apache/specialelite)
+Saira Stencil One      SIL Open Font License  github.com/google/fonts (ofl/sairastencilone)
+Courier Prime          SIL Open Font License  github.com/google/fonts (ofl/courierprime)
+Ruslan Display         SIL Open Font License  github.com/google/fonts (ofl/ruslandisplay)
+Inter (promenljivi)    SIL Open Font License  github.com/google/fonts (ofl/inter)
+IBM Plex Sans          SIL Open Font License  github.com/IBM/plex (packages/plex-sans)
+
+Fontovi koje Mirko doda iz app idu u podaci/fontovi, ne ovde.

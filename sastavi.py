@@ -8,6 +8,8 @@ Interfejs se pise u tri fajla da bi se nalazilo sta se menja:
     static/deo_skripta.html  <script> i zatvaranje strane
     static/ikone.svg         Tabler sprajt, ulepljuje se umesto __SPRAJT__
     static/appwindow.js      VAJB modul (desni klik, P3), ulepljuje se pre skripte
+    static/deo_solja.js      Šolja, ulepljuje se na // __SOLJA__ u deo_skripta.html
+    static/deo_prelom.js     Prelom, ulepljuje se na // __PRELOM__
 
 CSS i JS se ulepljuju u index.html, pa nema spoljnih fajlova koje bi
 pregledac mogao da drzi u kesu (zato UI11 ovde nema sta da resava).
@@ -34,7 +36,8 @@ def main():
     strana = (procitaj("deo_glava.html")
               + telo.replace("__SPRAJT__", procitaj("ikone.svg").strip())
               + "<script>\n" + procitaj("appwindow.js").strip() + "\n</script>\n"  # VAJB modul (P3), ulepljen
-              + procitaj("deo_skripta.html").replace("// __SOLJA__", procitaj("deo_solja.js")))
+              + procitaj("deo_skripta.html").replace("// __SOLJA__", procitaj("deo_solja.js"))
+              .replace("// __PRELOM__", procitaj("deo_prelom.js")))
     put = os.path.join(S, "index.html")
     with open(put, "w", encoding="utf-8", newline="\n") as f:
         f.write(strana)

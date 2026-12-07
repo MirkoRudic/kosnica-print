@@ -438,7 +438,8 @@ def odstampaj_list_solja(ime: str, sacuvano: dict, slika: Image.Image, kopija: i
 # ----------------------------------------------------------------- printer
 
 def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
-                      bez_ivica=False, probno=False, kopija=1) -> dict:
+                      bez_ivica=False, probno=False, kopija=1, format_papira=None,
+                      naziv="Košnica Print - Printer") -> dict:
     """
     Modul Printer. `strane` - lista strana, svaka lista (PIL slika, [x, y, w, h] u mm
     na USPRAVNOM A4, kalibracija već primenjena). Kopije su već ponovljene strane.
@@ -447,13 +448,14 @@ def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
     `kopija` - koliko puta ceo komplet. Prvo se traži od drajvera (DEVMODE Copies + Collate),
     pa velika slika ide u spooler samo jednom (07.12.2026: 5 kopija = 5 x ~30 MB je bilo sporo);
     ako drajver ne prihvati, strane se ponove.
+    `format_papira` - DMPAPER šifra (Prelom: A3 = 8); bez nje A4.
     """
     import time
     t0 = time.time()
     ime = stampac or podrazumevani()
     papir = papir_bez_ivica(ime) if bez_ivica else None
     kopija = max(1, int(kopija))
-    l = List(ime, medij, ulaz, papir, kopija)
+    l = List(ime, medij, ulaz, papir or format_papira, kopija)
     drajver = l.kopija == kopija
     if not drajver:
         strane = list(strane) * kopija
@@ -476,7 +478,7 @@ def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
     if probno:
         l.dc.DeleteDC()
         return izv
-    l.pocni("Košnica Print - Printer")
+    l.pocni(naziv)
     for strana in strane:
         l.nova_strana()
         for sl, (x, y, w, h) in strana:

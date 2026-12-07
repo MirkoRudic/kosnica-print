@@ -21,6 +21,9 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `printer.py` | modul Printer (SPEC §5): raspored jedne ili više slika na A4 (`raspored`, `ids_mesta`), slika u mestu (`u_mesto`), kalibracija oko sredine lista, okret položenog lista za štampač; podešavanja u `profili.json` → `printer` |
 | `solja.py` | modul Šolja (SPEC §6): papir 210 × 100 mm i A4 sa 1–3 šolje, slike sa providnošću, tekst kroz Windows fontove (`FONTOVI`), rotacija; dizajn u `podaci/solja.json` |
 | `static/deo_solja.js` | JS Šolje; `sastavi.py` ga ulepljuje na mesto `// __SOLJA__` u `deo_skripta.html`. Id-jevi Šolje počinju sa `so-` (`s-` je zauzet prozorom za štampu) |
+| `prelom.py` | modul Prelom (SPEC §7): dokument (`sredi`), raspored na tabaku (`raspored`), PDF tabaka sa napustom, markama i poleđinom (`pdf`), fontovi (`fontovi/` Ožiljak, `podaci/fontovi` dodati, Windows), provera; dokument u `podaci/prelom.json` |
+| `static/deo_prelom.js` | JS Preloma (Fabric.js); `sastavi.py` ga ulepljuje na `// __PRELOM__`. Id-jevi počinju sa `pl-` |
+| `static/fabric.min.js` | Fabric.js 5.3.0 (MIT, `fabric.LICENSE.txt`); učitava se tek kad se otvori Prelom |
 | `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
@@ -75,7 +78,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **P1** | (01.12.2026) radi kao `pythonw.exe` iz git klona; prečicu pravi `PripremaMagneta.vbs`; sopstveni .exe tek uz P8. |
 | **P4/UI18** | (07.12.2026, simulacija Printer) zaglavlje ima logo i ime levo (UI18 kaže bez), delove app u sredini, Podešavanja i Ugasi desno. Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
-| **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. |
+| **UI17** | (01.12.2026) nema Poništi/Ponovi; podešavanja slike se menjaju klizačima i čuvaju se. Prelom je editor i ima Poništi/Ponovi po strani (1.8.0). |
 | **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
@@ -92,6 +95,15 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Ogledalo i boje za sublimaciju su u **privatnom delu DEVMODE-a** Epsona i ne mogu se nametnuti iz koda: `stampa_win.zapamti_podesavanja` (DocumentProperties sa DM_IN_PROMPT) pamti javna polja + `DriverData` (base64) u `profili.json` → `solja.drajver`; `devmode_iz` ih vraća. Druga verzija drajvera (druga dužina `DriverData`) → samo javni deo; tada ponovo zapamtiti.
 - `_je_solja_stampac`: Ramić, Printer i kontrolni list odbijaju štampač za šolje. Prepoznavanje po imenu je „L8050“, ne „8050“ (L18050 je Ramićev).
 - Pregled u pregledaču koristi CSS fontove, izlaz PIL i Windows `.ttf`: mere slova se mogu razlikovati za delić mm.
+
+## Prelom — zamke
+
+- Pregledač šalje uz Fabric JSON i **scenu u mm** (`plIzvoz`): centar, ugao, razmera (mm po Fabric px) i lokalni oblik. Server crta samo scenu; Fabric JSON služi samo editoru. Nova vrsta elementa = i `plIzvoz` i `prelom._crtaj_objekat`.
+- Tekst: redove (prelom reda) i baseline računa Fabric (`_textLines`, `getHeightOfLine`, `_fontSizeFraction`); server meri širinu svojim fontom za poravnanje. Font u pregledaču je `FontFace` iz `/api/prelom/font` — isti TTF kao u PDF-u.
+- reportlab čita samo TrueType (`.ttf`); OTF/CFF i `.ttc` se ne nude (Windows fontovi u `.ttc` se ne vide).
+- Slike koristi isti keš i rutu kao Šolja (`_solja_slika`, `/api/solja/slika/<sid>`); posle otvaranja iz biblioteke `_zameni_sid` menja sid i `src` u Fabric JSON-u.
+- Poleđina: mesta se ogledaju levo-desno, okrenut komad ide -90° umesto 90° (okretanje po dužoj ivici).
+- Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 
 ## Još nije urađeno
 

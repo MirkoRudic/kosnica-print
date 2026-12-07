@@ -66,6 +66,33 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 #dij-podesavanja .dij-glava{gap:12px}
 #pod-moduli{margin:0 auto}
 .dnevnik{min-height:0}
+/* ---- Prelom ---- */
+.desno-prelom{grid-column:3;grid-row:1}
+#scena-prelom{display:flex;flex-direction:column}
+.pl-alati{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--ivica);flex:none}
+.pl-alati .mini{border:1px solid transparent;background:none;color:var(--prigusen);border-radius:7px;cursor:pointer;
+  min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 6px}
+.pl-alati .mini:hover:not(:disabled){color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
+.pl-alati .mini:disabled{opacity:.35;cursor:default}
+.pl-alati .mono.mini{font-size:12px;min-width:52px}
+.pl-alati .seg{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
+.pl-alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
+.pl-alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
+.pl-razmak{flex:none;width:10px}
+.pl-povrs{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:24px}
+.pl-povrs .canvas-container{box-shadow:0 2px 14px rgba(0,0,0,.28)}
+.pl-formati{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.pl-formati button{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:6px 9px}
+.pl-formati button.aktivan{border-color:var(--naglasak);color:var(--tekst);box-shadow:0 0 0 1px var(--naglasak)}
+.pl-formati .mono{color:var(--prigusen);font-size:11px}
+.pl-por button{font-size:14px;padding:4px 0}
+.pl-sitno{font-size:11.5px;color:var(--prigusen)}
+.pl-tabak{width:100%;max-height:300px;display:block}
+.pl-upoz{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--tekst)}
+.pl-upoz .ik{flex:none;color:#C10E1A;width:16px;height:16px;margin-top:1px}
+.bojica.bez{background:linear-gradient(135deg,transparent 46%,#C10E1A 46% 54%,transparent 54%),var(--ploca)}
+input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(--ivica);background:none}
+#poruka-tekst,#potvrda-tekst{white-space:pre-line}
 /* ---- Šolja ---- */
 .desno-solja{grid-column:3;grid-row:1}
 #so-papir{display:block;touch-action:none}
