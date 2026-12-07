@@ -102,6 +102,20 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - Interfejs se ne obeležava mišem ni sa Ctrl+A (UI27); obeležava se samo tekst u poljima, dnevniku i porukama.
 - **Ctrl + točkić** iznad Nedavno ili Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
 
+## Tipični zadaci (za korisnički pregled, R20)
+Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
+1. **Ramić:** uvezi fotografiju sa telefona (HEIC), izaberi ram, namesti kadar mišem, crno-belo, odštampaj 2 komada.
+2. **Ramić, porudžbina:** 4 različite slike u isti ram, svaka po 1 — sve na jednom tabaku, jedno slanje na štampu.
+3. **Printer:** jedna slika preko celog A4 bez ivica, 3 kopije.
+4. **Printer:** 6 različitih slika 10×15 na A4, pa ponovi štampu sutra iz biblioteke.
+5. **Prelom:** vizitka obostrano (lice sa logom i tekstom, poleđina sa kontaktom), 100 komada na A4, PDF za štampariju.
+6. **Prelom:** letak A5 sa fotografijom preko napusta, popravi boju fotografije, odštampaj 10.
+7. **Šolja:** serija 20 šolja sa brojevima 037–056, na svakoj petoj drugi crtež; štampa cele serije.
+8. **Šolja:** šolja sa imenom za poklon, provera u 3D, štampa jednog lista.
+9. **Bilo koji deo:** otvori pripremu od juče iz biblioteke, promeni jednu stvar, sačuvaj pod novim imenom i odštampaj.
+10. **Bilo koji deo:** pogrešno dodato u korpu — izbaci stavku, promeni redosled, odštampaj samo deo korpe.
+11. **Podešavanja:** kalibracija štampača (kontrolni list, upis mere) i promena teme.
+
 ## Namerno ne radi
 - Nema `alert/confirm/prompt` ni sistemskih oblačića; sve u dizajnu app.
 - Ne menja Mirkova podešavanja radi probe (probe sa `probno=1`).
