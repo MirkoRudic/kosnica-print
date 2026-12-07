@@ -1,5 +1,6 @@
 <script>
-// VAJB version.js 1.3 - "Verzija" u Podešavanjima (RULES.md V1, V3, V5). Nema trake: ažuriranje ide samo (V5). Based on PDFactory.
+// VAJB version.js 1.4 - "Verzija" u Podešavanjima (RULES.md V1, V3, V5). Nema trake: ažuriranje ide samo (V5). Based on PDFactory.
+// 1.4 (07.12.2026): vv.notice(dugme) - app iz git klona (V5) pokazuje „Nova verzija X“ u zaglavlju; klik ažurira.
 // 1.3 (01.12.2026): carries its own CSS and button look (R14) - Košnica Print had a bare system button.
 // Needs dialog.js. Server: GET /api/update (update.status / selfupdate.check), POST /api/update
 // (update.apply / selfupdate.apply), GET /health -> {pid, version}, GET /api/settings -> {version: "<App> X.Y.Z · hash"}.
@@ -8,6 +9,8 @@
 //   vv.section(container, settings.version)   // row: "<App> X.Y.Z · hash" + under it the state of the last check
 //                                             // („Najnovija verzija · provereno 14:40“ / „Nova verzija X“) + one button
 //   vv.startChecks()                          // check at start and every hour (only remembered; the server installs by itself)
+//   vv.notice(button)                         // git klon (V5): dugme u zaglavlju, skriveno dok nema nove verzije;
+//                                             // tada piše „Nova verzija X“, klik = isto što i „Ažuriraj odmah“
 //
 // Every check (start, hourly, by hand) is remembered and shown in the section: „Nova verzija X · instalira se sama kad
 // se app zatvori“. Button: „Proveri“, or „Ažuriraj odmah“ when a newer version is known (the window stays and reloads); one click checks and, if newer (or code on disk newer than the running server),
@@ -41,9 +44,19 @@
   let last = null;                        // {r, at} of the last check
   const isNew = (r) => r && r.ok && (r.behind || r.restart);
   const hhmm = (d) => d.toLocaleTimeString("sr-RS", { hour: "2-digit", minute: "2-digit" });
+  const notices = new Set();
+  function paintNotices() {
+    const r = last && last.r, n = isNew(r);
+    for (const el of notices) {
+      if (el.disabled) continue;
+      el.hidden = !n;
+      if (n) el.textContent = L.newVersion(r.version || "");
+    }
+  }
   async function check() {
     const r = await getJSON("/api/update").catch(() => ({ ok: false }));
     last = { r, at: new Date() };
+    paintNotices();
     return r;
   }
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -115,7 +128,19 @@
     check(); setInterval(check, 3600 * 1000);
   }
 
-  window.vv = { init, section, startChecks, update: doUpdate };
+  function notice(el) {
+    notices.add(el);
+    el.hidden = true;
+    el.onclick = async () => {
+      const r = last && last.r;
+      if (!isNew(r)) return;
+      el.disabled = true; el.textContent = L.updating(r.version || L.theNew);
+      if (!(await doUpdate(r))) { el.disabled = false; paintNotices(); }
+    };
+    paintNotices();
+  }
+
+  window.vv = { init, section, startChecks, notice, update: doUpdate };
 })();
 
 // VAJB settingsnav.js 1.1 - Podešavanja u dve kolone: levo oblasti, desno opcije izabrane oblasti (RULES.md UI12).
@@ -1266,7 +1291,8 @@ async function ucitajOAppu(){
   }catch(e){}
 }
 $('#zatvori-pod').onclick=()=> dij.close();
-vv.init({storeKey:'kosnica-print', labels:{whenClosed:'klikni Ažuriraj odmah'}});  // git klon: nema samoinstalacije (V5) vv.startChecks($('#vv-bars'));
+vv.init({storeKey:'kosnica-print', labels:{whenClosed:'klikni Ažuriraj odmah'}});
+vv.notice($('#nova-verzija')); vv.startChecks();   // V5 git klon: dugme u zaglavlju; na startu se app sama ažurira (server.py)
 
 function napuniPodesavanja(){
   const d=PODACI.podesavanja, a=PODACI.app;

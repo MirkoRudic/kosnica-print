@@ -11,9 +11,11 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (WebView2; bez njega Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
 - Zaglavlje: logo levo, delovi app u sredini (**Ramić · Printer · Magneti · Šolja**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magneti i Šolja još nemaju sadržaj.
+- Nova verzija: pri pokretanju se app sama ažurira (ako ima mrežu); dok radi i pojavi se nova, gore desno stoji dugme „Nova verzija X“ → klik ažurira, prozor se sam osveži.
 - Ugasi (gore desno, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
 
 ## 2. Slike
+- Opcija „Skini beli rub“ skida samo prazan rub (red ili kolona sa manje od 2 % sadržaja), ne i deo crteža ispod linije okvira.
 - Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Biblioteka → „Skini beli rub i kod skeniranih slika“.
 - Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.

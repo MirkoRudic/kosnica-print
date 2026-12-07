@@ -76,3 +76,17 @@ class PdfTest(unittest.TestCase):
         a = np.asarray(im.convert("L"))
         for kraj in (a[0, :], a[-1, :], a[:, 0], a[:, -1]):
             self.assertLess(float(kraj.mean()), 100.0)
+
+
+class ObreziRubTest(unittest.TestCase):
+    """Beli rub skenera se skida, ali deo crteža ispod linije okvira ostaje (bojanka, 07.12.2026)."""
+    def test_logo_below_frame_line_stays(self):
+        from PIL import Image, ImageDraw
+        from obrada import obrezi_rub
+        im = Image.new("RGB", (1000, 1300), "white")
+        d = ImageDraw.Draw(im)
+        d.rectangle((30, 30, 970, 1240), outline="black", width=4)      # okvir
+        d.rectangle((760, 1220, 950, 1270), fill="white", outline="black", width=4)  # logo preko donje linije
+        o = obrezi_rub(im)
+        self.assertGreaterEqual(o.size[1], 1270 - 30)   # logo ceo
+        self.assertLess(o.size[0], 1000)                # beli rub ipak skinut

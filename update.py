@@ -1,4 +1,4 @@
-"""VAJB update 1.4 - update from inside the app via git (RULES.md V2, V3). Based on Ghostcut update.py.
+"""VAJB update 1.5 - update from inside the app via git (RULES.md V2, V3). Based on Ghostcut update.py.
 
     import update
     update.init(APP_DIR, version_file="app/version.py", launcher="myapp.pyw")
@@ -7,6 +7,8 @@
     update.restart()
     update.status(running) -> check() + "restart": code on disk is newer than the running server   (V3, 1.1)
     update.apply(running)  -> pull(); restarts if anything changed or the disk version differs      (V3, 1.1)
+    update.on_start(argv)  -> V5 git klon (1.5): pri startu, pre prozora - ako ima novo, pull i pokreni novi kod, pa
+                              vrati True (pozivalac se gasi: sys.exit). Bez mreže / bez gita / lokalne izmene -> False.
 Only app code changes; data/ is in .gitignore and is never touched.
 """
 import re
@@ -132,3 +134,29 @@ def apply(running: str) -> dict:
         threading.Timer(0.5, restart).start()
         r["changed"] = True
     return r
+
+
+def on_start(argv=None, fetch_timeout=20) -> bool:
+    """V5 (1.5): app iz git klona se pri startu sama ažurira. True = novi kod je pokrenut, ovaj proces neka se ugasi."""
+    try:
+        if not (APP_DIR / ".git").exists() or not git_exe():
+            return False
+        code, out = git("fetch", "--quiet", timeout=fetch_timeout)
+        if code:
+            log.info("start: fetch nije uspeo (%s)", out[-200:])
+            return False
+        _, n = git("rev-list", "--count", "HEAD..@{u}")
+        _, st = git("status", "--porcelain", "--untracked-files=no")
+        if not n.strip().isdigit() or int(n) == 0 or st.strip():
+            return False
+        r = pull()
+        if not (r.get("ok") and r.get("changed")):
+            return False
+        args = [a for a in (argv if argv is not None else sys.argv[1:]) if a != "--restart"]
+        subprocess.Popen([sys.executable, str(APP_DIR / LAUNCHER), *args], cwd=APP_DIR,
+                         creationflags=NOWIN | DETACH, close_fds=True)
+        log.info("start: ažurirano, pokrenut novi kod")
+        return True
+    except Exception as e:  # ažuriranje nikad ne sme da spreči start
+        log.warning("start: provera nije uspela: %s", e)
+        return False

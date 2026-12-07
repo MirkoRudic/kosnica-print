@@ -68,7 +68,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **UI11** | nema otiska u adresi jer CSS i JS nisu zasebni fajlovi — ulepljeni su u `index.html`. |
 | **F2** | `profili.py` nije `moduli/settings.py` jer nosi i profile ramova i štampača sa kalibracijom, ne samo podešavanja. Isto ponašanje kao modul: atomski upis, `.rezerva`, pokvaren fajl → `.pokvaren.json` + rezerva; rute koje menjaju profile drže `profili.BRAVA` (`@profili.menja`). |
 | — | `tempdir.py` i `runlock.py` se ne koriste: radne kopije su u `podaci/slike/` (čiste se pri startu), STL za merenje privremeno u `izlaz/`, a drugi klik se rešava proverom porta pre pokretanja. |
-| **V5** | (odluka 01.12.2026, QA) nema samoinstalacije: provera i „Ažuriraj odmah“ u Podešavanja → Verzija (V3), ili `/api/update` posle pusha. Isto kao Nadzor. |
+| **V5** | (07.12.2026, nova dopuna V5 za git klonove) nema installera: na startu `update.on_start()` povuče novu verziju i pokrene nju; dok je prozor otvoren dugme „Nova verzija X“ u zaglavlju (`vv.notice`), klik = „Ažuriraj odmah“. |
 | **P1** | (01.12.2026) radi kao `pythonw.exe` iz git klona; prečicu pravi `PripremaMagneta.vbs`; sopstveni .exe tek uz P8. |
 | **P4/UI18** | (07.12.2026, simulacija Printer) zaglavlje ima logo i ime levo (UI18 kaže bez), delove app u sredini, Podešavanja i Ugasi desno. Ugasi iz ikonice pored sata gasi bez pitanja (red se ionako čuva). |
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |

@@ -1512,6 +1512,8 @@ if __name__ == "__main__":
             prozor.otvori(url)
         sys.exit(0)
 
+    if "--restart" not in sys.argv and update.on_start():
+        sys.exit(0)  # V5 git klon: povučena nova verzija je pokrenuta, ona otvara prozor
     ucitaj_red()  # posle provere da li app već radi: drugi klik ne dira radne kopije
     d, r = _stanje()
     print("Priprema magneta")

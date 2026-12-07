@@ -187,10 +187,13 @@ def citljiv(ime: str) -> bool:
                     "heic", "heif", "pdf", "jfif", "ppm", "pgm", "tga", "ico"}
 
 
-def obrezi_rub(im: Image.Image, prag: float = 0.5) -> Image.Image:
+def obrezi_rub(im: Image.Image, prag: float = 0.02) -> Image.Image:
     """
     Skini beli rub skenera. Trazi gde pocinje obojeni ili tamni sadrzaj,
     po redovima i kolonama. Ako nista ne nadje, vraca sliku neizmenjenu.
+    prag = deo reda/kolone koji mora da bude sadržaj: 2 % podnese prašinu sa skenera,
+    a ne seče crtež. Do 1.6.1 je bio 0.5, pa je kod bojanki sekao sve ispod linije
+    okvira (potpis, logo) - red sa malo sadržaja se računao kao rub.
     """
     a = np.asarray(im).astype(np.float32)
     L = a.mean(axis=2)
