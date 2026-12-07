@@ -86,6 +86,25 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .bojica.bez{background:linear-gradient(135deg,transparent 46%,#C10E1A 46% 54%,transparent 54%),var(--ploca)}
 input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(--ivica);background:none}
 #poruka-tekst,#potvrda-tekst{white-space:pre-line}
+/* ---- korpa (leva kolona, svi delovi) ---- */
+.odsek-korpa{flex:0 1 auto;max-height:34%}
+.spisak.korpa{min-height:30px;gap:1px}
+.korpa-red{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid transparent}
+.korpa-red:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
+.korpa-red.izabrana{border-color:var(--naglasak);background:color-mix(in srgb,var(--naglasak) 13%,transparent)}
+.korpa-red.vuce{opacity:.4}
+.korpa-red .br{color:var(--prigusen);min-width:26px;font-size:11.5px}
+.korpa-red .ime{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.korpa-red .kom{color:var(--prigusen);font-size:11.5px}
+.korpa-red .x{opacity:0;border:none;background:none;color:var(--prigusen);cursor:pointer;padding:2px;line-height:0;border-radius:5px}
+.korpa-red:hover .x{opacity:1}
+.korpa-red .x:hover{color:#B4483C}
+.korpa-zbir{font-size:11px;color:var(--prigusen);text-align:right;padding:2px 6px 0}
+.izmena{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12.5px;
+  background:color-mix(in srgb,var(--naglasak) 14%,var(--ploca));border-bottom:1px solid var(--ivica)}
+.izmena span{flex:1}
+.izmena button{padding:5px 12px}
+.dno .uporedo .sporedno{flex:1}
 /* ---- Šolja ---- */
 .solja3d{position:relative;flex:none;height:clamp(160px,26vh,260px);border-radius:12px;overflow:hidden;cursor:grab;
   border:1px solid var(--ivica);background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--naglasak) 14%,var(--ploca)),var(--scena))}

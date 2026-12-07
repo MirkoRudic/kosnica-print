@@ -415,34 +415,77 @@ def _marke(c, R, d):
             c.line(gx + ZAZOR, y, gx + ZAZOR + MARKA, y)
 
 
-def pdf(d: dict, slika_fn, strane: list[str] | None = None, tabaka: int | None = None) -> tuple[bytes, dict]:
+def _kljuc_rasporeda(d: dict) -> tuple:
+    return (d["format"]["w"], d["format"]["h"], d["napust"],
+            d["tabak"]["papir"], d["tabak"]["razmak"], d["tabak"]["margina"], d["tabak"]["marke"])
+
+
+def tabaci(stavke: list, popuni: bool = False) -> list:
     """
-    PDF tabaka. `strane`: koje strane redom (podrazumevano lice, pa poleđina ako postoji,
-    naizmenično po tabaku). Poleđina je preslikana levo-desno (okretanje po dužoj ivici).
-    Vraća (bajtovi, raspored).
+    Raspored posla na tabake: [(R, prvi_dok, [dok po mestu, ...]), ...].
+    `stavke` = [(dok, komada), ...]. `popuni` (jedna priprema): svaki tabak pun, koliko god
+    tabaka treba za `komada` - višak na tabaku je besplatan. Inače (korpa) dokumenti idu redom,
+    istog formata zajedno, a poslednji tabak grupe može ostati nepun.
+    """
+    out = []
+    if popuni:
+        d, k = stavke[0]
+        R = raspored(d)
+        if R is None:
+            raise ValueError("Format sa napustom ne staje na izabrani tabak.")
+        for _ in range(max(1, math.ceil(k / R["n"]))):
+            out.append((R, d, [d] * R["n"]))
+        return out
+    ravno = [d for d, k in stavke for _ in range(max(1, int(k)))]
+    i = 0
+    while i < len(ravno):
+        d = ravno[i]
+        R = raspored(d)
+        if R is None:
+            raise ValueError("Format %s sa napustom ne staje na izabrani tabak." % d["format"]["ime"])
+        grupa = []
+        while i < len(ravno) and _kljuc_rasporeda(ravno[i]) == _kljuc_rasporeda(d):
+            grupa.append(ravno[i])
+            i += 1
+        for j in range(0, len(grupa), R["n"]):
+            out.append((R, d, grupa[j:j + R["n"]]))
+    return out
+
+
+def pdf_tabaka(listovi: list, slika_fn, strane: list[str] | None = None) -> bytes:
+    """
+    PDF datih tabaka. `strane` None: lice, pa poleđina ako je bar jedan komad tabaka ima
+    (naizmenično, za štampariju); ["lice"] ili ["ledja"]: samo ta strana svakog tabaka.
+    Poleđina je preslikana levo-desno (okretanje po dužoj ivici). Svaki dokument se crta
+    jednom, kao XObject, koliko god puta da se ponavlja.
     """
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas
-    R = raspored(d)
-    if R is None:
-        raise ValueError("Format sa napustom ne staje na izabrani tabak.")
-    if strane is None:
-        strane = ["lice", "ledja"] if ima_ledja(d) else ["lice"]
-    n_tab = tabaka or R["tabaka"]
     b = io.BytesIO()
-    c = canvas.Canvas(b, pagesize=(R["pw"] * mm, R["ph"] * mm))
+    c = canvas.Canvas(b)
     c.setTitle("Košnica Print - Prelom")
-    W, H = d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"]
-    for s in strane:                                    # svaka strana jednom, kao XObject
-        c.beginForm("strana_" + s, 0, 0, W, H)
-        crtaj_stranu(c, d, s, slika_fn)
-        c.endForm()
-    for _ in range(n_tab):
-        for s in strane:
+    forme = {}
+
+    def forma(d, s):
+        k = (id(d), s)
+        if k not in forme:
+            ime = "f%d_%s" % (len(forme), s)
+            W, H = d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"]
+            c.beginForm(ime, 0, 0, W, H)
+            crtaj_stranu(c, d, s, slika_fn)
+            c.endForm()
+            forme[k] = ime
+        return forme[k]
+
+    for R, d0, komadi in listovi:
+        sve = strane or (["lice", "ledja"] if any(ima_ledja(x) for x in komadi) else ["lice"])
+        for s in sve:
+            imena = [forma(x, s) for x in komadi]
+            c.setPageSize((R["pw"] * mm, R["ph"] * mm))
             c.saveState()
             c.translate(0, R["ph"] * mm)
             c.scale(mm, -mm)                            # mm, y nadole, kao u pregledaču
-            for x, y in R["mesta"]:
+            for (x, y), ime in zip(R["mesta"], imena):
                 c.saveState()
                 if s == "ledja":
                     x = R["pw"] - x - R["a"]
@@ -454,17 +497,29 @@ def pdf(d: dict, slika_fn, strane: list[str] | None = None, tabaka: int | None =
                 else:
                     c.translate(x + R["a"], y)
                     c.rotate(90)
-                c.doForm("strana_" + s)
+                c.doForm(ime)
                 c.restoreState()
-            if d["tabak"]["marke"]:
+            if d0["tabak"]["marke"]:
                 if s == "ledja":                         # marke se ogledaju zajedno sa komadima
                     c.translate(R["pw"], 0)
                     c.scale(-1, 1)
-                _marke(c, R, d)
+                _marke(c, R, d0)
             c.restoreState()
             c.showPage()
     c.save()
-    return b.getvalue(), R
+    return b.getvalue()
+
+
+def pdf(d: dict, slika_fn, strane: list[str] | None = None, tabaka: int | None = None) -> tuple[bytes, dict]:
+    """Jedna priprema, puni tabaci (ranije jedini način). Vraća (bajtovi, raspored)."""
+    R = raspored(d)
+    if R is None:
+        raise ValueError("Format sa napustom ne staje na izabrani tabak.")
+    n_tab = tabaka or R["tabaka"]
+    listovi = [(R, d, [d] * R["n"]) for _ in range(n_tab)]
+    if strane is None:
+        strane = ["lice", "ledja"] if ima_ledja(d) else ["lice"]
+    return pdf_tabaka(listovi, slika_fn, strane), R
 
 
 def pdf_komada(d: dict, slika_fn, strana: str = "lice") -> bytes:

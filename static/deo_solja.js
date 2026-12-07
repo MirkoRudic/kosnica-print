@@ -6,7 +6,7 @@
 /* ---------- kartica Strana: pozadina i sigurna zona ---------- */
 function plStranaSolje(t){
   t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
-    +'<hr class="crta"><label class="cek"><input type="checkbox" data-s="vodice" '+(PL.dok.vodice?'checked':'')+'> Sigurna zona 1 cm od ivice</label>';
+    +'<hr class="crta"><label class="cek"><input type="checkbox" data-s="vodice" '+(PL.dok.vodice?'checked':'')+'> Prikaži vodice</label>';
 }
 
 /* ---------- kartica Tabak: 1-3 iste šolje na A4, po šablonu ---------- */
@@ -17,10 +17,9 @@ function plTabakSolje(t){
   if(s.linije) for(let i=1;i<=s.kom;i++) if(i*100<297) el+='<line x1="0" x2="210" y1="'+(i*100)+'" y2="'+(i*100)+'" stroke="#999" stroke-width=".5"/>';
   t.innerHTML='<section class="grupa"><span class="nalepnica">A4</span>'
     +'<svg class="pl-tabak" viewBox="-4 -4 218 305"><rect width="210" height="297" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>'+el+'</svg>'
-    +'<span class="nalepnica">Komada na listu</span><div class="izbor">'
+    +'<span class="nalepnica">Komada na tabaku</span><div class="izbor">'
     +[1,2,3].slice(0,PL.sol?PL.sol.maks:3).map(n=>'<button data-kom="'+n+'" class="'+(s.kom===n?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
-    +'<label class="cek"><input type="checkbox" data-sol="linije" '+(s.linije?'checked':'')+'> Linije za sečenje</label></section>'
-    +'<hr class="crta"><button class="sporedno" id="pl-pdf">Napravi PDF umesto štampe</button>';
+    +'<label class="cek"><input type="checkbox" data-sol="linije" '+(s.linije?'checked':'')+'> Marke za sečenje</label></section>';
 }
 function plKlikSolje(b){
   if(b.dataset.kom){ PL.dok.sol.kom=+b.dataset.kom; plSnimi(); plPanel(); return; }
@@ -81,7 +80,8 @@ function sSolja3d(){
 
 /* ---------- podešavanja: štampač za šolje ---------- */
 async function sPodesavanja(){
-  if(!PL.sol){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom}; }catch(e){ return; } }
+  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
+  $('#so-kal-faktor').value=(PL.sol.kalibracija/100).toFixed(4)+'  ('+(+PL.sol.kalibracija).toFixed(2)+' %)';
   const st=STAMPAC && STAMPAC.ok ? STAMPAC.stampaci : [];
   puniSelect($('#so-izbor-stampaca'), st, PL.sol.stampac||'', 'ime', 'ime');
   $('#so-drajver-stanje').textContent = PL.sol.drajver ? 'zapamćeno' : 'nije zapamćeno';
@@ -98,4 +98,10 @@ $('#so-drajver').onclick=async ()=>{
   if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.stampac=r.stampac; }
   else if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.');
   sPodesavanja();
+};
+
+$('#so-kal-upisi').onclick=async ()=>{
+  const r=await JSONP('/api/solja/kalibracija',{izmereno:+$('#so-kal').value});
+  if(!r.ok){ poruka(r.poruka||'Mera nije upisana.','Kalibracija'); return; }
+  PL.sol.kalibracija=r.kalibracija; $('#so-kal').value=100; sPodesavanja();
 };

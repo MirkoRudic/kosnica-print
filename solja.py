@@ -72,37 +72,72 @@ def ucitaj_sa_providnim(putanja: str) -> Image.Image:
     return im.convert("RGBA")
 
 
-def list_pdf(dok: dict, slika_fn) -> bytes:
-    """A4 uspravno: `kom` istih papira jedan ispod drugog, po šablonu; tanke sive linije za sečenje."""
+def tabaci(stavke: list, po_tabaku: int, popuni: bool = False) -> list:
+    """
+    [[dok, ...], ...] po A4 tabaku. `stavke` = [(dok, komada)]. `popuni` (jedna šolja): svaki
+    tabak pun. Inače (korpa) šolje idu redom, a poslednji tabak može ostati nepun.
+    """
+    po = max(1, min(MAKS_KOM, int(po_tabaku)))
+    if popuni:
+        d, k = stavke[0]
+        return [[d] * po for _ in range(max(1, math.ceil(k / po)))]
+    ravno = [d for d, k in stavke for _ in range(max(1, int(k)))]
+    return [ravno[i:i + po] for i in range(0, len(ravno), po)]
+
+
+def pdf_tabaka(stranice: list, slika_fn, linije: bool = True) -> bytes:
+    """A4 uspravno: šolje jedna ispod druge (y = 0, 100, 200 mm), po šablonu; sive linije za sečenje."""
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas
     W, H = PAPIR
-    kom = dok["sol"]["kom"]
     b = io.BytesIO()
     c = canvas.Canvas(b, pagesize=(A4[0] * mm, A4[1] * mm))
     c.setTitle("Košnica Print - Šolja")
-    c.beginForm("solja", 0, 0, W, H)
-    prelom.crtaj_stranu(c, dok, "lice", slika_fn)
-    c.endForm()
-    c.translate(0, A4[1] * mm)
-    c.scale(mm, -mm)
-    for i in range(kom):
+    forme = {}
+    for stranica in stranice:
+        for d in stranica:
+            if id(d) not in forme:
+                forme[id(d)] = "s%d" % len(forme)
+                c.beginForm(forme[id(d)], 0, 0, W, H)
+                prelom.crtaj_stranu(c, d, "lice", slika_fn)
+                c.endForm()
         c.saveState()
-        c.translate(0, i * H)
-        p = c.beginPath()
-        p.rect(0, 0, W, min(H, A4[1] - i * H))
-        c.clipPath(p, stroke=0, fill=0)
-        c.doForm("solja")
+        c.translate(0, A4[1] * mm)
+        c.scale(mm, -mm)
+        for i, d in enumerate(stranica):
+            c.saveState()
+            c.translate(0, i * H)
+            p = c.beginPath()
+            p.rect(0, 0, W, min(H, A4[1] - i * H))
+            c.clipPath(p, stroke=0, fill=0)
+            c.doForm(forme[id(d)])
+            c.restoreState()
+        if linije:
+            c.setStrokeColorRGB(0.6, 0.6, 0.6)
+            c.setLineWidth(0.2)
+            for i in range(1, len(stranica) + 1):
+                if i * H < A4[1]:
+                    c.line(0, i * H, W, i * H)
         c.restoreState()
-    if dok["sol"]["linije"]:
-        c.setStrokeColorRGB(0.6, 0.6, 0.6)
-        c.setLineWidth(0.2)
-        for i in range(1, kom + 1):
-            if i * H < A4[1]:
-                c.line(0, i * H, W, i * H)
-    c.showPage()
+        c.showPage()
     c.save()
     return b.getvalue()
+
+
+def list_pdf(dok: dict, slika_fn) -> bytes:
+    """Jedan A4 sa `sol.kom` istih šolja (ranije jedini način)."""
+    return pdf_tabaka([[dok] * dok["sol"]["kom"]], slika_fn, dok["sol"]["linije"])
+
+
+def kalibrisi(im: Image.Image, faktor: float) -> Image.Image:
+    """Ceo A4 skaliran oko sredine: L8050 koji štampa 1 % veće dobije 1 % manju sliku."""
+    if abs(faktor - 1.0) < 1e-4:
+        return im
+    w, h = im.size
+    nov = im.resize((max(1, round(w * faktor)), max(1, round(h * faktor))), Image.LANCZOS)
+    out = Image.new("RGB", (w, h), "white")
+    out.paste(nov, ((w - nov.width) // 2, (h - nov.height) // 2))
+    return out
 
 
 def list_a4(dok: dict, slika_fn, dpi: float = 300) -> Image.Image:

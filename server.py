@@ -296,8 +296,8 @@ def _upisi(ime: str, putanja: str, pod: dict | None = None,
         pass
     if pod:
         p.update({k: v for k, v in pod.items() if k in p})
-    if _modul() in ("prelom", "solja") and not pod:
-        p.update(NEUTRALNO)           # u editoru slika ostaje kakva je dok Boja ne kaže drugačije
+    if not pod:
+        p.update(NEUTRALNO)           # nova slika je netaknuta (original) u svim delovima, dok Boja ne kaže drugačije
     SLIKE[sid] = {"ime": ime, "putanja": putanja, "pod": p,
                   "priprema": izvor_biblioteke, "modul": _modul()}
     REDOSLED.insert(0, sid)
@@ -1384,11 +1384,18 @@ def printer_podesi():
     return _printer_odgovor(_izabrana())
 
 
-def _printer_listovi(ids: list[str], sid: str | None) -> tuple[dict, list]:
-    """Listovi za izlaz: [(raspored, [(id slike, mesto_mm), ...]), ...] - bez kopija."""
+def _printer_listovi(ids: list[str], sid: str | None, redom: bool = False) -> tuple[dict, list]:
+    """Listovi za izlaz: [(raspored, [(id slike, mesto_mm), ...]), ...] - bez kopija.
+    `redom` (korpa, više slika): slike popunjavaju mesta redom, tabak za tabakom."""
     d = profili.ucitaj()
     pp = _pp(d)
     out = []
+    if redom and not pp["jedna"] and ids:
+        R = printer.raspored(pp, _odnos(ids[0]))
+        n = len(R["mesta"])
+        for i in range(0, len(ids), max(1, n)):
+            out.append((R, list(zip(ids[i:i + n], R["mesta"]))))
+        return pp, out
     if pp["jedna"]:
         for s in ids:
             R = printer.raspored(pp, _odnos(s))
@@ -1430,7 +1437,7 @@ def printer_pregled():
     """Prvi list kako će izaći (za prozor pre štampe), nad smanjenim kopijama."""
     sid = _izabrana()
     ids = [s for s in request.args.get("ids", "").split(",") if s in SLIKE] or [sid]
-    pp, listovi = _printer_listovi(ids, sid)
+    pp, listovi = _printer_listovi(ids, sid, request.args.get("redom") == "1")
     if not listovi:
         return jsonify({"greska": "nema šta da se štampa"}), 404
     razmera = 3.0
@@ -1453,7 +1460,7 @@ def printer_pdf():
     t = request.get_json(force=True, silent=True) or {}
     ids, sid = _printer_ids(t)
     kopija = max(1, min(99, int(t.get("kopija", 1) or 1)))
-    pp, listovi = _printer_listovi(ids, sid)
+    pp, listovi = _printer_listovi(ids, sid, bool(t.get("redom")))
     if not listovi:
         return jsonify({"ok": False, "poruka": "Nema slika za list."}), 400
     d = profili.ucitaj()
@@ -1487,7 +1494,7 @@ def printer_stampaj():
     t = request.get_json(force=True, silent=True) or {}
     ids, sid = _printer_ids(t)
     kopija = max(1, min(99, int(t.get("kopija", 1) or 1)))
-    pp, listovi = _printer_listovi(ids, sid)
+    pp, listovi = _printer_listovi(ids, sid, bool(t.get("redom")))
     if not listovi:
         return jsonify({"ok": False, "poruka": "Nema slika za list."}), 400
     d = profili.ucitaj()
@@ -1519,6 +1526,92 @@ def printer_stampaj():
                   kopije_drajver=izv.get("kopije_drajver"),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
+
+
+
+# ------------------------------------------------------------- korpa (svi delovi app, SPEC „Korpa“)
+
+KORPA_FAJL = os.path.join(OVDE, "podaci", "korpa.json")
+
+
+def _korpe() -> dict:
+    try:
+        with open(KORPA_FAJL, "r", encoding="utf-8") as f:
+            z = json.load(f)
+        return z if isinstance(z, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _korpa(modul: str | None = None) -> list:
+    st = _korpe().get(modul or _modul()) or []
+    return [x for x in st if isinstance(x, dict)]
+
+
+@app.get("/api/korpa")
+def korpa_stanje():
+    return jsonify({"ok": True, "stavke": _korpa()})
+
+
+@app.post("/api/korpa")
+def korpa_cuvaj():
+    """Ceo spisak korpe jednog dela app (pregledač je menja: dodaj, izbaci, premesti, izmeni)."""
+    t = request.get_json(force=True, silent=True) or {}
+    st = []
+    for x in (t.get("stavke") or [])[:2000]:
+        if not isinstance(x, dict):
+            continue
+        try:
+            kom = max(1, min(9999, int(x.get("kom", 1))))
+        except (TypeError, ValueError):
+            kom = 1
+        n = {"id": str(x.get("id") or uuid.uuid4().hex[:10])[:20], "kom": kom,
+             "naziv": str(x.get("naziv") or "")[:120]}
+        if isinstance(x.get("sid"), str):
+            n["sid"] = x["sid"]
+        if isinstance(x.get("dok"), dict):
+            n["dok"] = x["dok"]
+        if isinstance(x.get("broj"), (int, str)):
+            n["broj"] = x["broj"]
+        st.append(n)
+    z = _korpe()
+    z[_modul()] = st
+    os.makedirs(os.path.dirname(KORPA_FAJL), exist_ok=True)
+    tmp = KORPA_FAJL + ".cuva"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(z, f, ensure_ascii=False)
+    os.replace(tmp, KORPA_FAJL)
+    return jsonify({"ok": True, "stavke": st})
+
+
+def _posao(t: dict, modul: str) -> tuple[list, bool]:
+    """
+    Šta se štampa: (stavke, popuni). `izvor` = ova (tekuća priprema × kom, puni tabaci),
+    korpa (cela) ili deo (od-do, redni brojevi u korpi). Za Prelom i Šolju stavka je dokument.
+    """
+    izvor = t.get("izvor") or "ova"
+    try:
+        kom = max(1, min(9999, int(t.get("kom", 1) or 1)))
+    except (TypeError, ValueError):
+        kom = 1
+    sredi = prelom.sredi if modul == "prelom" else solja.sredi
+    if izvor == "ova":
+        return [(_prelom_dok() if modul == "prelom" else _solja_dizajn(), kom)], True
+    st = [x for x in _korpa(modul) if isinstance(x.get("dok"), dict)]
+    if izvor == "deo":
+        try:
+            od, do = max(1, int(t.get("od") or 1)), int(t.get("do") or len(st))
+        except (TypeError, ValueError):
+            od, do = 1, len(st)
+        st = st[od - 1:do]
+    return [(sredi(x["dok"]), x.get("kom", 1)) for x in st], False
+
+
+def _parametri() -> dict:
+    """Posao iz GET-a (pregled u prozoru pre štampe) ili iz tela POST-a."""
+    if request.method == "GET":
+        return {k: request.args.get(k) for k in ("izvor", "kom", "od", "do", "strana")}
+    return request.get_json(force=True, silent=True) or {}
 
 
 # ------------------------------------------------------------- šolja (sublimacija, SPEC §6)
@@ -1613,6 +1706,7 @@ def solja_stanje():
     return jsonify({"ok": True, "dok": _solja_dizajn(), "papir": solja.PAPIR, "solja": solja.SOLJA,
                     "fontovi": prelom.spisak_fontova(), "stampac": st,
                     "drajver": bool(drj) and drj.get("stampac") == st,
+                    "kalibracija": float(sp.get("kalibracija") or 100.0),
                     "maks_kom": solja.MAKS_KOM})
 
 
@@ -1638,15 +1732,25 @@ def solja_slika(sid):
     return odg
 
 
-def _solja_list(dpi: float):
-    dz = _solja_dizajn()
-    return dz, solja.list_a4(dz, _obojena, dpi)
+def _solja_stranice(t: dict):
+    """A4 tabaci posla; broj šolja po tabaku i linije uzima iz tekuće šolje (kartica Tabak)."""
+    tek = _solja_dizajn()
+    stavke, popuni = _posao(t, "solja")
+    if not stavke:
+        return tek, [], popuni
+    return tek, solja.tabaci(stavke, tek["sol"]["kom"], popuni), popuni
+
+
+def _solja_list(dpi: float, t: dict | None = None):
+    tek, stranice, _ = _solja_stranice(t or {})
+    b = solja.pdf_tabaka(stranice[:1] or [[tek]], _obojena, tek["sol"]["linije"])
+    return tek, prelom.iscrtaj(b, dpi)[0]
 
 
 @app.get("/api/solja/pregled")
 def solja_pregled():
-    """A4 kako ide u štampač (bez ogledala: njega radi drajver) - za prozor pre štampe."""
-    _, im = _solja_list(60)
+    """Prvi A4 posla kako ide u štampač (bez ogledala: njega radi drajver) - za prozor pre štampe."""
+    _, im = _solja_list(60, _parametri())
     b = io.BytesIO()
     im.save(b, "JPEG", quality=85)
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/jpeg")
@@ -1654,12 +1758,42 @@ def solja_pregled():
     return odg
 
 
+@app.post("/api/solja/kalibracija")
+@profili.menja
+def solja_kalibracija():
+    """Izmeren razmak između linija za sečenje na odštampanom listu (treba 100 mm)."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        izm = float(t.get("izmereno"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "poruka": "Upiši izmereni razmak u mm."}), 400
+    if not 80 <= izm <= 120:
+        return jsonify({"ok": False, "poruka": "Razmak mora biti oko 100 mm."}), 400
+    d = profili.ucitaj()
+    sp = d.setdefault("solja", {})
+    staro = float(sp.get("kalibracija") or 100.0)
+    sp["kalibracija"] = round(staro * 100.0 / izm, 2)   # list je odštampan sa starim faktorom
+    profili.sacuvaj(d)
+    dnevnik.upisi("kalibracija", "šolja: izmereno %.1f mm" % izm, faktor=sp["kalibracija"])
+    return jsonify({"ok": True, "kalibracija": sp["kalibracija"]})
+
+
+@app.post("/api/solja/plan")
+def solja_plan():
+    tek, stranice, _ = _solja_stranice(_parametri())
+    return jsonify({"ok": True, "tabaka": len(stranice), "komada": sum(len(x) for x in stranice),
+                    "po_tabaku": tek["sol"]["kom"]})
+
+
 @app.post("/api/solja/pdf")
 def solja_pdf():
+    tek, stranice, _ = _solja_stranice(_parametri())
+    if not stranice:
+        return jsonify({"ok": False, "poruka": "Nema šolja za PDF."}), 400
     ime = "solja_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
     os.makedirs(IZLAZ, exist_ok=True)
     with open(os.path.join(IZLAZ, ime), "wb") as f:
-        f.write(solja.list_pdf(_solja_dizajn(), _obojena))
+        f.write(solja.pdf_tabaka(stranice, _obojena, tek["sol"]["linije"]))
     dnevnik.upisi("solja pdf", ime)
     return jsonify({"ok": True, "ime": ime})
 
@@ -1711,7 +1845,9 @@ def solja_stampaj():
         return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
     t0 = time.time()
     t = request.get_json(force=True, silent=True) or {}
-    kopija = max(1, min(50, int(t.get("kopija", 1) or 1)))
+    tek, stranice, popuni = _solja_stranice(t)
+    if not stranice:
+        return jsonify({"ok": False, "poruka": "Nema šolja za štampu."}), 400
     d = profili.ucitaj()
     ime = _solja_stampac(d)
     drj = _solja_podesavanja(d).get("drajver")
@@ -1720,12 +1856,20 @@ def solja_stampaj():
     if not drj or drj.get("stampac") != ime:
         return jsonify({"ok": False, "drajver": False,
                         "poruka": "Prvo zapamti podešavanja drajvera (preset Šolja A4)."}), 400
+    f = float(_solja_podesavanja(d).get("kalibracija") or 100.0) / 100.0   # svoja kalibracija (L8050)
+    kopija = len(stranice)
     try:
-        _, im = _solja_list(300)
-        izv = stampa_win.odstampaj_list_solja(ime, drj, im, kopija)
+        if popuni:                       # iste šolje: jedan list, kopije pravi drajver
+            b = solja.pdf_tabaka(stranice[:1], _obojena, tek["sol"]["linije"])
+            izv = stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), kopija)
+        else:                            # korpa: svaki tabak je drugačiji
+            for st in stranice:
+                b = solja.pdf_tabaka([st], _obojena, tek["sol"]["linije"])
+                izv = stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), 1)
     except Exception as e:
         dnevnik.greska("stampa", e, "šolja na " + ime)
         return jsonify({"ok": False, "poruka": str(e)}), 500
+    izv["listova"] = kopija
     dnevnik.upisi("stampa", "šolja: %d listova, %s" % (kopija, ime),
                   sekundi_ukupno=round(time.time() - t0, 1), kopije_drajver=izv.get("kopije_drajver"))
     izv["ok"] = True
@@ -1897,25 +2041,50 @@ def _prelom_pdf(dok: dict, strane=None, tabaka=None):
     return prelom.pdf(dok, _prelom_slika, strane, tabaka)
 
 
+def _prelom_listovi(t: dict):
+    stavke, popuni = _posao(t, "prelom")
+    return (prelom.tabaci(stavke, popuni) if stavke else []), stavke, popuni
+
+
 @app.post("/api/prelom/provera")
 def prelom_provera():
+    """Plan posla i upozorenja (za karticu Tabak i prozor pre štampe)."""
     t = request.get_json(force=True, silent=True) or {}
-    dok = prelom.sredi(t.get("dok")) if t.get("dok") else _prelom_dok()
-    R = prelom.raspored(dok)
-    return jsonify({"ok": True, "upozorenja": prelom.provera(dok, "lice", _prelom_slika)
-                    + prelom.provera(dok, "ledja", _prelom_slika),
-                    "raspored": R and {k: R[k] for k in ("pw", "ph", "rot", "k", "r", "n", "tabaka", "polozeno")},
-                    "ledja": prelom.ima_ledja(dok)})
+    if t.get("dok"):                          # kartica Tabak: tekući, nesačuvan dokument
+        dokovi = [prelom.sredi(t["dok"])]
+        try:
+            listovi = prelom.tabaci([(dokovi[0], dokovi[0]["tabak"]["kolicina"])], True)
+        except ValueError:
+            listovi = []
+    else:
+        try:
+            listovi, stavke, _ = _prelom_listovi(t)
+        except ValueError as e:
+            return jsonify({"ok": True, "upozorenja": [str(e)], "tabaka": 0, "komada": 0,
+                            "raspored": None, "ledja": False, "papiri": []})
+        dokovi = [x for x, _ in stavke]
+    upoz = []
+    for x in dokovi[:50]:
+        for u in prelom.provera(x, "lice", _prelom_slika) + prelom.provera(x, "ledja", _prelom_slika):
+            if u not in upoz:
+                upoz.append(u)
+    R = listovi[0][0] if listovi else None
+    return jsonify({"ok": True, "upozorenja": upoz,
+                    "raspored": R and {k: R[k] for k in ("pw", "ph", "rot", "k", "r", "n", "polozeno")},
+                    "tabaka": len(listovi), "komada": sum(len(k) for _, _, k in listovi),
+                    "ledja": any(prelom.ima_ledja(x) for x in dokovi),
+                    "papiri": sorted({x["tabak"]["papir"] for x in dokovi})})
 
 
 @app.get("/api/prelom/pregled")
 def prelom_pregled():
-    """Prvi tabak jedne strane kako ide u štampač - za prozor pre štampe."""
-    strana = "ledja" if request.args.get("strana") == "ledja" else "lice"
+    """Prvi tabak posla, jedna strana, kako ide u štampač - za prozor pre štampe."""
+    t = _parametri()
+    strana = "ledja" if t.get("strana") == "ledja" else "lice"
     try:
-        b, _ = _prelom_pdf(_prelom_dok(), [strana], 1)
-        im = prelom.iscrtaj(b, 50)[0]
-    except ValueError:
+        listovi, _, _ = _prelom_listovi(t)
+        im = prelom.iscrtaj(prelom.pdf_tabaka(listovi[:1], _prelom_slika, [strana]), 50)[0]
+    except (ValueError, IndexError):
         im = Image.new("RGB", (413, 585), "white")
     bb = io.BytesIO()
     im.save(bb, "JPEG", quality=85)
@@ -1926,22 +2095,25 @@ def prelom_pregled():
 
 @app.post("/api/prelom/pdf")
 def prelom_napravi_pdf():
-    dok = _prelom_dok()
+    t = _parametri()
     try:
-        b, R = _prelom_pdf(dok)
+        listovi, _, _ = _prelom_listovi(t)
     except ValueError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 400
+    if not listovi:
+        return jsonify({"ok": False, "poruka": "Nema šta da se stavi u PDF."}), 400
+    b = prelom.pdf_tabaka(listovi, _prelom_slika)
     ime = "prelom_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
     os.makedirs(IZLAZ, exist_ok=True)
     with open(os.path.join(IZLAZ, ime), "wb") as f:
         f.write(b)
-    dnevnik.upisi("prelom pdf", ime, tabaka=R["tabaka"], po_tabaku=R["n"])
+    dnevnik.upisi("prelom pdf", ime, tabaka=len(listovi))
     return jsonify({"ok": True, "ime": ime})
 
 
 @app.post("/api/prelom/stampaj")
 def prelom_stampaj():
-    """Jedna strana (lice ili poleđina) na svim tabacima; poleđina ide posle okretanja papira."""
+    """Jedna strana (lice ili poleđina) svih tabaka posla; poleđina ide posle okretanja papira."""
     try:
         import stampa_win
     except ImportError:
@@ -1949,33 +2121,57 @@ def prelom_stampaj():
     t0 = time.time()
     t = request.get_json(force=True, silent=True) or {}
     strana = "ledja" if t.get("strana") == "ledja" else "lice"
-    dok = _prelom_dok()
-    P = prelom.papir(dok["tabak"]["papir"])
-    if not P["stampa"]:
-        return jsonify({"ok": False, "poruka": "%s se ne štampa ovde: napravi PDF za štampariju." % P["ime"]}), 400
+    try:
+        listovi, _, popuni = _prelom_listovi(t)
+    except ValueError as e:
+        return jsonify({"ok": False, "poruka": str(e)}), 400
+    if not listovi:
+        return jsonify({"ok": False, "poruka": "Nema šta da se štampa."}), 400
+    for R, d0, _ in listovi:
+        P = prelom.papir(d0["tabak"]["papir"])
+        if not P["stampa"]:
+            return jsonify({"ok": False, "poruka": "%s se ne štampa ovde: napravi PDF za štampariju." % P["ime"]}), 400
     d = profili.ucitaj()
     ime, _, ulaz = _cilj(d)
     if _je_solja_stampac(d, ime):
         return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     pp = printer.sredi(d.get("printer"))       # Prelom štampa na papir Printera
     f = profili.faktor(d)
-    try:
-        b, R = _prelom_pdf(dok, [strana], 1)
-        sl = prelom.iscrtaj(b, 300)[0]
-        lst = (R["pw"], R["ph"])
-        m = printer.kalibrisi([0, 0, lst[0], lst[1]], lst, f)
+
+    def strana_lista(R, lst):
+        sl = prelom.iscrtaj(prelom.pdf_tabaka([lst], _prelom_slika, [strana]), 300)[0]
+        mere = (R["pw"], R["ph"])
+        m = printer.kalibrisi([0, 0, mere[0], mere[1]], mere, f)
         if R["polozeno"]:                       # štampač dobija uspravan list
-            m = printer.na_uspravan(m, lst)
+            m = printer.na_uspravan(m, mere)
             sl = sl.rotate(90, expand=True)
-        izv = stampa_win.odstampaj_listove([[(sl, m)]], stampac=ime, medij=pp["medij"], ulaz=ulaz,
-                                           kopija=R["tabaka"], probno=bool(t.get("probno")),
-                                           format_papira=DMPAPER_A3 if P["id"] == "A3" else None,
-                                           naziv="Košnica Print - Prelom")
+        return [(sl, m)]
+
+    izv = {"listova": 0, "upozorenja": []}
+    try:
+        if popuni:                              # isti tabak: jednom, kopije pravi drajver
+            R, d0, _ = listovi[0]
+            r = stampa_win.odstampaj_listove([strana_lista(R, listovi[0])], stampac=ime, medij=pp["medij"],
+                                             ulaz=ulaz, kopija=len(listovi), probno=bool(t.get("probno")),
+                                             format_papira=DMPAPER_A3 if d0["tabak"]["papir"] == "A3" else None,
+                                             naziv="Košnica Print - Prelom")
+            izv.update(r)
+        else:                                   # korpa: tabaci se razlikuju, šalju se po četiri
+            for i in range(0, len(listovi), 4):
+                deo = listovi[i:i + 4]
+                papir = deo[0][1]["tabak"]["papir"]
+                r = stampa_win.odstampaj_listove([strana_lista(R, x) for x in deo for R in [x[0]]],
+                                                 stampac=ime, medij=pp["medij"], ulaz=ulaz, kopija=1,
+                                                 probno=bool(t.get("probno")),
+                                                 format_papira=DMPAPER_A3 if papir == "A3" else None,
+                                                 naziv="Košnica Print - Prelom")
+                izv["upozorenja"] += r.get("upozorenja") or []
+                izv["listova"] += r.get("listova", 0)
     except Exception as e:
         dnevnik.greska("stampa", e, "prelom %s na %s" % (strana, ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
-    dnevnik.upisi("stampa", "prelom %s: %d tabaka %s, %s" % (strana, izv.get("listova", 0), P["ime"], ime),
+    dnevnik.upisi("stampa", "prelom %s: %d tabaka, %s" % (strana, izv.get("listova", 0), ime),
                   sekundi_ukupno=round(time.time() - t0, 1),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
