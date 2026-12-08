@@ -152,8 +152,12 @@ def ucitaj(koren: str, fascikla: str) -> dict | None:
     with open(fajl, "r", encoding="utf-8") as f:
         z = json.load(f)
     z["fascikla"] = fascikla
-    z["putanja_izvora"] = os.path.join(put, z.get("izvor", ""))
-    if not os.path.isfile(z["putanja_izvora"]):
+    # B-03 (QA 08.12.2026): `izvor` dolazi iz priprema.json na disku, ne iz pregledača —
+    # sačuvana priprema je mogla da pokaže na fajl van biblioteke.
+    kand = os.path.realpath(os.path.join(put, z.get("izvor", "")))
+    z["putanja_izvora"] = kand if os.path.commonpath(
+        [os.path.realpath(put), kand]) == os.path.realpath(put) else ""
+    if not z["putanja_izvora"] or not os.path.isfile(z["putanja_izvora"]):
         for ime in os.listdir(put):
             if ime.startswith("izvor."):
                 z["putanja_izvora"] = os.path.join(put, ime)

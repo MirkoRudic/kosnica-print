@@ -113,6 +113,10 @@ def ucitaj_red() -> None:
 def _posle(odg):
     if request.method in ("POST", "DELETE") and request.path.startswith("/api/"):
         _sacuvaj_red()
+    # B-02 (QA 08.12.2026): tuđa stranica je uramljivala app i klikom unutar okvira menjala
+    # stanje — zahtev iz okvira ide kao same-origin, pa ga F9 (localguard) ne vidi.
+    odg.headers["X-Frame-Options"] = "DENY"
+    odg.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
     return odg
 
 
@@ -1042,8 +1046,8 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 
 def _unutar(koren: str, rel: str) -> str:
     """Sprečava izlazak iz fascikle biblioteke preko ../ ."""
-    k = os.path.abspath(koren)
-    pun = os.path.abspath(os.path.join(k, rel or ""))
+    k = os.path.realpath(koren)
+    pun = os.path.realpath(os.path.join(k, rel or ""))
     if os.path.commonpath([k, pun]) != k:  # ne startswith: "Foto Ramići stare" počinje sa "Foto Ramići"
         raise ValueError("izlazak iz biblioteke")
     return pun
@@ -1971,7 +1975,11 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
             if o.get("t") != "slika" or not o.get("fajl"):
                 continue
             if o["fajl"] not in novi:
-                src = os.path.join(put, o["fajl"])
+                try:                       # B-03: `fajl` dolazi iz fajla na disku, ne iz pregledača
+                    src = _unutar(put, o["fajl"])
+                except ValueError:
+                    dnevnik.upisi("priprema", "fajl van fascikle pripreme preskočen: " + str(o["fajl"]))
+                    continue
                 if not os.path.isfile(src):
                     continue
                 isti = _ista_u_redu(o.get("ime") or os.path.basename(src), src, o.get("boja") or NEUTRALNO)
