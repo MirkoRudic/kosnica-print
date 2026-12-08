@@ -25,7 +25,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Zatamnjenje pokazuje deo slike koji ispada iz prozora rama (bez natpisa „odsečeno“).
 
 ## 3. Tabak i štampa
-- Tabak: raspored na A4 po profilu rama, crtice za rez, broj kopija; Margina i Razmak vidljivi.
+- Tabak: raspored na A4 po profilu rama, crtice za rez, broj kopija; Margina i Razmak vidljivi. **Iskoristi tabak do kraja** → app nađe najgušći raspored i **upiše** novu Marginu i Razmak u sačuvana podešavanja (stara vrednost se ne pamti).
 - Štampaj (uvek dole desno) → dijalog pre štampe: obim (podrazumevano **tekuća slika**), štampač, papir (tri imena; ceo spisak drajvera samo uz `svi_papiri`), kopije, pregled sa pravom slikom.
 - Posle štampe → zasebna poruka o uspehu (nije isti prozor kao potvrda).
 - Kalibracija se primenjuje pri izradi tabaka, nikad u dijalogu štampe. Kontrolni list se štampa sa trenutnim faktorom, pa se upisana mera računa od faktora kojim je list odštampan (ponovna provera samo dotera; isti upis dvaput daje isti faktor); mera dalja od ±10 % od 150 mm i ukupni faktor van 85–115 % se odbijaju sa porukom.
