@@ -122,7 +122,14 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - Štampa samo na Windows-u.
 
 ## Nije urađeno / nije provereno
+
+Ništa od ovoga nije probano na računaru u radionici (Windows, Epson); sve ostalo je provereno na lažnim podacima (Linux, pregledač, bez štampača).
+
 - Štampa korpe (Ramić, Printer, Prelom, Šolja) i kalibracija Šolje na Windows-u.
-- Prelom na Windows-u: štampa lica i poleđine, A3 iz drajvera, Windows fontovi u PDF-u.
-- Printer na Windows-u: štampa, položen list, bez ivica (traženje A4 bez ivica u Epsonovom drajveru).
+- Šolja na Windows-u: Epsonov prozor iz „Zapamti podešavanja drajvera…“, da li vraćen DEVMODE nosi ogledalo, **štampa na L8050**, fontovi.
+- Prelom na Windows-u: štampa lica i poleđine (okretanje po dužoj ivici), A3 iz drajvera, Windows fontovi u PDF-u (TTC i OTF/CFF se ne vide).
+- Printer na Windows-u: štampa jedne i više slika, položen list, A4 bez ivica (traženje imena sa „bez ivica“/„borderless“ u Epsonovom drajveru), mera posle kalibracije.
+- Da li Epson drajver prihvata kopije iz DEVMODE (dnevnik `kopije_drajver`) i koliko traje slanje.
+- Štampa posle izmene rasporeda (lenjir) i kalibracija novom formulom (sledeći kontrolni list treba da izađe 150,0 mm).
+- Na računaru u radionici: sopstveni prozor (WebView2), pip pri promeni `requirements.txt`, restart posle ažuriranja, Edge kao rezerva.
 - Pristup spolja preko Cloudflare Tunnel-a + Access — dogovoren pravac, nije počet.
