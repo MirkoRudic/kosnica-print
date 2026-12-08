@@ -17,7 +17,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 
 ## 2. Slike
 - Opcija „Skini beli rub“ skida samo prazan rub (red ili kolona sa manje od 2 % sadržaja), ne i deo crteža ispod linije okvira.
-- Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Biblioteka → „Skini beli rub i kod skeniranih slika“.
+- Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Ramić → Slike → „Skini beli rub i kod skeniranih slika“.
 - Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
@@ -35,7 +35,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 4. Biblioteka i podešavanja
 - **+** pored naslova Biblioteka → sistemski izbor fascikle; njene slike (i iz podfascikli, isti raspored) se **kopiraju** u biblioteku pod istim imenom, original se ne dira. Ime koje već postoji dobija „ (2)“. Fascikla koja je već deo biblioteke se odbija.
 - Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo. U fascikli pripreme drvo nudi samo izvor (pregled.jpg je sličica); otvara se pod imenom pripreme.
-- Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Biblioteka (fascikla, beli rub), Dnevnik, Verzija i ažuriranje.
+- Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Slike (beli rub skenera), Biblioteka (fascikla), Dnevnik, Verzija i ažuriranje.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
 ## 5. Printer (od 1.6.0)

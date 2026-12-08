@@ -35,7 +35,7 @@ Dnevnik je i u Podešavanja → Dnevnik.
 
 Seče se po zamišljenoj liniji između dve naspramne crtice. Slika ide preko reza (napust),
 da promašaj skalpela ne ostavi belu prugu. Beli rub PDF skena se skida sam; za skenirane
-JPG/PNG uključi to u Podešavanja → Biblioteka.
+JPG/PNG uključi to u Podešavanja → Slike.
 
 ---
 
