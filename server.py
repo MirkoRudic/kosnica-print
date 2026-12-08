@@ -2096,7 +2096,7 @@ def _ista_u_redu(ime: str, src: str, boja: dict) -> str | None:
             if filecmp.cmp(x["putanja"], src, shallow=False):
                 return sid
         except OSError:
-            pass
+            pass   # nema fajla na disku: nije ista, uvozi se kao nova
     return None
 
 
