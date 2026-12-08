@@ -88,7 +88,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 
 ## Korpa i štampa (1.9.0, isto u svim delovima)
 - **Dole desno:** „Sačuvaj pripremu“ i „Dodaj u korpu“, ispod komada (− N +, do 999) i Štampaj. Nema posebnog dugmeta za PDF.
-- **Korpa** je u levoj koloni, između Nedavno i Biblioteke: spisak (redni broj · broj sa brojača, ako ga ima · ime · × N kad je više od 1), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu za izmenu (traka „Vrati u korpu“ / „Odustani“). Korpa je posebna za svaki deo app i ostaje posle gašenja.
+- **Korpa** je u levoj koloni, između Nedavno i Biblioteke: spisak (redni broj · broj sa brojača, ako ga ima · ime · × N kad je više od 1), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu: u Prelomu i Šolji za izmenu, uz traku „Vrati u korpu“ / „Odustani“; u Ramiću i Printeru klik samo postavi tu sliku kao tekuću (stavka korpe je veza na sliku iz Nedavno, pa se izmene podešavanja te slike odmah vide i u korpi). Korpa je posebna za svaki deo app i ostaje posle gašenja.
 - **Dodaj u korpu** ubacuje tekuću pripremu sa brojem komada. U Prelomu i Šolji tekst označen kao **Brojač** (kartica Element) dobija redom brojeve: N komada = N različitih stavki (037, 038, 039…), a brojač na strani ide dalje.
 - **Pre štampe → Šta se štampa:** Ova priprema (N kom, popunjava ceo tabak), Cela korpa (stavke redom, pakovane na tabake), Deo korpe (od–do). Prozor piše komada i listova; „Sačuvaj kao PDF“ pravi isti posao u PDF.
 - **Nova slika je netaknuta** u svim delovima (preset Original, bez auto nivoa); „Automatski sredi sliku“ je dugme.
