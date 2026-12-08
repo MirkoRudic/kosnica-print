@@ -2261,6 +2261,14 @@ if __name__ == "__main__":
     elif vec_radi(port):
         import urllib.request
         try:
+            # P3 (appwindow 1.4): Windows ne da pozadinskom procesu fokus. Drugi start, kome ga je dao,
+            # to pravo prosleđuje app koja radi — bez ovoga prozor se otvori iza ostalih (P-07, QA 08.12).
+            try:
+                import json as _json
+                _pid = _json.loads(urllib.request.urlopen(url + "/health", timeout=3).read()).get("pid")
+                prozor.appwindow.allow_foreground(_pid)
+            except Exception:
+                pass                       # namerno: bez fokusa prozor se ipak otvori
             z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
                                        method="POST")
             prikazan = b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 APP_NAME = "Košnica Print"
-VERSION = "1.9.1"
+VERSION = "1.9.2"
 _GIT = Path(__file__).resolve().parent
 
 
@@ -22,7 +22,7 @@ def git_commit() -> str:
             if line.endswith(" " + ref):
                 return line.split()[0][:7]
     except OSError:
-        pass
+        pass  # namerno: najbolji pokušaj, ne sme da obori rad
     return ""
 
 
