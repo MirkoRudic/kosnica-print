@@ -50,7 +50,7 @@ PODRAZUMEVANO = {
     "format": {"ime": "A5", "w": 148, "h": 210},
     "napust": 3.0, "sigurno": 4.0, "vodice": True,
     "strane": {"lice": {"scena": PRAZNA, "fabric": None}, "ledja": {"scena": PRAZNA, "fabric": None}},
-    "tabak": {"papir": "A4", "kolicina": 10, "razmak": 2.0, "margina": 5.0, "marke": True},
+    "tabak": {"papir": "A4", "kolicina": 1, "razmak": 2.0, "margina": 5.0, "marke": True},
 }
 
 
@@ -97,6 +97,7 @@ def sredi(d: dict | None) -> dict:
         strane[k] = {"scena": _scena(s.get("scena")),
                      "fabric": s.get("fabric") if isinstance(s.get("fabric"), dict) else None}
     return {
+        "ime": str(d.get("ime") or "")[:120],          # priprema u biblioteci iz koje je otvoren / u koju je sačuvan
         "format": {"ime": str(f.get("ime") or "Ručno")[:30],
                    "w": _broj(f.get("w"), 148, 20, 450), "h": _broj(f.get("h"), 210, 20, 450)},
         "napust": _broj(d.get("napust"), 3.0, 0, 10),

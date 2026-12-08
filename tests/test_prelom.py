@@ -36,7 +36,10 @@ class DokumentTest(unittest.TestCase):
 
 class RasporedTest(unittest.TestCase):
     def test_a6_with_bleed_and_marks_two_per_a4(self):
-        R = prelom.raspored(dok())
+        d = dok()
+        self.assertEqual(d["tabak"]["kolicina"], 1)   # nov dokument: 1 komad, kao u svim delovima (1.10.0)
+        d["tabak"]["kolicina"] = 10
+        R = prelom.raspored(d)
         self.assertEqual(R["n"], 2)
         self.assertEqual(R["tabaka"], 5)              # 10 komada
 
@@ -143,6 +146,12 @@ class RuteTest(unittest.TestCase):
         self.assertEqual(self.s.REDOSLED.count(sid), 1)
         self.assertEqual(o["dok"]["strane"]["lice"]["fabric"]["objects"][0]["src"], "/api/solja/slika/%s?w=1600" % novi)
         self.assertEqual(self.s.SLIKE[novi]["modul"], "prelom")
+        self.assertEqual(o["dok"]["ime"], r["fascikla"])
+        # Sačuvaj u otvorenu pripremu: ista fascikla, bez „(2)“ (korisnički pregled 1, N3)
+        r2 = self.c.post("/api/prelom/sacuvaj", json={"naziv": "Letak", "prepisi": r["fascikla"]}, headers=P).get_json()
+        self.assertEqual(r2["fascikla"], r["fascikla"])
+        self.assertEqual(len(self.c.get("/api/pregledaj?put=", headers=P).get_json()["fascikle"]), 1)
+        self.assertEqual(self.c.post("/api/prelom/sacuvaj", json={"prepisi": "nema"}, headers=P).status_code, 404)
         pdf = self.c.post("/api/prelom/pdf", headers=P).get_json()
         self.assertTrue(pdf["ok"])
         os.remove(os.path.join(self.s.IZLAZ, pdf["ime"]))

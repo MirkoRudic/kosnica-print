@@ -73,6 +73,7 @@ __SPRAJT__
       </div>
       <div class="scena scena-ed" id="scena-prelom" hidden>
         <div class="alati">
+          <button class="mini" id="pl-nova" data-savet="Nova prazna priprema">Nova</button>
           <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
           <span class="razmak"></span>
           <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
@@ -162,6 +163,7 @@ __SPRAJT__
 
         <!-- ------------------------------------------- tabak -->
         <section data-panel="tabak" class="grupa" hidden>
+          <div class="polje"><span>Ram</span><select id="t-ram"></select></div>
           <img id="slika-tabaka" alt=""
                style="width:100%;border:1px solid var(--ivica);border-radius:9px;background:#fff">
           <div class="dvoje">
@@ -278,6 +280,7 @@ __SPRAJT__
   <div class="dij-telo"><p class="poruka" id="potvrda-tekst" style="font-size:13px"></p></div>
   <div class="dij-dno">
     <button class="sporedno" id="potvrda-ne">Odustani</button>
+    <button class="sporedno" id="potvrda-treci" hidden></button>
     <button class="glavno" id="potvrda-da">Obriši</button>
   </div>
 </div></dialog>
@@ -287,9 +290,11 @@ __SPRAJT__
   <div class="dij-glava"><b>Sačuvaj pripremu</b></div>
   <div class="dij-telo">
     <div class="polje"><span>Naziv</span><input type="text" id="naziv-polje"></div>
+    <p class="poruka" id="naziv-napomena" hidden></p>
   </div>
   <div class="dij-dno">
     <button class="sporedno" id="naziv-otkazi">Odustani</button>
+    <button class="sporedno" id="naziv-nova" hidden>Sačuvaj kao novu</button>
     <button class="glavno" id="naziv-ok">Sačuvaj</button>
   </div>
 </div></dialog>
@@ -396,7 +401,9 @@ __SPRAJT__
     <div data-sn="Kalibracija" data-moduli="solja">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Kalibracija</span>
-        <p class="poruka">Odštampaj bilo koju šolju sa markama za sečenje (kartica Tabak), pa izmeri razmak između dve linije za sečenje (treba 100 mm).</p>
+        <p class="poruka">Odštampaj kontrolni list (tri prazne šolje sa linijama za sečenje) i izmeri razmak između dve linije (treba 100 mm).</p>
+        <button class="sporedno" id="so-kontrolni">Odštampaj kontrolni list</button>
+        <p class="poruka" id="so-kal-poruka"></p>
         <div class="dvoje">
           <div class="polje"><span>Izmereno na papiru (mm)</span>
             <input type="number" step="0.1" id="so-kal" value="100"></div>
@@ -486,5 +493,4 @@ __SPRAJT__
       </div>
     </div>
   </div>
-  <div class="dij-dno"><button class="glavno" id="sacuvaj-pod">Sačuvaj podešavanja</button></div>
 </div></dialog>

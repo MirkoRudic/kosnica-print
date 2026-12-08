@@ -1064,7 +1064,8 @@ def pregledaj():
     fascikle, slike = [], []
     priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
                 or os.path.isfile(os.path.join(pun, "solja.json"))     # sačuvana šolja se otvara cela
-                or os.path.isfile(os.path.join(pun, "prelom.json")))   # i prelom
+                or os.path.isfile(os.path.join(pun, "prelom.json"))    # i prelom
+                or os.path.isfile(os.path.join(pun, "list.json")))     # i list Printera
     try:
         for ime in sorted(os.listdir(pun)):
             if priprema and not ime.lower().startswith("izvor."):
@@ -1075,7 +1076,8 @@ def pregledaj():
                                  "put": os.path.join(rel, ime).replace("\\", "/"),
                                  "priprema": os.path.isfile(os.path.join(p, "priprema.json")),
                                  "solja": os.path.isfile(os.path.join(p, "solja.json")),
-                                 "prelom": os.path.isfile(os.path.join(p, "prelom.json"))})
+                                 "prelom": os.path.isfile(os.path.join(p, "prelom.json")),
+                                 "list": os.path.isfile(os.path.join(p, "list.json"))})
             elif os.path.splitext(ime)[1].lower() in SLIKOVNI:
                 slike.append({"ime": ime,
                               "put": os.path.join(rel, ime).replace("\\", "/"),
@@ -1432,6 +1434,117 @@ def _printer_slike(pp: dict, listovi: list, dpi: int, mala: bool = False) -> lis
     return out
 
 
+def _printer_slika_lista(pp: dict, listovi: list, razmera: float = 3.0) -> Image.Image:
+    """Prvi list posla kao slika (pregled pre štampe i sličica u biblioteci)."""
+    (R, gotove), = _printer_slike(pp, listovi[:1], dpi=int(razmera * 25.4), mala=True)
+    W, H = R["list"]
+    im = Image.new("RGB", (int(W * razmera), int(H * razmera)), "white")
+    for sl, m in gotove:
+        im.paste(sl.resize((max(1, int(m[2] * razmera)), max(1, int(m[3] * razmera)))),
+                 (int(m[0] * razmera), int(m[1] * razmera)))
+    ImageDraw.Draw(im).rectangle([0, 0, im.size[0] - 1, im.size[1] - 1], outline="#B8AE9C")
+    return im
+
+
+BOJA_POLJA = ("crna", "bela", "zasicenje", "jasnoca", "preset", "jacina_preseta", "rotacija", "ogledalo",
+              "pomak_x", "pomak_y", "zum", "boja_pozadine")
+
+
+@app.post("/api/printer/sacuvaj")
+def printer_sacuvaj():
+    """Printer u biblioteku: ceo list (podešavanja, slike i ko je na kom mestu) — list.json, slike/, pregled.jpg."""
+    t = request.get_json(force=True, silent=True) or {}
+    sid = t.get("sid") if t.get("sid") in SLIKE else None
+    if not sid:
+        return jsonify({"ok": False, "poruka": "Nema slike."}), 400
+    d = profili.ucitaj()
+    pp = _pp(d)
+    R = printer.raspored(pp, _odnos(sid))
+    mesta = [sid] if pp["jedna"] else printer.ids_mesta(pp, len(R["mesta"]), sid, SLIKE)
+    koren = _koren("printer")
+    os.makedirs(koren, exist_ok=True)
+    if t.get("prepisi"):
+        try:
+            put = biblioteka._postojeca(koren, t["prepisi"])
+        except ValueError:
+            return jsonify({"ok": False, "poruka": "Neispravno ime pripreme."}), 400
+        if not os.path.isfile(os.path.join(put, "list.json")):
+            return jsonify({"ok": False, "poruka": "Nema te pripreme u biblioteci."}), 404
+        shutil.rmtree(os.path.join(put, "slike"), ignore_errors=True)
+    else:
+        put = os.path.join(koren, biblioteka._jedinstveno(koren, biblioteka._bezbedno(t.get("naziv") or "List")))
+    os.makedirs(os.path.join(put, "slike"))
+    slike, fajl = [], {}
+    for x in [sid] + [m for m in mesta if m]:
+        if x in fajl or x not in SLIKE:
+            continue
+        src = SLIKE[x]["putanja"]
+        ime = x + os.path.splitext(src)[1].lower()
+        shutil.copy2(src, os.path.join(put, "slike", ime))
+        fajl[x] = "slike/" + ime
+        slike.append({"fajl": fajl[x], "ime": SLIKE[x]["ime"],
+                      "pod": {k: SLIKE[x]["pod"].get(k) for k in BOJA_POLJA}})
+    zapis = {"printer": {k: v for k, v in pp.items() if k not in ("mesta", "medij")},
+             "tekuca": fajl[sid], "mesta": [fajl.get(m) for m in mesta], "slike": slike}
+    with open(os.path.join(put, "list.json"), "w", encoding="utf-8") as f:
+        json.dump(zapis, f, ensure_ascii=False, indent=1)
+    try:
+        _, listovi = _printer_listovi([sid], sid)
+        im = _printer_slika_lista(pp, listovi, 1.5)
+        im.thumbnail((360, 360))
+        im.save(os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
+    except Exception as e:
+        dnevnik.greska("biblioteka", e, "pregled lista")
+    for x in fajl:
+        SLIKE[x]["priprema"] = os.path.basename(put)
+    dnevnik.upisi("biblioteka", "sačuvan list " + os.path.basename(put))
+    return jsonify({"ok": True, "fascikla": os.path.basename(put)})
+
+
+@app.post("/api/printer/otvori")
+@profili.menja
+def printer_otvori():
+    """Sačuvan list: slike u Nedavno (Printer), podešavanja i mesta kao kad je sačuvan."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        put = _unutar(_koren("printer"), t.get("put", ""))
+        with open(os.path.join(put, "list.json"), "r", encoding="utf-8") as f:
+            z = json.load(f)
+    except (ValueError, OSError):
+        return jsonify({"ok": False, "poruka": "List nije pronađen."}), 404
+    novi = {}
+    for x in z.get("slike") or []:
+        src = os.path.join(put, x.get("fajl", ""))
+        if not os.path.isfile(src):
+            continue
+        pod = {k: v for k, v in (x.get("pod") or {}).items() if v is not None}
+        isti = _ista_u_redu(x.get("ime") or os.path.basename(src), src, pod)
+        if isti:
+            REDOSLED.remove(isti)
+            REDOSLED.insert(0, isti)
+            SLIKE[isti]["pod"].update(pod)
+            novi[x["fajl"]] = isti
+            continue
+        os.makedirs(RADNA, exist_ok=True)
+        dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])
+        shutil.copy2(src, dest)
+        novi[x["fajl"]] = _upisi(x.get("ime") or os.path.basename(src), dest, pod or NEUTRALNO,
+                                 os.path.basename(put))["id"]
+    d = profili.ucitaj()
+    pp = _pp(d)
+    pp.update({k: v for k, v in (z.get("printer") or {}).items() if k in printer.PODRAZUMEVANO and k != "medij"})
+    pp["mesta"] = [novi.get(m) for m in z.get("mesta") or []]
+    d["printer"] = printer.sredi(pp)
+    profili.sacuvaj(d)
+    tek = novi.get(z.get("tekuca")) or next(iter(novi.values()), None)
+    if tek:
+        REDOSLED.remove(tek)
+        REDOSLED.insert(0, tek)
+    _sacuvaj_red()
+    dnevnik.upisi("biblioteka", "otvoren list " + os.path.basename(put))
+    return jsonify({"ok": True, "sid": tek, "fascikla": os.path.basename(put)})
+
+
 @app.get("/api/printer/pregled")
 def printer_pregled():
     """Prvi list kako će izaći (za prozor pre štampe), nad smanjenim kopijama."""
@@ -1440,14 +1553,7 @@ def printer_pregled():
     pp, listovi = _printer_listovi(ids, sid, request.args.get("redom") == "1")
     if not listovi:
         return jsonify({"greska": "nema šta da se štampa"}), 404
-    razmera = 3.0
-    (R, gotove), = _printer_slike(pp, listovi[:1], dpi=int(razmera * 25.4), mala=True)
-    W, H = R["list"]
-    im = Image.new("RGB", (int(W * razmera), int(H * razmera)), "white")
-    for sl, m in gotove:
-        im.paste(sl.resize((max(1, int(m[2] * razmera)), max(1, int(m[3] * razmera)))),
-                 (int(m[0] * razmera), int(m[1] * razmera)))
-    ImageDraw.Draw(im).rectangle([0, 0, im.size[0] - 1, im.size[1] - 1], outline="#B8AE9C")
+    im = _printer_slika_lista(pp, listovi)
     b = io.BytesIO()
     im.save(b, "JPEG", quality=85)
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/jpeg")
@@ -1876,13 +1982,39 @@ def solja_stampaj():
     return jsonify(izv)
 
 
+@app.post("/api/solja/kontrolni")
+def solja_kontrolni():
+    """Kontrolni list za kalibraciju Šolje: tri prazne šolje sa linijama za sečenje (razmak 100 mm)."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    d = profili.ucitaj()
+    ime = _solja_stampac(d)
+    drj = _solja_podesavanja(d).get("drajver")
+    if not ime:
+        return jsonify({"ok": False, "poruka": "Nema štampača za šolje (Epson L8050)."}), 400
+    if not drj or drj.get("stampac") != ime:
+        return jsonify({"ok": False, "poruka": "Prvo zapamti podešavanja drajvera (preset Šolja A4)."}), 400
+    f = float(_solja_podesavanja(d).get("kalibracija") or 100.0) / 100.0
+    prazna = solja.sredi({})
+    try:
+        b = solja.pdf_tabaka([[prazna] * solja.MAKS_KOM], _obojena, True)
+        stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), 1)
+    except Exception as e:
+        dnevnik.greska("stampa", e, "kontrolni list šolje")
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    dnevnik.upisi("stampa", "kontrolni list šolje, " + ime)
+    return jsonify({"ok": True})
+
+
 @app.post("/api/solja/sacuvaj")
 def solja_sacuvaj():
     """Šolja u biblioteku: fascikla sa solja.json, slikama i pregledom; otvara se klikom u Biblioteci."""
     t = request.get_json(force=True, silent=True) or {}
     dok = _solja_dizajn()
     return _sacuvaj_dok(dok, _koren("solja"), t.get("naziv") or "Šolja", "solja.json",
-                        lambda: solja.papir(dok, _obojena, 60))
+                        lambda: solja.papir(dok, _obojena, 60), t.get("prepisi"))
 
 
 @app.post("/api/solja/otvori")
@@ -1898,11 +2030,21 @@ def solja_otvori():
 
 # ------------------------------------------------------------- biblioteka editora (Prelom, Šolja)
 
-def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn):
-    """Fascikla sa dokumentom, kopijama slika (slike/) i pregled.jpg."""
+def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn, prepisi: str | None = None):
+    """Fascikla sa dokumentom, kopijama slika (slike/) i pregled.jpg.
+    `prepisi`: ime postojeće pripreme iste vrste koja se menja (otvorena iz biblioteke)."""
     naziv = biblioteka._bezbedno(naziv)
     os.makedirs(koren, exist_ok=True)
-    put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
+    if prepisi:
+        try:
+            put = biblioteka._postojeca(koren, prepisi)
+        except ValueError:
+            return jsonify({"ok": False, "poruka": "Neispravno ime pripreme."}), 400
+        if not os.path.isfile(os.path.join(put, ime_json)):
+            return jsonify({"ok": False, "poruka": "Nema te pripreme u biblioteci."}), 404
+        shutil.rmtree(os.path.join(put, "slike"), ignore_errors=True)
+    else:
+        put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
     os.makedirs(os.path.join(put, "slike"))
     objekti = [o for s in dok["strane"].values() for o in s["scena"]["objekti"]] + list(dok.get("stari") or [])
     for o in objekti:
@@ -1916,6 +2058,7 @@ def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn):
             o["ime"] = SLIKE[o["sid"]]["ime"]
             o["boja"] = {k: SLIKE[o["sid"]]["pod"].get(k) for k in
                          ("crna", "bela", "zasicenje", "jasnoca", "preset", "jacina_preseta")}
+    dok["ime"] = os.path.basename(put)
     with open(os.path.join(put, ime_json), "w", encoding="utf-8") as f:
         json.dump(dok, f, ensure_ascii=False)
     try:
@@ -1989,6 +2132,7 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
                                          o.get("boja") or NEUTRALNO)["id"]
             stari, o["sid"] = o.get("sid"), novi[o["fajl"]]
             _zameni_sid(s["fabric"], stari, o["sid"])
+    dok["ime"] = os.path.basename(put)
     _sacuvaj_red()
     return dok
 
@@ -2209,7 +2353,7 @@ def prelom_sacuvaj():
     t = request.get_json(force=True, silent=True) or {}
     dok = _prelom_dok()
     return _sacuvaj_dok(dok, _koren("prelom"), t.get("naziv") or "Prelom", "prelom.json",
-                        lambda: prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0])
+                        lambda: prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0], t.get("prepisi"))
 
 
 @app.post("/api/prelom/otvori")

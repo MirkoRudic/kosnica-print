@@ -181,3 +181,42 @@ class OdvojenoTest(unittest.TestCase):
         k2 = c.get("/api/pregledaj", headers=P).get_json()["koren"]
         self.assertNotEqual(k1, k2)
         self.assertTrue(k2.endswith("Košnica Printer"))
+
+
+class PrinterBibliotekaTest(unittest.TestCase):
+    """Ceo list u biblioteku i nazad, i čuvanje u istu pripremu (korisnički pregled 1, N3/N4)."""
+    def setUp(self):
+        from tests.helpers import D
+        self.s = fresh(); self.c = self.s.app.test_client()
+        self.PR = dict(H, **{"X-Modul": "printer"})
+        d = self.s.profili.ucitaj(); d["app"]["biblioteka_printer"] = str(D / "bib_printer"); self.s.profili.sacuvaj(d)
+
+    def uvezi(self, boja):
+        b = io.BytesIO(); Image.new("RGB", (300, 200), boja).save(b, "JPEG"); b.seek(0)
+        r = self.c.post("/api/uvoz", data={"fajl": (b, boja + ".jpg")}, headers=self.PR,
+                        content_type="multipart/form-data")
+        return r.get_json()["dodate"][0]["id"]
+
+    def test_sheet_roundtrip_and_overwrite(self):
+        a, b = self.uvezi("red"), self.uvezi("blue")
+        self.c.post(f"/api/printer?sid={a}", json={"jedna": False, "format": "90x130", "mesta": [a, b, b, a],
+                                                   "razmak": 7}, headers=self.PR)
+        r = self.c.post("/api/printer/sacuvaj", json={"sid": a, "naziv": "Porudžbina"}, headers=self.PR).get_json()
+        self.assertTrue(r["ok"]); f = r["fascikla"]
+        sad = self.c.get("/api/pregledaj?put=", headers=self.PR).get_json()
+        self.assertTrue([x for x in sad["fascikle"] if x["ime"] == f][0]["list"])
+        # drugačiji list, pa otvaranje vraća sačuvan
+        self.c.post(f"/api/printer?sid={a}", json={"jedna": True, "razmak": 2}, headers=self.PR)
+        o = self.c.post("/api/printer/otvori", json={"put": f}, headers=self.PR).get_json()
+        self.assertTrue(o["ok"]); self.assertEqual(o["sid"], a)      # iste slike nisu duplirane u Nedavno
+        st = self.c.get(f"/api/printer?sid={a}", headers=self.PR).get_json()
+        self.assertFalse(st["podesavanja"]["jedna"]); self.assertEqual(st["podesavanja"]["razmak"], 7)
+        self.assertEqual(st["ids"][:4], [a, b, b, a])
+        self.assertEqual(self.s.REDOSLED.count(a), 1)
+        # Sačuvaj u istu pripremu: nema „(2)“
+        r2 = self.c.post("/api/printer/sacuvaj", json={"sid": a, "naziv": f, "prepisi": f}, headers=self.PR).get_json()
+        self.assertEqual(r2["fascikla"], f)
+        sad = self.c.get("/api/pregledaj?put=", headers=self.PR).get_json()
+        self.assertEqual(len(sad["fascikle"]), 1)
+        bad = self.c.post("/api/printer/sacuvaj", json={"sid": a, "prepisi": "../x"}, headers=self.PR)
+        self.assertEqual(bad.status_code, 400)

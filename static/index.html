@@ -89,6 +89,7 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 /* ---- korpa (leva kolona, svi delovi) ---- */
 .odsek-korpa{flex:0 1 auto;max-height:34%}
 .spisak.korpa{min-height:30px;gap:1px}
+.list.sveze{outline:2px solid var(--naglasak);outline-offset:-2px}
 .korpa-red{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid transparent}
 .korpa-red:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
 .korpa-red.izabrana{border-color:var(--naglasak);background:color-mix(in srgb,var(--naglasak) 13%,transparent)}
@@ -561,6 +562,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       </div>
       <div class="scena scena-ed" id="scena-prelom" hidden>
         <div class="alati">
+          <button class="mini" id="pl-nova" data-savet="Nova prazna priprema">Nova</button>
           <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
           <span class="razmak"></span>
           <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
@@ -650,6 +652,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 
         <!-- ------------------------------------------- tabak -->
         <section data-panel="tabak" class="grupa" hidden>
+          <div class="polje"><span>Ram</span><select id="t-ram"></select></div>
           <img id="slika-tabaka" alt=""
                style="width:100%;border:1px solid var(--ivica);border-radius:9px;background:#fff">
           <div class="dvoje">
@@ -766,6 +769,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <div class="dij-telo"><p class="poruka" id="potvrda-tekst" style="font-size:13px"></p></div>
   <div class="dij-dno">
     <button class="sporedno" id="potvrda-ne">Odustani</button>
+    <button class="sporedno" id="potvrda-treci" hidden></button>
     <button class="glavno" id="potvrda-da">Obriši</button>
   </div>
 </div></dialog>
@@ -775,9 +779,11 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <div class="dij-glava"><b>Sačuvaj pripremu</b></div>
   <div class="dij-telo">
     <div class="polje"><span>Naziv</span><input type="text" id="naziv-polje"></div>
+    <p class="poruka" id="naziv-napomena" hidden></p>
   </div>
   <div class="dij-dno">
     <button class="sporedno" id="naziv-otkazi">Odustani</button>
+    <button class="sporedno" id="naziv-nova" hidden>Sačuvaj kao novu</button>
     <button class="glavno" id="naziv-ok">Sačuvaj</button>
   </div>
 </div></dialog>
@@ -884,7 +890,9 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <div data-sn="Kalibracija" data-moduli="solja">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Kalibracija</span>
-        <p class="poruka">Odštampaj bilo koju šolju sa markama za sečenje (kartica Tabak), pa izmeri razmak između dve linije za sečenje (treba 100 mm).</p>
+        <p class="poruka">Odštampaj kontrolni list (tri prazne šolje sa linijama za sečenje) i izmeri razmak između dve linije (treba 100 mm).</p>
+        <button class="sporedno" id="so-kontrolni">Odštampaj kontrolni list</button>
+        <p class="poruka" id="so-kal-poruka"></p>
         <div class="dvoje">
           <div class="polje"><span>Izmereno na papiru (mm)</span>
             <input type="number" step="0.1" id="so-kal" value="100"></div>
@@ -974,7 +982,6 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       </div>
     </div>
   </div>
-  <div class="dij-dno"><button class="glavno" id="sacuvaj-pod">Sačuvaj podešavanja</button></div>
 </div></dialog>
 <script>
 // VAJB appwindow.js 1.0 - behavior of an app window in Edge --app (RULES.md P3, UI20). Based on PDFactory.
@@ -1284,6 +1291,23 @@ function poruka(tekst, naslov){
 }
 $('#poruka-ok').onclick = ()=> $('#dij-poruka').close();
 
+function pitajCuvanje(ime){        // pre nego što se zameni nesačuvan rad: 'sacuvaj' | 'ne' | null
+  return new Promise(res=>{
+    const d=$('#dij-potvrda'), t=$('#potvrda-treci');
+    $('#potvrda-naslov').textContent='Nesačuvane izmene';
+    $('#potvrda-tekst').textContent=(ime?'„'+ime+'“ ima':'Priprema ima')+' izmene koje nisu sačuvane u biblioteci.';
+    $('#potvrda-da').textContent='Sačuvaj'; t.textContent='Ne čuvaj'; t.hidden=false;
+    const kraj=v=>{ t.hidden=true; d.close(); res(v); };
+    $('#potvrda-da').onclick=()=>kraj('sacuvaj'); t.onclick=()=>kraj('ne'); $('#potvrda-ne').onclick=()=>kraj(null);
+    d.showModal();
+  });
+}
+async function oznaciUBiblioteci(ime){   // posle čuvanja: stavka se vidi i kratko je naglašena
+  await crtajDrvo();
+  const b=[...$$('#drvo .list')].find(x=> x.querySelector('span') && x.querySelector('span').textContent===ime);
+  if(!b) return;
+  b.scrollIntoView({block:'nearest'}); b.classList.add('sveze'); setTimeout(()=>b.classList.remove('sveze'),2500);
+}
 function potvrdi(tekst, naslov, dugme){
   return new Promise(res=>{
     const d=$('#dij-potvrda');
@@ -1296,12 +1320,20 @@ function potvrdi(tekst, naslov, dugme){
   });
 }
 
-function pitajNaziv(predlog){
+function pitajNaziv(predlog, postojeca){
+  /* bez `postojeca`: vraća naziv. Sa njom (priprema otvorena iz biblioteke): {naziv, prepisi} —
+     „Sačuvaj“ sa istim imenom menja tu pripremu, „Sačuvaj kao novu“ pravi novu. */
   return new Promise(res=>{
     const d=$('#dij-naziv'), p=$('#naziv-polje');
-    p.value=predlog||'';
-    const ok=()=>{ d.close(); res(p.value.trim()||null); };
+    p.value=postojeca||predlog||'';
+    $('#naziv-nova').hidden=!postojeca; $('#naziv-napomena').hidden=!postojeca;
+    if(postojeca) $('#naziv-napomena').textContent='„Sačuvaj“ menja pripremu „'+postojeca+'“ u biblioteci.';
+    const vrati=(nova)=>{ const n=p.value.trim()||null; d.close();
+      if(!postojeca) return res(n);
+      res(n ? {naziv:n, prepisi: (!nova && n===postojeca) ? postojeca : null} : null); };
+    const ok=()=> vrati(false);
     const ne=()=>{ d.close(); res(null); };
+    $('#naziv-nova').onclick=()=> vrati(true);
     $('#naziv-ok').onclick=ok;
     $('#naziv-otkazi').onclick=ne;
     p.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); ok(); } };
@@ -1322,7 +1354,13 @@ async function povuci(){
   crtajRed();
   crtajPopune();
   osveziTabak();
+  puniSelect($('#t-ram'), PODACI.podesavanja.ramovi.map((r,i)=>({i, ime:r.naziv+' · '+r.prozor_s.toFixed(1)+' × '+r.prozor_v.toFixed(1)})),
+             PODACI.podesavanja.izabrani_ram, 'i', 'ime');
 }
+$('#t-ram').onchange=async ()=>{     // ram se bira tu gde se radi; mere i nov ram su u Podešavanja → Ramovi
+  await fetch('/api/izaberi_ram/'+$('#t-ram').value,{method:'POST'});
+  await povuci(); IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziPresete();
+};
 
 /* ============================================ red */
 function crtajRed(){
@@ -1333,14 +1371,13 @@ function crtajRed(){
     b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320" alt="">'
                +'<span>'+ucini(s.ime)+'</span>'
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
+    b.draggable=true;     // prevuci na mesto (Printer) ili na sliku na strani (Prelom, Šolja: zamena)
+    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-sid', s.id); e.dataTransfer.effectAllowed='copy'; };
     b.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); ukloni(s.id); return; }
       TEKUCA=s.id;
       if(MODUL==='solja' || MODUL==='prelom'){ plDodajSliku(s.id, s.ime); crtajRed(); return; }   // klik stavlja sliku u editor
-      if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){   // slika ide na izabrano mesto
-        const m=PR.ids.slice(); m[Math.min(SEL,m.length-1)]=s.id; posaljiPrinter({mesta:m});
-      }
-      crtajRed(); osveziPresete();
+      crtajRed(); osveziPresete();      // Printer: klik samo bira sliku; na mesto ide prevlačenjem
     };
     l.appendChild(b);
   });
@@ -1406,11 +1443,14 @@ async function napuniGranu(gde, put, nivo){
   gde.innerHTML='';
   if(!d.ok) return;
   (d.fascikle||[]).forEach(f=>{
-    if(f.solja || f.prelom || f.priprema){        // sačuvana priprema (svaki deo app): sličica, klik je otvara celu
+    if(f.solja || f.prelom || f.priprema || f.list){   // sačuvana priprema (svaki deo app): sličica, klik je otvara celu
       const b=document.createElement('button'); b.className='list';
       b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(f.put+'/pregled.jpg')+'" alt="">'
                  +'<span>'+ucini(f.ime)+'</span>';
       b.onclick=async ()=>{
+        if(f.list){ const r=await JSONP('/api/printer/otvori',{put:f.put});
+          if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim taj list.'); return; }
+          await povuci(); TEKUCA=r.sid; SEL=0; crtajRed(); osveziPresete(); return; }
         if(!f.priprema) return plOtvori(f.put);
         const z=await sadrzaj(f.put), izv=(z.slike||[])[0];          // u fascikli pripreme se vidi samo izvor
         if(!izv){ poruka('Priprema nije potpuna.'); return; }
@@ -1497,9 +1537,21 @@ const scena=$('#scena');
     e.preventDefault(); if(d==='drop'||!sc.contains(e.relatedTarget)) sc.classList.remove('pada'); }));
   sc.addEventListener('drop', e=>{
     e.preventDefault(); sc.classList.remove('pada');
+    const sid=e.dataTransfer && e.dataTransfer.getData('text/kosnica-sid');
+    if(sid) return spustiIzNedavno(sid, e);
     if(e.dataTransfer && e.dataTransfer.files.length) posaljiFajlove(e.dataTransfer.files);
   });
 });
+function spustiIzNedavno(sid, e){
+  const s=RED.find(q=>q.id===sid); if(!s) return;
+  if(ED()) return plSpustiSliku(s, e);
+  if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){   // slika na mesto ispod miša
+    const b=platno.getBoundingClientRect(), x=e.clientX-b.left, y=e.clientY-b.top;
+    const i=mestaPx().findIndex(r=> x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h);
+    if(i>=0){ const m=PR.ids.slice(); m[i]=sid; SEL=i; TEKUCA=sid; crtajRed(); osveziPresete(); posaljiPrinter({mesta:m}); return; }
+  }
+  TEKUCA=sid; crtajRed(); osveziPresete();
+}
 window.addEventListener('dragover', e=>e.preventDefault());
 window.addEventListener('drop', e=>e.preventDefault());
 
@@ -2324,7 +2376,7 @@ async function otvoriStampu(){
   if(imaOva) op.push(['ova', 'Ova priprema ('+nOva+' kom)']);
   if(KORPA.length) op.push(['korpa','Cela korpa ('+korpaKom()+' kom)'], ['deo','Deo korpe']);
   op.forEach(([v,n])=>{ const e=document.createElement('option'); e.value=v; e.textContent=n; o.appendChild(e); });
-  o.value = KORPA.length ? 'korpa' : 'ova';
+  o.value = imaOva ? 'ova' : 'korpa';             // uvek prvo ono što je na ekranu; korpa se bira
   $('#s-opseg-red').hidden = op.length<2;
   $('#s-od').max=$('#s-do').max=Math.max(1,KORPA.length); $('#s-od').value=1; $('#s-do').value=Math.max(1,KORPA.length);
   $('#s-strane').value='obe'; $('#s-strane-red').hidden=true;
@@ -2376,6 +2428,9 @@ async function osveziSazetak(){
       poruke.push('Prvo u Podešavanja → Šolja → Štampač klikni „Zapamti podešavanja drajvera…“ i izaberi preset Šolja A4.'); dozvoli=false; }
   }
   if(!komada) dozvoli=false;
+  const ova=$('#s-opseg option[value=ova]');
+  if(ova){ const v=p.kom, viska = ED() && p.izvor==='ova' && komada>v ? komada-v : 0;   // tabak se popunjava do kraja
+    ova.textContent='Ova priprema ('+v+' kom'+(viska?' + '+viska+' do punog tabaka':'')+')'; }
   $('#s-otisaka').textContent=komada||'—'; $('#s-tabaka').textContent=listova||'—';
   if(src) $('#pregled-stampe').src=src;
   $('#s-poruka').textContent=poruke.join('\n');
@@ -2460,14 +2515,16 @@ $('#dugme-ugasi').onclick = async ()=>{
 /* ============================================ čuvanje pripreme */
 $('#dugme-sacuvaj').onclick = async ()=>{
   const t=tekuca(); if(!t) return;
-  const naziv=await pitajNaziv(t.ime.replace(/\.[^.]+$/,''));
-  if(!naziv) return;
-  const r=await (await fetch('/api/biblioteka/sacuvaj',{method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id:t.id, naziv:naziv})})).json();
+  const odg=await pitajNaziv(t.ime.replace(/\.[^.]+$/,''), t.priprema||null);
+  if(!odg) return;
+  const naziv=typeof odg==='string' ? odg : odg.naziv, prepisi=typeof odg==='string' ? null : odg.prepisi;
+  const r = MODUL==='printer'      // Printer čuva ceo list: podešavanja, slike i mesta
+    ? await JSONP('/api/printer/sacuvaj',{sid:t.id, naziv, prepisi})
+    : await JSONP('/api/biblioteka/sacuvaj',{id:t.id, naziv, prepisi});
   if(!r.ok){ poruka(r.poruka||'Nije sačuvano.'); return; }
-  t.priprema=r.zapis.fascikla;
-  crtajDrvo();
+  const f=r.fascikla || r.zapis.fascikla;
+  t.priprema=f; if(MODUL==='printer') await povuci();
+  oznaciUBiblioteci(f);
 };
 
 /* ============================================ dnevnik */
@@ -2631,14 +2688,14 @@ $('#stl-fajl').onchange = async e=>{
 };
 $$('.tema-dugme').forEach(b=> b.onclick=()=>{
   $$('.tema-dugme').forEach(x=>x.classList.toggle('aktivna',x===b));
-  document.documentElement.dataset.tema=b.dataset.tema;
+  document.documentElement.dataset.tema=b.dataset.tema; sacuvajApp();
   setTimeout(()=>{ crtajPlatno(); if(ED() && typeof plLenjir==='function') plLenjir(); },30);
 });
 async function izaberiFasciklu(dugme, polje, za){
   const b=$(dugme); b.disabled=true;
   try{
     const r=await (await fetch('/api/izaberi_fasciklu?za='+za,{method:'POST'})).json();
-    if(r.ok && r.putanja) $(polje).value=r.putanja;
+    if(r.ok && r.putanja){ $(polje).value=r.putanja; await sacuvajApp(); }
     else if(r.poruka) poruka(r.poruka);
   }catch(e){}
   b.disabled=false;
@@ -2666,7 +2723,7 @@ $('#kal-upisi').onclick = async ()=>{
   $('#poruka-kal').textContent='Upisano: faktor '+(r.faktor/100).toFixed(4)+'.';
   await povuci(); napuniPodesavanja();
 };
-$('#sacuvaj-pod').onclick = async ()=>{
+async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugmeta (kao ram i kalibracija)
   await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
       tema:document.documentElement.dataset.tema,
@@ -2678,8 +2735,9 @@ $('#sacuvaj-pod').onclick = async ()=>{
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
-  dij.close();
 };
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja']
+  .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 /* ============================================ Šolja: papir za sublimaciju jedne šolje (SPEC §6)
    Od 1.8.1 isti editor kao Prelom (deo_prelom.js, PL.mod='solja'); ovde su samo kartice
@@ -2783,6 +2841,12 @@ $('#so-drajver').onclick=async ()=>{
   sPodesavanja();
 };
 
+$('#so-kontrolni').onclick=async ()=>{
+  const b=$('#so-kontrolni'); b.disabled=true; b.textContent='Šaljem…';
+  let r; try{ r=await JSONP('/api/solja/kontrolni',{}); }catch(e){ r={ok:false, poruka:String(e)}; }
+  b.disabled=false; b.textContent='Odštampaj kontrolni list';
+  $('#so-kal-poruka').textContent = r.ok ? 'Kontrolni list je poslat. Izmeri razmak između linija.' : (r.poruka||'Nije uspelo.');
+};
 $('#so-kal-upisi').onclick=async ()=>{
   const r=await JSONP('/api/solja/kalibracija',{izmereno:+$('#so-kal').value});
   if(!r.ok){ poruka(r.poruka||'Mera nije upisana.','Kalibracija'); return; }
@@ -2795,7 +2859,7 @@ $('#so-kal-upisi').onclick=async ()=>{
    Id-jevi počinju sa pl-. Platno je komad SA napustom, K px po mm. Šolja = isti editor,
    format 210 × 100 bez napusta i poleđine, svoj Tabak i 3D pogled. */
 const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'strana', zum:1, uklopljeno:true,
-          undo:{}, redo:{}, ime:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
+          undo:{}, redo:{}, izm:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
 const PL_K=4, PL_PT=0.3528*PL_K;                 // px po mm; px po tački (pt)
 const PL_PROPS=['sid','ime','fil','brojac'];
 const PL_BOJE=PALETA;          // ista paleta kao u Ramiću i Printeru
@@ -2840,7 +2904,7 @@ async function ucitajEditor(mod){
   if(!plCv) plNapraviPlatno();
   $('#pl-strane').hidden=plSol(); $('#solja3d').hidden=!plSol();
   if(plSol()) PL.strana='lice';
-  PL.menja=-1; $('#pl-kop').value = mod==='prelom' ? (PL.dok.tabak.kolicina||1) : 1;
+  PL.menja=-1; $('#pl-kop').value = PL.dok.tabak.kolicina||1;
   await plUcitajFont(PL_FONT);
   await plPostaviStranu(PL.strana, true);
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
@@ -2903,7 +2967,7 @@ async function plPostaviStranu(s, prvi){
 }
 function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripreme levo, mera desno
   const f=PL.dok.format;
-  $('#ime-fajla').textContent=PL.ime[PL.mod]||'';
+  $('#ime-fajla').textContent=PL.dok.ime||'';
   $('#opis-lista').textContent= plSol() ? '210 × 100 mm' : f.ime+' · '+f.w+' × '+f.h+' mm'+(PL.dok.napust?' · napust '+plBr(PL.dok.napust)+' mm':'');
 }
 function plIzvoz(){
@@ -2942,6 +3006,7 @@ function plZabelezi(){
   if(s===PL.stanje) return;
   const u=PL.undo[plKljuc()]; u.push(PL.stanje); if(u.length>60) u.shift();
   PL.redo[plKljuc()]=[]; PL.stanje=s;
+  if(PL.menja<0) PL.izm[PL.mod]=true;
   plSnimi(); plDugmad(); plPanel();
 }
 async function plVrati(iz, u){
@@ -3014,6 +3079,20 @@ async function plAlat(a){
   } else if(a==='pravougaonik') plUbaci(new fabric.Rect({left:c.x, top:c.y, originX:'center', originY:'center', width:40*mm, height:25*mm, fill:'#C10E1A', strokeWidth:0}));
   else if(a==='krug') plUbaci(new fabric.Circle({left:c.x, top:c.y, originX:'center', originY:'center', radius:15*mm, fill:'#1E3A5F', strokeWidth:0}));
   else if(a==='linija') plUbaci(new fabric.Line([c.x-25*mm, c.y, c.x+25*mm, c.y],{stroke:'#222221', strokeWidth:0.5*mm, strokeLineCap:'round'}));
+}
+function plSpustiSliku(s, e){
+  /* slika iz Nedavno prevučena na stranu: na sliku = zamena (isto mesto, veličina, ugao), inače nova slika */
+  const t=plCv.findTarget(e, false);
+  if(!t || t.type!=='image') return plDodajSliku(s.id, s.ime);
+  fabric.Image.fromURL('/api/solja/slika/'+s.id+'?w=1600', im=>{
+    if(!im || !im.width) { poruka('Slika nije učitana.','Prelom'); return; }
+    const w=t.width*t.scaleX, h=t.height*t.scaleY, k=Math.min(w/im.width, h/im.height);
+    const c=t.getCenterPoint(), i=plCv.getObjects().indexOf(t);
+    im.set({left:c.x, top:c.y, originX:'center', originY:'center', scaleX:k, scaleY:k, angle:t.angle,
+            flipX:t.flipX, flipY:t.flipY, opacity:t.opacity, sid:s.id, ime:s.ime});
+    PL.ucitava=true; plCv.remove(t); plCv.insertAt(im, i); PL.ucitava=false;
+    plCv.setActiveObject(im); plCv.requestRenderAll(); plZabelezi();
+  });
 }
 function plDodajSliku(sid, ime){
   if(!plCv) return;
@@ -3259,12 +3338,13 @@ function plStrana(t){
 }
 async function plPreformatiraj(w, h, ime){
   PL.dok.format={ime, w, h};                       // objekti ostaju na mestu od gornjeg levog ugla
+  if(PL.menja<0) PL.izm[PL.mod]=true;
   plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plSnimi(); plPanel(); plOpis();
 }
 function plPomeriSve(d){ plCv.getObjects().forEach(o=>{ o.set({left:o.left+d, top:o.top+d}); o.setCoords(); }); }
 function plKlikStrane(b){
-  if(b.dataset.fmt){ const x=PL.formati.find(f=>f.ime===b.dataset.fmt), usp=PL.dok.format.h>=PL.dok.format.w;
-    const [w,h]= (x.h>=x.w)===usp ? [x.w,x.h] : [x.h,x.w]; return plPreformatiraj(w,h,x.ime); }
+  if(b.dataset.fmt){ const x=PL.formati.find(f=>f.ime===b.dataset.fmt);   // format dolazi u svojoj orijentaciji (vizitka položeno)
+    return plPreformatiraj(x.w,x.h,x.ime); }
   if(b.dataset.or){ const f=PL.dok.format, usp=f.h>=f.w; if((b.dataset.or==='u')!==usp) plPreformatiraj(f.h,f.w,f.ime); return; }
   if(b.dataset.h!==undefined && b.closest('[data-bk="poz"]')){ plCv.backgroundColor=b.dataset.h||'#FFFFFF'; plCv.requestRenderAll(); plZabelezi(); plPanel(); return; }
   if(b.id==='pl-bez-ledja'){ potvrdi('Obrisati sve sa poleđine?','Poleđina','Obriši').then(da=>{ if(!da) return;
@@ -3360,7 +3440,7 @@ async function plStampajPosao(p){
 const plKlon=x=>JSON.parse(JSON.stringify(x));
 function plNazivStavke(){
   const sl=plCv.getObjects().find(o=>o.type==='image' && o.ime);
-  return sl ? sl.ime : (PL.ime[PL.mod] || (plSol()?'Šolja':PL.dok.format.ime));
+  return sl ? sl.ime : (PL.dok.ime || (plSol()?'Šolja':PL.dok.format.ime));
 }
 $('#pl-korpa').onclick=()=>{
   if(PL.menja>=0) return;
@@ -3376,7 +3456,7 @@ $('#pl-korpa').onclick=()=>{
     }
     br.set('text', br.text.replace(/\d+/, fmt(start+n))); br.initDimensions(); plCv.requestRenderAll(); plZabelezi();
   }
-  if(PL.mod==='prelom'){ $('#pl-kop').value=PL.dok.tabak.kolicina||1; } else $('#pl-kop').value=1;
+  $('#pl-kop').value=PL.dok.tabak.kolicina||1;
   sacuvajKorpu(); plDugmad();
 };
 async function plIzKorpe(i){
@@ -3391,23 +3471,47 @@ async function plKrajIzmene(vrati){
   await sacuvajKorpu(); await plPostaviStranu('lice', true); plDugmad(); plSnimi(true);
 }
 
-$('#pl-sacuvaj').onclick=async ()=>{
-  if(!plCv.getObjects().length && !(PL.dok.strane.ledja.scena.objekti||[]).length) return;
-  const naziv=await pitajNaziv(PL.ime[PL.mod] || (plSol()?'Šolja':PL.dok.format.ime+' prelom')); if(!naziv) return;
+async function plSacuvaj(){         // true kad je sačuvano
+  if(!plImaSadrzaj()) return false;
+  const odg=await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.dok.ime||null); if(!odg) return false;
+  const naziv=typeof odg==='string' ? odg : odg.naziv, prepisi=typeof odg==='string' ? null : odg.prepisi;
   plSnimi(false); await plSnimi(true);
-  const r=await (await fetch(PL.api+'/sacuvaj',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naziv})})).json();
-  if(r.ok){ PL.ime[PL.mod]=r.fascikla; plOpis(); crtajDrvo(); } else poruka(r.poruka||'Priprema nije sačuvana.');
-};
+  const r=await JSONP(PL.api+'/sacuvaj',{naziv, prepisi});
+  if(!r.ok){ poruka(r.poruka||'Priprema nije sačuvana.'); return false; }
+  PL.dok.ime=r.fascikla; PL.izm[PL.mod]=false; plOpis(); plSnimi(true);
+  oznaciUBiblioteci(r.fascikla); return true;
+}
+$('#pl-sacuvaj').onclick=()=> plSacuvaj();
+async function plPreZamene(){       // pre nego što se tekuća priprema zameni drugom: sme li?
+  if(!PL.izm[PL.mod] || PL.menja>=0 || !plImaSadrzaj()) return true;
+  const o=await pitajCuvanje(PL.dok.ime);
+  if(o==='ne') return true;
+  if(o==='sacuvaj') return await plSacuvaj();
+  return false;
+}
 async function plOtvori(put){
-  const r=await (await fetch(PL.api+'/otvori',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put})})).json();
+  if(PL.menja>=0) await plKrajIzmene(false);
+  if(!await plPreZamene()) return;
+  clearTimeout(tPrelom);                           // zakazano slanje starog dokumenta ne sme da ga vrati
+  const r=await JSONP(PL.api+'/otvori',{put});
   if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu pripremu.'); return; }
-  PL.dok=r.dok; PL.undo={}; PL.redo={}; PL.ime[PL.mod]=put.split('/').pop();
+  PL.dok=r.dok; PL.undo={}; PL.redo={}; PL.izm[PL.mod]=false;
+  $('#pl-kop').value=PL.dok.tabak.kolicina||1;
   await povuci(); crtajRed(); await plPostaviStranu('lice', true);
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
 }
+$('#pl-nova').onclick=async ()=>{
+  if(PL.menja>=0) await plKrajIzmene(false);
+  if(!await plPreZamene()) return;
+  const d=PL.dok, prazna=()=>({scena:{pozadina:'#FFFFFF', objekti:[]}, fabric:null});
+  PL.dok={...d, ime:'', strane:{lice:prazna(), ledja:prazna()}, tabak:{...d.tabak, kolicina:1}};
+  delete PL.dok.stari;
+  PL.undo={}; PL.redo={}; PL.izm[PL.mod]=false; $('#pl-kop').value=1;
+  clearTimeout(tPrelom); await plPostaviStranu('lice', true); await plSnimi(true);
+};
 /* komada pored Štampaj, kao u svim delovima (Prelom: količina iz dokumenta) */
 function plKopije(n){ n=Math.max(1,Math.min(999,Math.round(+n)||1)); $('#pl-kop').value=n;
-  if(PL.mod==='prelom' && PL.dok && PL.menja<0){ PL.dok.tabak.kolicina=n; plSnimi(); if(PL.tab==='tabak') plPanel(); } }
+  if(PL.dok && PL.menja<0){ PL.dok.tabak.kolicina=n; plSnimi(); if(PL.tab==='tabak' && PL.mod==='prelom') plPanel(); } }
 $('#pl-kop-manje').onclick=()=> plKopije(+$('#pl-kop').value-1);
 $('#pl-kop-vise').onclick=()=> plKopije(+$('#pl-kop').value+1);
 $('#pl-kop').onchange=()=> plKopije($('#pl-kop').value);

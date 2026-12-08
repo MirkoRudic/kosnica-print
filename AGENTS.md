@@ -105,6 +105,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `pomak_x/y` i boja su polja slike, zajednička sa Ramićem; `pozadina_lista` i `boja_lista` su samo za Printer (`popuna` ostaje Ramićeva).
 - Red i biblioteka su po delu app: pregledač šalje `X-Modul` uz svaki `/api/` poziv (omot oko `fetch`), `<img>` šalje `?modul=`; server `_modul()`, `_red()`, `_koren()`. Slika ima polje `modul` (bez njega = Ramić).
 - Štampač uvek dobija uspravan A4 (`_devmode_za`); položen list se okreće u `server.printer_stampaj` (`printer.na_uspravan` + `rotate(90)`).
+- Sačuvana priprema Printera je ceo list: `list.json` (podešavanja bez `mesta`/`medij`, slike sa bojom, `mesta` kao putanje fajlova), `/api/printer/sacuvaj` i `/api/printer/otvori`; stare pripreme sa `priprema.json` se i dalje otvaraju kao jedna slika.
 
 ## Šolja — zamke
 
@@ -120,7 +121,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - reportlab čita samo TrueType (`.ttf`); OTF/CFF i `.ttc` se ne nude (Windows fontovi u `.ttc` se ne vide).
 - Slike koristi isti keš i rutu kao Šolja (`_solja_slika`, `/api/solja/slika/<sid>`); posle otvaranja iz biblioteke `_zameni_sid` menja sid i `src` u Fabric JSON-u.
 - Poleđina: mesta se ogledaju levo-desno, okrenut komad ide -90° umesto 90° (okretanje po dužoj ivici).
-- Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju.
+- Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju. Dokument nosi `ime` (fascikla iz koje je otvoren / u koju je sačuvan); `prepisi` menja tu fasciklu. Pre zamene dokumenta (`plPreZamene`) `clearTimeout(tPrelom)`, inače zakazano slanje vrati stari dokument na server. Otvaranje ne duplira slike koje su već u Nedavno (`_ista_u_redu`: isto ime, sadržaj i boja).
 - Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 
 ## Još nije urađeno

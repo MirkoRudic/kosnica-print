@@ -100,6 +100,12 @@ $('#so-drajver').onclick=async ()=>{
   sPodesavanja();
 };
 
+$('#so-kontrolni').onclick=async ()=>{
+  const b=$('#so-kontrolni'); b.disabled=true; b.textContent='Šaljem…';
+  let r; try{ r=await JSONP('/api/solja/kontrolni',{}); }catch(e){ r={ok:false, poruka:String(e)}; }
+  b.disabled=false; b.textContent='Odštampaj kontrolni list';
+  $('#so-kal-poruka').textContent = r.ok ? 'Kontrolni list je poslat. Izmeri razmak između linija.' : (r.poruka||'Nije uspelo.');
+};
 $('#so-kal-upisi').onclick=async ()=>{
   const r=await JSONP('/api/solja/kalibracija',{izmereno:+$('#so-kal').value});
   if(!r.ok){ poruka(r.poruka||'Mera nije upisana.','Kalibracija'); return; }
