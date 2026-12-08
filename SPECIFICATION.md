@@ -21,7 +21,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
-- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; jasnoća (podrazumevano 30) se primenjuje uvek — do 1.5.0 baš 30 nije imala dejstvo, pa ranije sačuvane pripreme sada izlaze malo kontrastnije), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
+- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; nova slika ide bez jasnoće (preset Original) — jasnoću postavlja „Automatski sredi sliku“ ili korisnik ručno), **Preklop** (Ogledalo ivice — podrazumevano, Razvučena ivica, Zamućeno ogledalo, Boja; paleta + pipeta), **Tabak**.
 - Zatamnjenje pokazuje deo slike koji ispada iz prozora rama (bez natpisa „odsečeno“).
 
 ## 3. Tabak i štampa
