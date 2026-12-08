@@ -34,7 +34,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 
 ## Odluke
 - Odvojena od Košnice 3D: svoj folder, port, dnevnik.
-- Zaglavlje: tabovi Ramić / Magneti / Šolja; DTF, UV i nalepnice ne idu ovde.
+- Zaglavlje: tabovi Printer · Prelom · Šolja · Magnet · Ramić (redosled od 1.6.9); DTF, UV i nalepnice ne idu ovde.
 - Spolja samo preko Cloudflare Tunnel-a sa Access-om; Workers/Pages ne dolaze u obzir (PIL, pymupdf, win32print).
 
 ## Otvoreno
