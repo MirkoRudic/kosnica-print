@@ -34,7 +34,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 
 ## 4. Biblioteka i podešavanja
 - **+** pored naslova Biblioteka → sistemski izbor fascikle; njene slike (i iz podfascikli, isti raspored) se **kopiraju** u biblioteku pod istim imenom, original se ne dira. Ime koje već postoji dobija „ (2)“. Fascikla koja je već deo biblioteke se odbija.
-- Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo. U fascikli pripreme drvo nudi samo izvor (pregled.jpg je sličica); otvara se pod imenom pripreme.
+- Sačuvana priprema je na disku obična fascikla (`priprema.json` + izvor + `pregled.jpg`), vidljiva i bez app. U drvetu Biblioteke je **jedna stavka sa sličicom** i klik je otvara celu pod njenim imenom; u fasciklu se ne ulazi (vidi „Isto u svim delovima app“).
 - Podešavanja (zupčanik): Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Slike (beli rub skenera), Biblioteka (fascikla), Dnevnik, Verzija i ažuriranje.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
