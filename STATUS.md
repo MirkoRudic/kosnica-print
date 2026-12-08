@@ -38,7 +38,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 - Spolja samo preko Cloudflare Tunnel-a sa Access-om; Workers/Pages ne dolaze u obzir (PIL, pymupdf, win32print).
 
 ## Otvoreno
-- Sadržaj tabova Magneti i Šolja nije definisan.
+- Sadržaj dela Magnet nije definisan.
 - Tunnel: pre otvaranja spolja — Ugasi samo sa 127.0.0.1, sakriti „Izaberi fasciklu…“.
 - Stari `podaci/dnevnik.log` može da se obriše.
 
