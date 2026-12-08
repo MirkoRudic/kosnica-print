@@ -1939,6 +1939,24 @@ def _zameni_sid(fab, stari: str, novi: str):
             _zameni_sid(v, stari, novi)
 
 
+def _ista_u_redu(ime: str, src: str, boja: dict) -> str | None:
+    """sid slike iz Nedavno tekućeg dela app sa istim imenom, sadržajem i bojom (ili None)."""
+    import filecmp
+    m = _modul()
+    for sid in REDOSLED:
+        x = SLIKE.get(sid) or {}
+        if (x.get("modul") or "ramic") != m or x.get("ime") != ime:
+            continue
+        if any(x["pod"].get(k) != v for k, v in boja.items() if k in x["pod"]):
+            continue
+        try:
+            if filecmp.cmp(x["putanja"], src, shallow=False):
+                return sid
+        except OSError:
+            pass
+    return None
+
+
 def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
     """Sačuvan dokument: slike idu u Nedavno tekućeg dela app i dobijaju nov sid."""
     try:
@@ -1955,6 +1973,14 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
             if o["fajl"] not in novi:
                 src = os.path.join(put, o["fajl"])
                 if not os.path.isfile(src):
+                    continue
+                isti = _ista_u_redu(o.get("ime") or os.path.basename(src), src, o.get("boja") or NEUTRALNO)
+                if isti:                   # ista slika sa istom bojom je već u Nedavno: bez duplikata
+                    novi[o["fajl"]] = isti
+                    REDOSLED.remove(isti)
+                    REDOSLED.insert(0, isti)
+                    stari, o["sid"] = o.get("sid"), isti
+                    _zameni_sid(s["fabric"], stari, isti)
                     continue
                 os.makedirs(RADNA, exist_ok=True)
                 dest = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(src)[1])

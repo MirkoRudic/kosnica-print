@@ -10,7 +10,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 1. Pokretanje
 - Prečica „Košnica Print“ na Desktopu → app u sopstvenom prozoru (WebView2; bez njega Edge bez adresne trake), ikonica pored sata. Bez crnog prozora.
 - Drugi klik → otvori se postojeći prozor, ne druga app.
-- Zaglavlje: logo levo, delovi app u sredini (**Printer · Šolja · Magnet · Ramić**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magnet i Šolja još nemaju sadržaj.
+- Zaglavlje: logo levo, delovi app u sredini (**Printer · Prelom · Šolja · Magnet · Ramić**), Podešavanja i Ugasi desno. App pamti poslednji otvoren deo. Magnet još nema sadržaj.
 - Podešavanja: gore tabovi delova app (otvara se na tekućem). Zajedničko (Izgled, Dnevnik, Verzija) se vidi svuda; Ramić još ima Ramove, Slike (beli rub), Štampač, Kalibraciju i Biblioteku; Printer Štampač (sa svojim papirom), Kalibraciju i Biblioteku. Dnevnik je izlistan u svojoj oblasti, ispod veličine i broja fajlova.
 - Nova verzija: pri pokretanju se app sama ažurira (ako ima mrežu); dok radi i pojavi se nova, gore desno stoji dugme „Nova verzija X“ → klik ažurira, prozor se sam osveži.
 - Ugasi (gore desno, pored Podešavanja) → gasi server. X na prozoru → isto (P4). Prozor je sopstveni prozor app (WebView2); bez WebView2 Edge bez adresne trake, kao ranije.
@@ -40,12 +40,12 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 
 ## 5. Printer (od 1.6.0)
 Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
-- **Na listu: Jedna slika** → slika preko celog lista unutar margina. **Veličina slike** ispod 100 % → slika na sredini, okolo papir.
+- **Na listu: Jedna slika** → slika preko celog lista unutar margina. Točkić miša nad slikom je smanjuje ispod 100 % → slika na sredini, okolo papir.
 - **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Nedavno je stavlja na izabrano mesto. Mesto bez dodeljene slike dobija tekuću.
-- **Položaj lista:** po slici (široka → položeno), uspravno, položeno.
+- **Orijentacija tabaka:** po slici (široka → položeno), uspravno, položeno.
 - **Uklapanje: Popuni** → slika pokriva mesto, višak se pomera mišem (dvoklik vraća na sredinu). **Cela slika** → vidi se cela, ostatak mesta je ono iz kartice Preklop: papir, boja ili zamućena slika.
 - **Margina** po stranama (gore, dole, levo, desno) ili „sve iste“ sa klizačem. **0 mm** → štampa bez ivica: app traži A4 bez ivica u drajveru; ako ga nema, štampa običan A4 i javlja da je ostao rub štampača.
-- **Kopije** (− broj +) su pored dugmeta Štampaj, koje piše „Štampaj N kopija“. Kopija = ceo list još jednom.
+- **Komada** (− broj +) je pored dugmeta Štampaj. Komad = ceo list još jednom.
 - Štampaj → isti prozor „Pre štampe“ kao svuda (vidi „Korpa“); PDF je u tom prozoru („Sačuvaj kao PDF“, `izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
 - **Odvojeno od Ramića:** Printer ima svoj Nedavno i svoju biblioteku (podrazumevano `Documents\Košnica Printer`, menja se u Podešavanja → Biblioteka → Printer). Slika uvezena u Printeru se ne vidi u Ramiću i obrnuto; slike uvezene pre 1.6.6 su u Ramiću.
 - Papir: Printer pamti svoj, odvojeno od Ramića; podrazumevano **običan papir**. Promena papira u prozoru pre štampe u Printeru ne menja papir Ramića.
@@ -88,7 +88,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 
 ## Korpa i štampa (1.9.0, isto u svim delovima)
 - **Dole desno:** „Sačuvaj pripremu“ i „Dodaj u korpu“, ispod komada (− N +, do 999) i Štampaj. Nema posebnog dugmeta za PDF.
-- **Korpa** je u levoj koloni, između Nedavno i Biblioteke: spisak imena (broj · ime · × N), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu za izmenu (traka „Vrati u korpu“ / „Odustani“). Korpa je posebna za svaki deo app i ostaje posle gašenja.
+- **Korpa** je u levoj koloni, između Nedavno i Biblioteke: spisak (redni broj · broj sa brojača, ako ga ima · ime · × N kad je više od 1), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu za izmenu (traka „Vrati u korpu“ / „Odustani“). Korpa je posebna za svaki deo app i ostaje posle gašenja.
 - **Dodaj u korpu** ubacuje tekuću pripremu sa brojem komada. U Prelomu i Šolji tekst označen kao **Brojač** (kartica Element) dobija redom brojeve: N komada = N različitih stavki (037, 038, 039…), a brojač na strani ide dalje.
 - **Pre štampe → Šta se štampa:** Ova priprema (N kom, popunjava ceo tabak), Cela korpa (stavke redom, pakovane na tabake), Deo korpe (od–do). Prozor piše komada i listova; „Sačuvaj kao PDF“ pravi isti posao u PDF.
 - **Nova slika je netaknuta** u svim delovima (preset Original, bez auto nivoa); „Automatski sredi sliku“ je dugme.

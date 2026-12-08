@@ -139,7 +139,8 @@ class RuteTest(unittest.TestCase):
         self.assertTrue(sad["fascikle"][0]["prelom"])
         o = self.c.post("/api/prelom/otvori", json={"put": r["fascikla"]}, headers=P).get_json()
         novi = o["dok"]["strane"]["lice"]["scena"]["objekti"][0]["sid"]
-        self.assertNotEqual(novi, sid)
+        self.assertEqual(novi, sid)   # ista slika je već u Nedavno: bez duplikata (1.9.1)
+        self.assertEqual(self.s.REDOSLED.count(sid), 1)
         self.assertEqual(o["dok"]["strane"]["lice"]["fabric"]["objects"][0]["src"], "/api/solja/slika/%s?w=1600" % novi)
         self.assertEqual(self.s.SLIKE[novi]["modul"], "prelom")
         pdf = self.c.post("/api/prelom/pdf", headers=P).get_json()

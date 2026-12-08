@@ -1190,8 +1190,8 @@ function crtajKorpu(){
   KORPA.forEach((x,i)=>{
     const r=document.createElement('div');
     r.className='korpa-red'+(i===menja?' izabrana':''); r.draggable=true;
-    r.innerHTML='<span class="mono br">'+ucini(x.broj!=null?String(x.broj):String(i+1))+'</span>'
-      +'<span class="ime">'+ucini(x.naziv||'')+'</span>'
+    r.innerHTML='<span class="mono br">'+(i+1)+'</span>'
+      +'<span class="ime">'+(x.broj!=null?'<span class="mono">'+ucini(String(x.broj))+'</span> · ':'')+ucini(x.naziv||'')+'</span>'
       +(x.kom>1?'<span class="mono kom">× '+x.kom+'</span>':'')
       +'<button class="x" aria-label="Izbaci iz korpe">'+ikona('i-x')+'</button>';
     r.onclick=e=>{
@@ -1296,7 +1296,7 @@ async function otvoriStampu(){
   const o=$('#s-opseg'); o.innerHTML='';
   const nOva = ed ? (+$('#pl-kop').value||1) : (+$('#kop-broj').value||1);
   const op=[];
-  if(imaOva) op.push(['ova', (MODUL==='printer' ? 'Ova priprema ('+nOva+(nOva===1?' kopija':' kopije')+')' : 'Ova priprema ('+nOva+' kom)')]);
+  if(imaOva) op.push(['ova', 'Ova priprema ('+nOva+' kom)']);
   if(KORPA.length) op.push(['korpa','Cela korpa ('+korpaKom()+' kom)'], ['deo','Deo korpe']);
   op.forEach(([v,n])=>{ const e=document.createElement('option'); e.value=v; e.textContent=n; o.appendChild(e); });
   o.value = KORPA.length ? 'korpa' : 'ova';
@@ -1420,7 +1420,7 @@ $('#stampa-pdf').onclick = async ()=>{
     else r=await JSONP('/api/'+MODUL+'/pdf',p);
   }catch(e){ r={poruka:String(e)}; }
   b.disabled=false; b.textContent='Sačuvaj kao PDF';
-  if(r && r.ime){ $('#dij-stampa').close(); window.open('/api/preuzmi/'+r.ime,'_blank'); }
+  if(r && r.ime){ $('#dij-stampa').close(); window.open('/api/preuzmi/'+r.ime,'_blank'); poruka('PDF je sačuvan u fasciklu izlaz aplikacije: '+r.ime+'\nPreuzimanje je pokrenuto.','PDF'); }
   else poruka((r&&(r.poruka||r.greska))||'PDF nije napravljen.','PDF');
 };
 
@@ -1607,7 +1607,7 @@ $('#stl-fajl').onchange = async e=>{
 $$('.tema-dugme').forEach(b=> b.onclick=()=>{
   $$('.tema-dugme').forEach(x=>x.classList.toggle('aktivna',x===b));
   document.documentElement.dataset.tema=b.dataset.tema;
-  setTimeout(crtajPlatno,30);
+  setTimeout(()=>{ crtajPlatno(); if(ED() && typeof plLenjir==='function') plLenjir(); },30);
 });
 async function izaberiFasciklu(dugme, polje, za){
   const b=$(dugme); b.disabled=true;
@@ -1628,9 +1628,9 @@ $('#kal-stampaj').onclick = async ()=>{
   try{ r=await (await fetch('/api/kontrolni_stampa',{method:'POST'})).json(); }
   catch(e){ r={ok:false,poruka:String(e)}; }
   b.disabled=false; b.textContent='Odštampaj kontrolni list';
+  if(!r.ok){ $('#poruka-kal').textContent=r.poruka||'Nije uspelo.'; return; }
   dij.close();
-  poruka(r.ok ? 'Kontrolni list je poslat. Izmeri liniju šublerom.' : (r.poruka||'Nije uspelo.'),
-         'Kalibracija');
+  poruka('Kontrolni list je poslat. Izmeri liniju šublerom.','Kalibracija');
 };
 $('#kal-upisi').onclick = async ()=>{
   const v=+$('#k-izmereno').value;

@@ -218,6 +218,7 @@ async function plAlat(a){
     await plUcitajFont(PL_FONT);
     plUbaci(new fabric.Textbox('Tekst',{left:c.x, top:c.y, originX:'center', originY:'center', width:Math.min(plW()*0.6,80*mm),
       fontFamily:PL_FONT, fontSize:14*PL_PT, fill:'#222221', lineHeight:1.15, textAlign:'left'}));
+    const t=plCv.getActiveObject(); t.enterEditing(); t.selectAll(); plCv.requestRenderAll();   // odmah se kuca
   } else if(a==='pravougaonik') plUbaci(new fabric.Rect({left:c.x, top:c.y, originX:'center', originY:'center', width:40*mm, height:25*mm, fill:'#C10E1A', strokeWidth:0}));
   else if(a==='krug') plUbaci(new fabric.Circle({left:c.x, top:c.y, originX:'center', originY:'center', radius:15*mm, fill:'#1E3A5F', strokeWidth:0}));
   else if(a==='linija') plUbaci(new fabric.Line([c.x-25*mm, c.y, c.x+25*mm, c.y],{stroke:'#222221', strokeWidth:0.5*mm, strokeLineCap:'round'}));
@@ -466,7 +467,7 @@ function plStrana(t){
 }
 async function plPreformatiraj(w, h, ime){
   PL.dok.format={ime, w, h};                       // objekti ostaju na mestu od gornjeg levog ugla
-  plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plSnimi(); plPanel();
+  plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plSnimi(); plPanel(); plOpis();
 }
 function plPomeriSve(d){ plCv.getObjects().forEach(o=>{ o.set({left:o.left+d, top:o.top+d}); o.setCoords(); }); }
 function plKlikStrane(b){
@@ -492,7 +493,7 @@ function plPoljeStrane(i, kraj){
     (ds.fabric&&ds.fabric.objects||[]).forEach(o=>{ o.left+=dd; o.top+=dd; });
     (ds.scena.objekti||[]).forEach(o=>{ o.cx+=dd/PL_K; o.cy+=dd/PL_K; });
     d.napust=v;
-    plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plZabelezi(); plSnimi(); return; }
+    plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plZabelezi(); plSnimi(); plOpis(); return; }
   if(k==='sigurno'){ d.sigurno=v; plCv.requestRenderAll(); plLenjir(); plSnimi(); return; }
   if(['kolicina','razmak','margina'].includes(k)){ d.tabak[k]= k==='kolicina'?Math.max(1,Math.round(v)):v; plSnimi(); plPanel(); }
 }

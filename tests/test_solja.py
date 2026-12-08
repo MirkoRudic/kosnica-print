@@ -107,7 +107,7 @@ class RuteTest(unittest.TestCase):
         el = r["dok"]["strane"]["lice"]["scena"]["objekti"]
         self.assertEqual(len(el), 1)
         self.assertIn(el[0]["sid"], self.s.SLIKE)
-        self.assertNotEqual(el[0]["sid"], sid)
+        self.assertEqual(el[0]["sid"], sid)   # ista slika je već u Nedavno: bez duplikata (1.9.1)
         self.assertEqual(r["dok"]["strane"]["lice"]["fabric"]["objects"][0]["sid"], el[0]["sid"])
         import shutil
         shutil.rmtree(os.path.join(koren["koren"], f))
