@@ -31,7 +31,8 @@ Dnevnik je i u Podešavanja → Dnevnik.
 2. Slika se uklapa u prozor rama od ivice do ivice; kadar se pomera prevlačenjem i zumom,
    a ima i rotaciju i ogledalo.
 3. Po želji: **Automatski sredi sliku**, preset (sličice su na izabranoj slici), boja.
-4. **Štampaj** ili **Napravi PDF umesto štampe**: app slaže koliko komada staje na A4, sa crticama za rez.
+4. **Štampaj** → prozor **Pre štampe** (štampač, papir, šta se štampa, komada i tabaka):
+   **Pošalji na štampač** ili **Sačuvaj kao PDF**. App slaže koliko komada staje na A4, sa crticama za rez.
 
 Seče se po zamišljenoj liniji između dve naspramne crtice. Slika ide preko reza (napust),
 da promašaj skalpela ne ostavi belu prugu. Beli rub PDF skena se skida sam; za skenirane
