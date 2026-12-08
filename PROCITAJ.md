@@ -12,7 +12,7 @@ pa između slike i štampača nema ničega što bi je skaliralo. To je ceo razlo
 Dupli klik na prečicu **Košnica Print** na Desktopu. App se otvara u svom prozoru
 (ako WebView2 nije dostupan, u Edge prozoru) na `http://127.0.0.1:8733`.
 
-**Gašenje:** X na prozoru, dugme za gašenje dole levo pored Podešavanja, ili ikonica pored sata → Ugasi.
+**Gašenje:** X na prozoru, dugme za gašenje **gore desno** pored Podešavanja, ili ikonica pored sata → Ugasi.
 Dvostruko pokretanje samo dovede postojeći prozor napred.
 
 Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja i ažuriranja.
