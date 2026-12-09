@@ -146,7 +146,7 @@ async function plPostaviStranu(s, prvi){
   PL.ucitava=true;
   plCv.setDimensions({width:plW(), height:plH()});
   await new Promise(ok=> plCv.loadFromJSON(json, ok));
-  plPrimeniZakljucano();
+  plPrimeniZakljucano(); plUskladiSlike();
   plCv.getObjects().forEach(o=>{ if(o.initDimensions) o.initDimensions(); o.setCoords(); });
   PL.ucitava=false; PL.stanje=JSON.stringify(plCv.toJSON(PL_PROPS));
   PL.undo[plKljuc()]=PL.undo[plKljuc()]||[]; PL.redo[plKljuc()]=PL.redo[plKljuc()]||[];
@@ -219,7 +219,7 @@ async function plVrati(iz, u){
   PL[u][plKljuc()].push(PL.stanje); PL.stanje=st.pop();
   PL.ucitava=true;
   await new Promise(ok=> plCv.loadFromJSON(JSON.parse(PL.stanje), ok));
-  plPrimeniZakljucano();
+  plPrimeniZakljucano(); plUskladiSlike();
   PL.ucitava=false; plCv.requestRenderAll(); plSnimi(); plDugmad(); plPanel();
 }
 function plDugmad(){
@@ -395,12 +395,27 @@ function plBoja(t){
   const s=$('section[data-panel="boja"]'); t.innerHTML=''; t.append(s); s.hidden=false; $('#grupa-zum').hidden=true;
   ucitajPod(); osveziPresete();
 }
-function plOsveziSliku(sid){
-  const s=RED.find(x=>x.id===sid); if(!s) return;
+function plUrlSlike(sid){       // adresa slike sa tekućom bojom iz kartice Slika (i pozadinom)
+  const s=RED.find(x=>x.id===sid); if(!s) return null;
   const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta,s.bez_pozadine?1:0].join('_');
-  plCv.getObjects().filter(o=>o.type==='image' && o.sid===sid).forEach(o=>{
-    o.setSrc('/api/solja/slika/'+sid+'?w=1600&v='+encodeURIComponent(v), ()=>{ o.setCoords(); plCv.requestRenderAll(); plZabelezi(); });
-  });
+  return '/api/solja/slika/'+sid+'?w=1600&v='+encodeURIComponent(v);
+}
+function plZameniSrc(o, url, gotovo){
+  /* setSrc vraća širinu/visinu na celu sliku: isečen deo, veličina i mesto se čuvaju (i ako nova slika ima druge mere) */
+  const el=plElDim(o), st={cx:o.cropX||0, cy:o.cropY||0, w:o.width, h:o.height, sx:o.scaleX, sy:o.scaleY}, c=o.getCenterPoint();
+  o.setSrc(url, ()=>{
+    const e2=plElDim(o), kx=e2.w/el.w||1, ky=e2.h/el.h||1;
+    o.set({cropX:st.cx*kx, cropY:st.cy*ky, width:st.w*kx, height:st.h*ky, scaleX:st.sx/kx, scaleY:st.sy/ky});
+    o.setPositionByOrigin(c,'center','center'); o.setCoords(); plCv.requestRenderAll(); if(gotovo) gotovo(); });
+}
+function plOsveziSliku(sid){
+  const url=plUrlSlike(sid); if(!url) return;
+  plCv.getObjects().filter(o=>o.type==='image' && o.sid===sid).forEach(o=> plZameniSrc(o, url, plZabelezi));
+}
+function plUskladiSlike(){
+  /* posle Poništi/Ponovi i otvaranja: boja slike je u kartici Slika (ne vraća se sa Poništi), pa slika na platnu prati nju — kao PDF */
+  plCv.getObjects().forEach(o=>{ if(o.type!=='image' || !o.sid) return;
+    const u=plUrlSlike(o.sid); if(u && !decodeURIComponent(o.getSrc()).endsWith(decodeURIComponent(u))) plZameniSrc(o, u); });
 }
 function plTrakaIzmene(){   // menja se stavka iz korpe: traka iznad platna kaže koja i vraća je
   let tr=$('#pl-izmena');
