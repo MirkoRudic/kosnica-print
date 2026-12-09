@@ -154,6 +154,11 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - pythonw nema `sys.stderr`, a preuzimanje modela piše napredak → `ukloni_pozadinu` podmetne `os.devnull`.
 - `/api/solja/slika` više nema `max-age`: ETag iz putanje i boje (`no-cache` + 304), jer se putanja menja bez promene adrese.
 
+## Senka (1.19.0)
+
+- Editor: `o.senka` = {boja, prov, x, y, zam} u mm (u `PL_PROPS`); `plPrimeniSenku` pravi `fabric.Shadow` sa `nonScaling` i `affectStroke` (pomak po platnu, ne okreće se sa elementom; blur = zam·PL_K). Posle `loadFromJSON` se ponovo primeni (`plPrimeniZakljucano`). `plIzvoz` šalje `senka`.
+- Server: `prelom._senka` iscrta sam element (reportlab → pymupdf 150 dpi, providno), alfa → GaussianBlur(σ = zam/2) → boja·jačina·providnost elementa, spusti ispod elementa pomereno za x/y. Greška u senci ne kvari stranu.
+
 ## Još nije urađeno
 
 - Sadržaj dela **Magnet**.

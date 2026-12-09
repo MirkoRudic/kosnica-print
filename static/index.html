@@ -3207,11 +3207,20 @@ $('#so-kal-upisi').onclick=async ()=>{
 const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'strana', zum:1, uklopljeno:true,
           undo:{}, redo:{}, izm:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
 const PL_K=4, PL_PT=0.3528*PL_K;                 // px po mm; px po tački (pt)
-const PL_PROPS=['sid','ime','fil','brojac','zakljucan'];
+const PL_PROPS=['sid','ime','fil','brojac','zakljucan','senka'];
 /* zaključan element: čuva se samo `zakljucan`; lock* se postavljaju pri učitavanju (plPrimeniZakljucano).
    Ne čuvati lock*: Fabric ih privremeno uključi dok se kuca u tekst, pa bi tekst ostao zaključan posle ponovnog otvaranja (1.14.3). */
 const PL_ZAKLJUCAJ=da=>({lockMovementX:da, lockMovementY:da, lockScalingX:da, lockScalingY:da, lockRotation:da, hasControls:!da});
-function plPrimeniZakljucano(){ plCv.getObjects().forEach(o=> o.set(PL_ZAKLJUCAJ(!!o.zakljucan))); }
+function plPrimeniZakljucano(){ plCv.getObjects().forEach(o=>{ o.set(PL_ZAKLJUCAJ(!!o.zakljucan)); if(o.senka) plPrimeniSenku(o); }); }
+const PL_SENKA={boja:'#000000', prov:.4, x:1.5, y:1.5, zam:2};   // mm; pomak po strani (ne okreće se sa elementom)
+function plPrimeniSenku(o){
+  /* senka je u mm (o.senka); Fabric je crta u jedinicama platna, nezavisno od razmere elementa — isto kao server (prelom._senka) */
+  const s=o.senka;
+  if(!s){ o.set('shadow', null); return; }
+  const h=s.boja||'#000000', r=parseInt(h.slice(1,3),16), g=parseInt(h.slice(3,5),16), b=parseInt(h.slice(5,7),16);
+  o.set('shadow', new fabric.Shadow({color:'rgba('+r+','+g+','+b+','+(s.prov??.4)+')', blur:(s.zam||0)*PL_K,
+    offsetX:(s.x||0)*PL_K, offsetY:(s.y||0)*PL_K, nonScaling:true, affectStroke:true}));
+}
 const PL_BOJE=PALETA;          // ista paleta kao u Ramiću i Printeru
 const PL_FONT='IBM Plex Sans';
 let plCv=null, tPrelom=null;
@@ -3369,7 +3378,7 @@ function plIzvoz(){
   /* scena u mm za server: centar, ugao, razmera (mm po lokalnoj jedinici) i lokalni oblik */
   return {pozadina:plCv.backgroundColor||'#FFFFFF', objekti:plCv.getObjects().filter(o=>o.visible!==false).map(o=>{
     const c=o.getCenterPoint(), b={cx:c.x/PL_K, cy:c.y/PL_K, ugao:o.angle||0,
-      sx:o.scaleX/PL_K*(o.flipX?-1:1), sy:o.scaleY/PL_K*(o.flipY?-1:1), prov:o.opacity??1};
+      sx:o.scaleX/PL_K*(o.flipX?-1:1), sy:o.scaleY/PL_K*(o.flipY?-1:1), prov:o.opacity??1, senka:o.senka||null};
     const potez={potez:o.stroke||null, sw:o.stroke?o.strokeWidth:0};
     if(o.type==='rect') return {...b, t:'pravougaonik', w:o.width, h:o.height, rx:o.rx||0, boja:o.fill, ...potez};
     if(o.type==='circle') return {...b, t:'krug', r:o.radius, boja:o.fill, ...potez};
@@ -3646,6 +3655,16 @@ function plPanel(){
       +(o.type==='rect'?'<label class="polje"><span>Zaobljenje (mm)</span><input type="number" min="0" max="100" step="0.5" data-t="rx"></label>':'')
       +'</div></section>';
   }
+  if(!vise){
+    const sn=o.senka;
+    h+='<hr class="crta"><section class="grupa"><label class="cek"><input type="checkbox" id="pl-senka" '+(sn?'checked':'')+'> Senka</label>'
+      +(sn?plBojice('senka', sn.boja)
+        +'<div class="dvoje"><label class="polje"><span>Pomak desno (mm)</span><input type="number" min="-50" max="50" step="0.5" data-s="x"></label>'
+        +'<label class="polje"><span>Pomak dole (mm)</span><input type="number" min="-50" max="50" step="0.5" data-s="y"></label></div>'
+        +'<div class="dvoje"><label class="polje"><span>Zamućenje (mm)</span><input type="number" min="0" max="30" step="0.5" data-s="zam"></label>'
+        +'<label class="polje"><span>Jačina (%)</span><input type="number" min="0" max="100" step="5" data-s="prov"></label></div>':'')
+      +'</section>';
+  }
   h+='<hr class="crta"><div class="izbor"><button id="pl-ogledalo" aria-label="Okreni levo-desno">Ogledalo</button><button id="pl-napred">Napred</button><button id="pl-nazad">Nazad</button>'
     +'<button id="pl-dupli">Dupliraj</button><button id="pl-brisi">Obriši</button></div>';
   t.innerHTML=h; plPanelPolja();
@@ -3692,6 +3711,8 @@ function plPanelPolja(){
   const v={x:br.left/PL_K-n, y:br.top/PL_K-n, w:br.width/PL_K, h:br.height/PL_K, r:Math.round(o.angle||0), p:Math.round((o.opacity??1)*100)};
   t.querySelectorAll('[data-g]').forEach(i=>{ if(document.activeElement!==i) i.value=Math.round(v[i.dataset.g]*10)/10; });
   const pv=$('#pl-prov-v'); if(pv) pv.textContent=v.p+' %';
+  if(o.senka) t.querySelectorAll('[data-s]').forEach(i=>{ if(document.activeElement!==i)
+    i.value= i.dataset.s==='prov' ? Math.round(o.senka.prov*100) : o.senka[i.dataset.s]; });
   if(o.type==='textbox') t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;
     i.value={vel:Math.round(plStilKursora(o,'fontSize')*o.scaleY/PL_PT*10)/10, prored:o.lineHeight, razmak:o.charSpacing||0}[i.dataset.t]; });
   else t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;
@@ -3775,6 +3796,11 @@ plTelo.addEventListener('input', e=>{
   const i=e.target;
   if(PL.tab==='element'){
     if(i.dataset.fil) return plFilter(plIz());
+    if(i.dataset.bkBirac==='senka' || i.dataset.s){ const o=plIz(); if(!o || !o.senka) return;
+      if(i.dataset.s){ const v=parseFloat(String(i.value).replace(',','.')); if(isNaN(v)) return;
+        o.senka={...o.senka, [i.dataset.s]: i.dataset.s==='prov' ? Math.max(0,Math.min(100,v))/100 : v}; }
+      else o.senka={...o.senka, boja:i.value.toUpperCase()};
+      plPrimeniSenku(o); plCv.requestRenderAll(); return; }
     if(i.dataset.bkBirac){ plPromeni(plIz(),{[i.dataset.bkBirac]:i.value.toUpperCase()}); return; }
     if(i.dataset.g || i.dataset.t) plPoljeElementa(i);
   } else plPoljeStrane(i,false);
@@ -3783,6 +3809,7 @@ plTelo.addEventListener('change', e=>{
   const i=e.target;
   if(PL.tab==='element'){
     if(i.id==='pl-font') return plFont(i.value);
+    if(i.id==='pl-senka'){ const o=plIz(); if(o){ o.senka=i.checked ? {...PL_SENKA} : null; plPrimeniSenku(o); plCv.requestRenderAll(); plZabelezi(); plPanel(); } return; }
     if(i.id==='pl-brojac'){ const o=plIz(); if(o){ o.brojac=i.checked; plZabelezi(); } return; }
     plZabelezi(); return;
   }
@@ -3792,6 +3819,8 @@ plTelo.addEventListener('click', async e=>{
   const b=e.target.closest('button'); if(!b) return;
   const o=plIz();
   if(PL.tab!=='element') return plSol() ? plKlikSolje(b) : plKlikStrane(b);
+  if(b.dataset.h!==undefined && b.closest('[data-bk="senka"]')){ o.senka={...o.senka, boja:b.dataset.h||'#000000'};
+    plPrimeniSenku(o); plCv.requestRenderAll(); plZabelezi(); plPanel(); return; }
   if(b.dataset.h!==undefined && b.closest('[data-bk]')){ const kk=b.closest('[data-bk]').dataset.bk;
     if(o.type==='textbox' && kk==='fill') plTekstStil(o,{fill:b.dataset.h||'#222221'}); else plPromeni(o,{[kk]:b.dataset.h||null}); plZabelezi(); return; }
   if(b.dataset.por) return plPoravnaj(b.dataset.por);

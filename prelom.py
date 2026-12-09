@@ -19,7 +19,7 @@ import json
 import math
 import os
 
-from PIL import Image, ImageFont
+from PIL import Image, ImageColor, ImageFilter, ImageFont
 
 OVDE = os.path.dirname(os.path.abspath(__file__))
 FONTOVI_APP = os.path.join(OVDE, "fontovi")              # Ožiljak, idu uz app
@@ -409,6 +409,46 @@ def _crtaj_objekat(c, o: dict, slika_fn):
     c.restoreState()
 
 
+SENKA_DPI = 150
+
+
+def _senka(c, o: dict, W: float, H: float, slika_fn):
+    """Senka elementa: sam element se iscrta (reportlab → pymupdf, providno), njegov oblik se zamuti,
+    oboji i spusti ispod elementa, pomeren po strani (kao senka u Fabricu, koja se ne okreće sa elementom)."""
+    s = o.get("senka")
+    if not isinstance(s, dict):
+        return
+    import fitz
+    from reportlab.lib.units import mm
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas as rl_canvas
+    b = io.BytesIO()
+    c2 = rl_canvas.Canvas(b, pagesize=(W * mm, H * mm))
+    c2.translate(0, H * mm)
+    c2.scale(mm, -mm)
+    o2 = {k: v for k, v in o.items() if k != "senka"}
+    o2["prov"] = 1
+    _crtaj_objekat(c2, o2, slika_fn)
+    c2.showPage()
+    c2.save()
+    with fitz.open("pdf", b.getvalue()) as doc:
+        pix = doc[0].get_pixmap(dpi=SENKA_DPI, alpha=True)
+        a = Image.frombytes("RGBA", (pix.width, pix.height), pix.samples).getchannel("A")
+    pxmm = pix.width / W
+    zam = _broj(s.get("zam"), 2.0, 0, 50)
+    if zam > 0:
+        a = a.filter(ImageFilter.GaussianBlur(zam / 2 * pxmm))       # canvas shadowBlur ≈ 2 σ
+    jacina = _broj(s.get("prov"), 0.4, 0, 1) * _broj(o.get("prov"), 1.0, 0, 1)
+    a = a.point(lambda v: int(v * jacina + 0.5))
+    im = Image.new("RGB", a.size, ImageColor.getrgb(_boja(s.get("boja"), "#000000")))
+    im.putalpha(a)
+    c.saveState()
+    c.translate(_broj(s.get("x"), 1.5, -200, 200), H + _broj(s.get("y"), 1.5, -200, 200))
+    c.scale(1, -1)
+    c.drawImage(ImageReader(im), 0, 0, W, H, mask="auto")
+    c.restoreState()
+
+
 def crtaj_stranu(c, d: dict, strana: str, slika_fn):
     """Strana sa napustom u tekućem koordinatnom sistemu (mm, y nadole, 0,0 = ugao napusta)."""
     n = d["napust"]
@@ -422,6 +462,11 @@ def crtaj_stranu(c, d: dict, strana: str, slika_fn):
         c.rect(0, 0, W, H, stroke=0, fill=1)
     for o in sc["objekti"]:
         try:
+            if o.get("senka"):
+                try:
+                    _senka(c, o, W, H, slika_fn)
+                except Exception:             # senka nikad ne kvari stranu: element se crta i bez nje
+                    pass
             _crtaj_objekat(c, o, slika_fn)
         except (TypeError, ValueError, KeyError):
             continue                          # jedan pokvaren objekat ne kvari ceo letak

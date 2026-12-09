@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.18.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.19.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.19.0): Senka u kartici Element (Prelom i Šolja): boja, pomak, zamućenje, jačina; ista u PDF-u i štampi.
 - 09.12 (1.18.0): kartica Boja → **Slika**, u njoj „Ukloni pozadinu“ (rembg, lokalno, besplatno; model ~170 MB se skida pri prvom kliku u `podaci/modeli`). Na Windows-u nije probano: pip instalacija rembg kroz ažuriranje i prvo preuzimanje modela.
 - 09.12 (1.17.0): 3D šolja preko celog prozora (dugme gore desno ili dupli klik, točkić za zum, Esc vraća); oštrija tekstura.
 - 09.12 (1.16.0): „Skloni iz biblioteke“ (desni klik na fasciklu u drvetu) — sklanja iz prikaza, na disku ostaje; vraćanje u Podešavanja → Biblioteka.

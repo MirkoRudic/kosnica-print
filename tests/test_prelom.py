@@ -178,3 +178,21 @@ class RuteTest(unittest.TestCase):
         pdf = self.c.post("/api/prelom/pdf", headers=P).get_json()
         self.assertTrue(pdf["ok"])
         os.remove(os.path.join(self.s.IZLAZ, pdf["ime"]))
+
+
+class SenkaTest(unittest.TestCase):
+    def test_shadow_under_rect(self):
+        # beli pravougaonik na beloj strani: vidi se samo senka, pomerena dole-desno (1.19.0)
+        d = dok()
+        d["strane"]["lice"]["scena"]["objekti"] = [
+            {"t": "pravougaonik", "cx": 50, "cy": 50, "sx": 1, "sy": 1, "w": 40, "h": 40, "boja": "#FFFFFF",
+             "senka": {"boja": "#000000", "prov": 1, "x": 5, "y": 5, "zam": 0}}]
+        d = prelom.sredi(d)
+        self.assertTrue(d["strane"]["lice"]["scena"]["objekti"][0].get("senka"))
+        b = prelom.pdf_komada(d, lambda s: None)
+        st = prelom.iscrtaj(b, 72)[0].convert("L")
+        mm = st.width / (105 + 6)
+        tacka = lambda x, y: st.getpixel((int(x * mm), int(y * mm)))
+        self.assertLess(tacka(72, 72), 60)      # senka: ivica pravougaonika 70 + 5 mm pomak
+        self.assertGreater(tacka(60, 60), 240)  # sam pravougaonik je beo, preko senke
+        self.assertGreater(tacka(28, 28), 240)  # levo-gore nema senke
