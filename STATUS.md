@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.22.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.22.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.22.1): uvećana 3D šolja u plutajućem prozoru (30 mm od ivica) sa kockom pogleda kao u slajseru; dugmad Spreda/Sleva/Zdesna izbačena; dugmad na papiru čitljiva; Poravnaj na stranu sa Tabler ikonicama (bile su Unicode strelice, protiv UI7); bez objašnjenja ispod sigurne zone (UI9); korpa niža.
 - 09.12 (1.22.0): video šolje sa zamućenjem pokreta (WebCodecs + mp4-muxer, ~4,5 MB za 10 s), ikonica za preuzimanje, „Sačuvaj kao“ sa imenom pripreme. Na Windows-u nije probano: tkinter prozor za čuvanje i H.264 u WebView2.
 - 09.12 (1.21.0): Biblioteka: na vrhu fascikla sa finalima dela (njegova biblioteka), crta, pa Desktop kao Explorer; korpa viša, + i kanta u donjem desnom uglu okvira. Video šolje 10 s, mirniji; milimetarski papir iza 3D šolje i u videu; potpis „PROIZVEDENO U RADIONICI OŽILJAK“ dole desno po brend buku.
 - 09.12 (1.20.1): video šolje u tri ose (kamera se penje i spušta, blag nagib, senka na podlozi).

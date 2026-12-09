@@ -440,8 +440,8 @@ function plPanel(){
   if(!o) return plTab('strana');            // Element je siv dok ništa nije izabrano
   const vise=o.type==='activeSelection';
   let h='<section class="grupa"><span class="nalepnica">Poravnaj na stranu</span>'   // položaj, veličina i ugao idu mišem
-    +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina'],['d','Desno'],['g','Gore'],['cy','Sredina'],['dn','Dole']]
-      .map(([k,n],i)=>'<button data-por="'+k+'" aria-label="Poravnaj: '+n+'">'+['⇤','↔','⇥','⤒','↕','⤓'][i]+'</button>').join('')+'</div>'
+    +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina levo-desno'],['d','Desno'],['g','Gore'],['cy','Sredina gore-dole'],['dn','Dole']]
+      .map(([k,n])=>'<button data-por="'+k+'" data-savet="'+n+'" aria-label="Poravnaj: '+n+'">'+ikona('i-por-'+k)+'</button>').join('')+'</div>'
     +'<div><div class="red"><label>Providnost</label><span class="mono" id="pl-prov-v"></span></div>'
     +'<input type="range" min="0" max="100" step="5" data-g="p"></div></section>';
   if(!vise && o.type==='textbox'){

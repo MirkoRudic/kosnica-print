@@ -7,8 +7,7 @@
 function plStranaSolje(t){
   t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
     +'<hr class="crta"><section class="grupa"><span class="nalepnica">Ivice (mm)</span><div class="dvoje">'
-    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="30" step="0.5" data-s="sigurno" value="'+PL.dok.sigurno+'"></label><span></span></div>'
-    +'<p class="poruka">Podrazumevano 10 mm: kraj papira ide kod drške i ivica prese.</p></section>';
+    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="30" step="0.5" data-s="sigurno" value="'+PL.dok.sigurno+'"></label><span></span></div></section>';
 }
 
 /* ---------- kartica Tabak: 1-3 iste šolje na A4, po šablonu ---------- */
@@ -98,15 +97,21 @@ function sSolja3d(){
     ct.needsUpdate=true;
   };
   S3.zakazi=()=>{ if(S3.tajmer) return; S3.tajmer=setTimeout(()=>{ S3.tajmer=null; S3.osvezi(); },120); };
-  let rotY=Math.PI, rotX=.12, cilj=null, vuk=null;
-  mesto.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; vuk={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX}; mesto.setPointerCapture(e.pointerId); cilj=null; });
-  mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.2,Math.min(1.2,vuk.rx+(e.clientY-vuk.y)*.01)); });
+  let rotY=Math.PI, rotX=.12, cilj=null, ciljX=null, vuk=null;
+  mesto.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; vuk={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX}; mesto.setPointerCapture(e.pointerId); cilj=null; ciljX=null; });
+  mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.5,Math.min(1.5,vuk.rx+(e.clientY-vuk.y)*.01)); });
   mesto.addEventListener('pointerup',()=>vuk=null);
-  mesto.querySelectorAll('[data-u]').forEach(b=> b.onclick=()=>{ cilj=Math.PI+(+b.dataset.u)*Math.PI*.42; });
+  const POGLED={spreda:[Math.PI,.12], pozadi:[0,.12], desno:[Math.PI/2,.12], levo:[Math.PI*1.5,.12], gore:[null,1.5], dole:[null,-1.5], kuca:[Math.PI-.55,.42]};   // početni: 3/4 pogled odozgo, kao u slajseru
+  mesto.querySelectorAll('[data-v]').forEach(b=> b.onclick=()=>{       // kocka pogleda: najkraćim putem do strane
+    const [y,x]=POGLED[b.dataset.v];
+    if(y!==null){ const d=((y-rotY)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; cilj=rotY+d; }
+    ciljX=x; if(b.dataset.v==='kuca') dalj=33;
+  });
   let dalj=33;
+  const kocka=$('#kocka');
   const ceo=on=>{ mesto.classList.toggle('ceo', on);
     $('#solja3d-ceo use').setAttribute('href', on?'#i-umanji':'#i-ceo');
-    $('#solja3d-ceo').dataset.savet = on ? 'Zatvori ceo ekran (Esc)' : 'Ceo ekran (Esc zatvara)';
+    $('#solja3d-ceo').dataset.savet = on ? 'Smanji (Esc)' : 'Uvećaj (Esc zatvara)';
     if(!on){ dalj=33; } S3.velicina(); };
   S3.ceo=ceo;
   $('#solja3d-ceo').onclick=()=> ceo(!mesto.classList.contains('ceo'));
@@ -215,6 +220,8 @@ function sSolja3d(){
   $('#solja3d-video').onclick=()=> S3.video();
   (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja' || S3.snima) return;
     if(cilj!==null){ rotY+=(cilj-rotY)*.12; if(Math.abs(cilj-rotY)<.002) cilj=null; }
+    if(ciljX!==null){ rotX+=(ciljX-rotX)*.12; if(Math.abs(ciljX-rotX)<.002) ciljX=null; }
+    if(mesto.classList.contains('ceo')) kocka.style.transform='rotateX('+(-rotX)+'rad) rotateY('+(rotY-Math.PI)+'rad)';
     cam.position.set(0,4*dalj/33,dalj); cam.lookAt(0,-.3,0);
     grupa.rotation.y=rotY; grupa.rotation.x=rotX; rend.render(sc,cam); })();
   S3.osvezi();

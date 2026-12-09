@@ -78,7 +78,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .pl-formati button{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:6px 9px}
 .pl-formati button.aktivan{border-color:var(--naglasak);color:var(--tekst);box-shadow:0 0 0 1px var(--naglasak)}
 .pl-formati .mono{color:var(--prigusen);font-size:11px}
-.pl-por button{font-size:14px;padding:4px 0}
+.pl-por button{padding:5px 0;line-height:0;display:grid;place-items:center}
 .pl-sitno{font-size:11.5px;color:var(--prigusen)}
 .pl-tabak{width:100%;max-height:300px;display:block}
 .pl-upoz{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--tekst)}
@@ -87,7 +87,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(--ivica);background:none}
 #poruka-tekst,#potvrda-tekst{white-space:pre-line}
 /* ---- korpa (leva kolona, svi delovi) ---- */
-.odsek.odsek-korpa{flex:0 0 42%}
+.odsek.odsek-korpa{flex:0 0 36%}
 .odsek.odsek-biblio{flex:1 1 0}
 .kutija{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px;overflow:hidden}
 .kutija>.spisak{border:none;border-radius:0;background:none;min-height:0}
@@ -151,20 +151,36 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
   background-size:40px 40px,40px 40px,4px 4px,4px 4px;background-position:center}
 .solja3d:active{cursor:grabbing}
 .solja3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.solja3d .nalepnica{position:absolute;left:10px;top:8px;pointer-events:none}
-.solja3d .pogledi{position:absolute;right:8px;bottom:8px;display:flex;gap:3px}
-.solja3d .pogledi button{border:1px solid var(--ivica);background:var(--ploca);color:var(--prigusen);font-size:11px;padding:3px 8px;border-radius:7px;cursor:pointer}
-.solja3d .pogledi button:hover{color:var(--tekst)}
-.solja3d .ceo-dugme{position:absolute;right:8px;top:6px;z-index:1;background:var(--ploca);border:1px solid var(--ivica);border-radius:7px}
-.solja3d .video-dugme{position:absolute;right:40px;top:6px;z-index:1;background:var(--ploca);border:1px solid var(--ivica);border-radius:7px}
+.solja3d .nalepnica{position:absolute;left:10px;top:8px;pointer-events:none;color:#5E574C}
+/* dugmad na milimetarskom papiru: uvek svetla, sa senkom (papir je beo u svim temama) */
+.solja3d .mini{position:absolute;top:6px;z-index:2;background:#FFFFFF;color:#222221;border:1px solid rgba(34,34,33,.18);border-radius:7px;
+  box-shadow:0 1px 3px rgba(34,34,33,.18);padding:4px;line-height:0;cursor:pointer}
+.solja3d .mini:hover{background:#F1EDE3}
+.solja3d .ceo-dugme{right:8px}
+.solja3d .video-dugme{right:42px}
 .solja3d .video-dugme.snima{color:#C10E1A}
-.solja3d .video-napredak{position:absolute;left:10px;bottom:10px;font-size:11px;background:var(--ploca);border:1px solid var(--ivica);border-radius:7px;padding:3px 8px}
-.solja3d.ceo .video-dugme{right:48px;top:14px}
-.solja3d.ceo{position:fixed;inset:0;z-index:900;height:auto;border-radius:0;border:none}
+.solja3d .video-napredak{position:absolute;left:10px;bottom:10px;font-size:11px;color:#222221;background:#FFFFFF;border:1px solid rgba(34,34,33,.18);border-radius:7px;padding:3px 8px;box-shadow:0 1px 3px rgba(34,34,33,.18)}
+/* uvećano: plutajući prozor, 30 mm od ivica app */
+.solja3d.ceo{position:fixed;inset:30mm;z-index:900;height:auto;border-radius:14px;border:1px solid rgba(34,34,33,.25);
+  box-shadow:0 0 0 100vmax rgba(20,18,15,.45),0 24px 60px rgba(0,0,0,.35)}
 .solja3d.ceo .nalepnica{font-size:13px;left:18px;top:14px}
-.solja3d.ceo .ceo-dugme{right:16px;top:14px}
-.solja3d.ceo .pogledi{right:16px;bottom:16px}
-.solja3d.ceo .pogledi button{font-size:13px;padding:6px 14px}
+.solja3d.ceo .ceo-dugme{right:14px;top:12px}
+.solja3d.ceo .video-dugme{right:50px;top:12px}
+/* kocka pogleda (kao u slajseru), samo kad je uvećano */
+.kocka-vid{display:none;position:absolute;right:22px;bottom:18px;z-index:2;flex-direction:column;align-items:center;gap:10px}
+.solja3d.ceo .kocka-vid{display:flex}
+.kocka-vid .kuca{position:static}
+.kocka{width:64px;height:64px;position:relative;transform-style:preserve-3d;margin:14px}
+.kocka-vid{perspective:420px}
+.kocka button{position:absolute;inset:0;width:64px;height:64px;display:grid;place-items:center;font:600 9px/1 'IBM Plex Sans',sans-serif;letter-spacing:.06em;
+  color:#222221;background:rgba(241,237,227,.94);border:1px solid rgba(34,34,33,.35);cursor:pointer;backface-visibility:hidden;padding:0}
+.kocka button:hover{background:#C8A97A;color:#222221}
+.kocka .k-spreda{transform:translateZ(32px)}
+.kocka .k-pozadi{transform:rotateY(180deg) translateZ(32px)}
+.kocka .k-desno{transform:rotateY(90deg) translateZ(32px)}
+.kocka .k-levo{transform:rotateY(-90deg) translateZ(32px)}
+.kocka .k-gore{transform:rotateX(90deg) translateZ(32px) rotateZ(180deg)}
+.kocka .k-dole{transform:rotateX(-90deg) translateZ(32px)}
 .dnevnik .dnev-traka{padding:0;border:none;margin:0}
 .dnev-telo{flex:1;min-height:180px;max-height:calc(100dvh - 360px);overflow:auto;border:1px solid var(--ivica);
   border-radius:9px;background:var(--scena);padding:8px 10px}
@@ -606,19 +622,47 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 </symbol>
 <symbol id="i-ceo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: arrows-maximize -->
-  <path d="M16 4h4v4"/><path d="M14 10l6 -6"/><path d="M8 20h-4v-4"/><path d="M4 20l6 -6"/><path d="M16 20h4v-4"/><path d="M14 14l6 6"/><path d="M8 4h-4v4"/><path d="M4 4l6 6"/>
+  <path d="M16 4l4 0l0 4" /><path d="M14 10l6 -6" /><path d="M8 20l-4 0l0 -4" /><path d="M4 20l6 -6" /><path d="M16 20l4 0l0 -4" /><path d="M14 14l6 6" /><path d="M8 4l-4 0l0 4" /><path d="M4 4l6 6" />
 </symbol>
 <symbol id="i-umanji" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: arrows-minimize -->
-  <path d="M5 9h4v-4"/><path d="M3 3l6 6"/><path d="M5 15h4v4"/><path d="M3 21l6 -6"/><path d="M19 9h-4v-4"/><path d="M15 9l6 -6"/><path d="M19 15h-4v4"/><path d="M15 15l6 6"/>
-</symbol>
-<symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-  <!-- tabler: video -->
-  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z"/><path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z"/>
+  <path d="M5 9l4 0l0 -4" /><path d="M3 3l6 6" /><path d="M5 15l4 0l0 4" /><path d="M3 21l6 -6" /><path d="M19 9l-4 0l0 -4" /><path d="M15 9l6 -6" /><path d="M19 15l-4 0l0 4" /><path d="M15 15l6 6" />
 </symbol>
 <symbol id="i-preuzmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: download -->
-  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>
+  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" />
+</symbol>
+<symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: video -->
+  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z" /><path d="M3 6m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-left -->
+  <path d="M4 4l0 16" /><path d="M8 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-cx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-center -->
+  <path d="M12 4l0 5" /><path d="M12 15l0 5" /><path d="M6 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-right -->
+  <path d="M20 4l0 16" /><path d="M4 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-top -->
+  <path d="M4 4l16 0" /><path d="M9 8m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-cy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-middle -->
+  <path d="M4 12l5 0" /><path d="M15 12l5 0" /><path d="M9 6m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-por-dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: layout-align-bottom -->
+  <path d="M4 20l16 0" /><path d="M9 4m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" />
+</symbol>
+<symbol id="i-kuca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: home -->
+  <path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
 </symbol>
 </svg>
 <div class="ljuska">
@@ -894,8 +938,14 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>
         <button class="mini video-dugme" id="solja3d-video" data-savet="Skini video za pregled (10 s, MP4)" aria-label="Skini video za pregled"><svg class="ik"><use href="#i-preuzmi"/></svg></button>
         <span class="video-napredak mono" id="solja3d-napredak" hidden></span>
-        <button class="mini ceo-dugme" id="solja3d-ceo" data-savet="Ceo ekran (Esc zatvara)" aria-label="Ceo ekran"><svg class="ik"><use href="#i-ceo"/></svg></button>
-        <div class="pogledi"><button data-u="0">Spreda</button><button data-u="1">Sleva</button><button data-u="-1">Zdesna</button></div></div>
+        <button class="mini ceo-dugme" id="solja3d-ceo" data-savet="Uvećaj (Esc zatvara)" aria-label="Uvećaj"><svg class="ik"><use href="#i-ceo"/></svg></button>
+        <div class="kocka-vid" id="kocka-vid">
+          <div class="kocka" id="kocka">
+            <button data-v="spreda" class="k-spreda">SPREDA</button><button data-v="pozadi" class="k-pozadi">POZADI</button>
+            <button data-v="desno" class="k-desno">DESNO</button><button data-v="levo" class="k-levo">LEVO</button>
+            <button data-v="gore" class="k-gore">GORE</button><button data-v="dole" class="k-dole">DOLE</button></div>
+          <button class="mini kuca" data-v="kuca" data-savet="Početni pogled" aria-label="Početni pogled"><svg class="ik"><use href="#i-kuca"/></svg></button>
+        </div></div>
       <div class="dno">
         <div class="uporedo">
           <button class="sporedno" id="pl-sacuvaj">Sačuvaj pripremu</button>
@@ -3140,8 +3190,7 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
 function plStranaSolje(t){
   t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
     +'<hr class="crta"><section class="grupa"><span class="nalepnica">Ivice (mm)</span><div class="dvoje">'
-    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="30" step="0.5" data-s="sigurno" value="'+PL.dok.sigurno+'"></label><span></span></div>'
-    +'<p class="poruka">Podrazumevano 10 mm: kraj papira ide kod drške i ivica prese.</p></section>';
+    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="30" step="0.5" data-s="sigurno" value="'+PL.dok.sigurno+'"></label><span></span></div></section>';
 }
 
 /* ---------- kartica Tabak: 1-3 iste šolje na A4, po šablonu ---------- */
@@ -3231,15 +3280,21 @@ function sSolja3d(){
     ct.needsUpdate=true;
   };
   S3.zakazi=()=>{ if(S3.tajmer) return; S3.tajmer=setTimeout(()=>{ S3.tajmer=null; S3.osvezi(); },120); };
-  let rotY=Math.PI, rotX=.12, cilj=null, vuk=null;
-  mesto.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; vuk={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX}; mesto.setPointerCapture(e.pointerId); cilj=null; });
-  mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.2,Math.min(1.2,vuk.rx+(e.clientY-vuk.y)*.01)); });
+  let rotY=Math.PI, rotX=.12, cilj=null, ciljX=null, vuk=null;
+  mesto.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; vuk={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX}; mesto.setPointerCapture(e.pointerId); cilj=null; ciljX=null; });
+  mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.5,Math.min(1.5,vuk.rx+(e.clientY-vuk.y)*.01)); });
   mesto.addEventListener('pointerup',()=>vuk=null);
-  mesto.querySelectorAll('[data-u]').forEach(b=> b.onclick=()=>{ cilj=Math.PI+(+b.dataset.u)*Math.PI*.42; });
+  const POGLED={spreda:[Math.PI,.12], pozadi:[0,.12], desno:[Math.PI/2,.12], levo:[Math.PI*1.5,.12], gore:[null,1.5], dole:[null,-1.5], kuca:[Math.PI-.55,.42]};   // početni: 3/4 pogled odozgo, kao u slajseru
+  mesto.querySelectorAll('[data-v]').forEach(b=> b.onclick=()=>{       // kocka pogleda: najkraćim putem do strane
+    const [y,x]=POGLED[b.dataset.v];
+    if(y!==null){ const d=((y-rotY)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; cilj=rotY+d; }
+    ciljX=x; if(b.dataset.v==='kuca') dalj=33;
+  });
   let dalj=33;
+  const kocka=$('#kocka');
   const ceo=on=>{ mesto.classList.toggle('ceo', on);
     $('#solja3d-ceo use').setAttribute('href', on?'#i-umanji':'#i-ceo');
-    $('#solja3d-ceo').dataset.savet = on ? 'Zatvori ceo ekran (Esc)' : 'Ceo ekran (Esc zatvara)';
+    $('#solja3d-ceo').dataset.savet = on ? 'Smanji (Esc)' : 'Uvećaj (Esc zatvara)';
     if(!on){ dalj=33; } S3.velicina(); };
   S3.ceo=ceo;
   $('#solja3d-ceo').onclick=()=> ceo(!mesto.classList.contains('ceo'));
@@ -3348,6 +3403,8 @@ function sSolja3d(){
   $('#solja3d-video').onclick=()=> S3.video();
   (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja' || S3.snima) return;
     if(cilj!==null){ rotY+=(cilj-rotY)*.12; if(Math.abs(cilj-rotY)<.002) cilj=null; }
+    if(ciljX!==null){ rotX+=(ciljX-rotX)*.12; if(Math.abs(ciljX-rotX)<.002) ciljX=null; }
+    if(mesto.classList.contains('ceo')) kocka.style.transform='rotateX('+(-rotX)+'rad) rotateY('+(rotY-Math.PI)+'rad)';
     cam.position.set(0,4*dalj/33,dalj); cam.lookAt(0,-.3,0);
     grupa.rotation.y=rotY; grupa.rotation.x=rotX; rend.render(sc,cam); })();
   S3.osvezi();
@@ -3830,8 +3887,8 @@ function plPanel(){
   if(!o) return plTab('strana');            // Element je siv dok ništa nije izabrano
   const vise=o.type==='activeSelection';
   let h='<section class="grupa"><span class="nalepnica">Poravnaj na stranu</span>'   // položaj, veličina i ugao idu mišem
-    +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina'],['d','Desno'],['g','Gore'],['cy','Sredina'],['dn','Dole']]
-      .map(([k,n],i)=>'<button data-por="'+k+'" aria-label="Poravnaj: '+n+'">'+['⇤','↔','⇥','⤒','↕','⤓'][i]+'</button>').join('')+'</div>'
+    +'<div class="izbor pl-por">'+[['l','Levo'],['cx','Sredina levo-desno'],['d','Desno'],['g','Gore'],['cy','Sredina gore-dole'],['dn','Dole']]
+      .map(([k,n])=>'<button data-por="'+k+'" data-savet="'+n+'" aria-label="Poravnaj: '+n+'">'+ikona('i-por-'+k)+'</button>').join('')+'</div>'
     +'<div><div class="red"><label>Providnost</label><span class="mono" id="pl-prov-v"></span></div>'
     +'<input type="range" min="0" max="100" step="5" data-g="p"></div></section>';
   if(!vise && o.type==='textbox'){
