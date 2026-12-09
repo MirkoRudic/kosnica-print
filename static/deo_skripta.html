@@ -339,6 +339,7 @@ function crtajRed(){
     b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320" alt="">'
                +'<span>'+ucini(s.ime)+'</span>'
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
+    b.oncontextmenu=e=> meniSlike(e, s);
     b.draggable=true;     // prevuci na mesto (Printer) ili na sliku na strani (Prelom, Šolja: zamena)
     b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-sid', s.id); e.dataTransfer.effectAllowed='copy'; };
     b.onclick=e=>{
@@ -510,6 +511,53 @@ const scena=$('#scena');
     if(e.dataTransfer && e.dataTransfer.files.length) posaljiFajlove(e.dataTransfer.files);
   });
 });
+/* ---------- desni klik: Ramić i Printer (platno), Nedavno, korpa ---------- */
+const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
+$('#platno').addEventListener('contextmenu', e=>{
+  if(ED()) return;
+  e.preventDefault();
+  const t=tekuca(), ik=ikona;
+  let mesto=-1;
+  if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){
+    const b=platno.getBoundingClientRect(), x=e.clientX-b.left, y=e.clientY-b.top;
+    mesto=mestaPx().findIndex(r=> x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h);
+    if(mesto>=0 && mesto!==SEL){ SEL=mesto; if(PR.ids[mesto]) TEKUCA=PR.ids[mesto]; crtajRed(); osveziPresete(); }
+  }
+  const nema=!t;
+  appwin.menu(e, [
+    [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
+    [ik('i-ponovi'), 'Ponovi', klikni('#r-redo'), {key:'Ctrl+Y', disabled:$('#r-redo').disabled}], '-',
+    [ik('i-rot-levo'), 'Zarotiraj ulevo', klikni('[data-rot="-90"]'), {disabled:nema}],
+    [ik('i-rot-desno'), 'Zarotiraj udesno', klikni('[data-rot="90"]'), {disabled:nema}],
+    [ik('i-ogledalo'), 'Okreni levo-desno', klikni('#ogledalo'), {disabled:nema}], '-',
+    ['', 'Automatski sredi sliku', klikni('#auto-sve'), {disabled:nema}],
+    ['', 'Boja slike…', klikni('[data-tab="boja"]'), {disabled:nema}],
+    mesto>=0 && '-',
+    mesto>=0 && ['', 'Ista slika na sva mesta', ()=> posaljiPrinter({mesta:PR.ids.map(()=>t.id)}), {disabled:nema}],
+    mesto>=0 && ['', 'Skini sliku sa mesta', ()=>{ const m=PR.ids.slice(); m[mesto]=null; posaljiPrinter({mesta:m}); }], '-',
+    ['', 'Stvarna veličina pogleda', ()=> zumPogleda(1), {key:'Ctrl+0'}], '-',
+    [ik('i-plus'), 'Dodaj u korpu', klikni('#dugme-korpa'), {disabled:nema}],
+    ['', 'Sačuvaj pripremu…', klikni('#dugme-sacuvaj'), {disabled:nema}],
+    [ik('i-x'), 'Ukloni iz Nedavno', ()=> ukloni(t.id), {danger:true, disabled:nema}]]);
+});
+function meniSlike(e, s){        // desni klik na sliku u Nedavno, isti u svim delovima
+  const ed=ED();
+  appwin.menu(e, [
+    ['', ed ? 'Stavi na stranu' : 'Otvori', ()=>{ TEKUCA=s.id; if(ed) plDodajSliku(s.id, s.ime); crtajRed(); if(!ed) osveziPresete(); }],
+    !ed && ['', 'Dodaj u korpu', ()=>{ TEKUCA=s.id; crtajRed(); osveziPresete(); KORPA.push({id:uid(), sid:s.id, naziv:s.ime, kom:1}); sacuvajKorpu(); }],
+    '-', [ikona('i-x'), 'Ukloni iz Nedavno', ()=> ukloni(s.id), {danger:true}]]);
+}
+function meniKorpe(e, i, menja){
+  const x=KORPA[i];
+  appwin.menu(e, [
+    ['', 'Otvori', ()=> otvoriIzKorpe(i), {disabled:menja>=0}],
+    ['', 'Dupliraj stavku', ()=>{ KORPA.splice(i+1,0,{...JSON.parse(JSON.stringify(x)), id:uid()}); sacuvajKorpu(); }, {disabled:menja>=0}],
+    ['', 'Jedan komad više', ()=>{ x.kom=(x.kom||1)+1; sacuvajKorpu(); }],
+    ['', 'Jedan komad manje', ()=>{ x.kom=Math.max(1,(x.kom||1)-1); sacuvajKorpu(); }, {disabled:(x.kom||1)<=1}], '-',
+    ['', 'Na početak korpe', ()=>{ KORPA.splice(i,1); KORPA.unshift(x); sacuvajKorpu(); }, {disabled:i===0||menja>=0}],
+    ['', 'Na kraj korpe', ()=>{ KORPA.splice(i,1); KORPA.push(x); sacuvajKorpu(); }, {disabled:i===KORPA.length-1||menja>=0}], '-',
+    [ikona('i-x'), 'Izbaci iz korpe', ()=>{ KORPA.splice(i,1); sacuvajKorpu(); }, {danger:true, disabled:i===menja||menja>=0}]]);
+}
 function spustiIzNedavno(sid, e){
   const s=RED.find(q=>q.id===sid); if(!s) return;
   if(ED()) return plSpustiSliku(s, e);
@@ -1243,6 +1291,7 @@ function crtajKorpu(){
       if(e.target.closest('.x')){ e.stopPropagation(); if(i===menja) return; KORPA.splice(i,1); if(menja>i) PL.menja--; sacuvajKorpu(); return; }
       otvoriIzKorpe(i);
     };
+    r.oncontextmenu=e=> meniKorpe(e, i, menja);
     r.ondragstart=()=>{ korpaVuce=i; r.classList.add('vuce'); };
     r.ondragend=()=> r.classList.remove('vuce');
     r.ondragover=e=> e.preventDefault();

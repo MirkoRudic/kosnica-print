@@ -89,6 +89,19 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 /* ---- korpa (leva kolona, svi delovi) ---- */
 .odsek-korpa{flex:0 1 auto;max-height:34%}
 .spisak.korpa{min-height:30px;gap:1px}
+/* desni klik: sopstveni meni (appwindow.js 1.1, kao base.css .aw-menu) */
+.aw-menu{position:fixed;z-index:1100;min-width:220px;padding:5px;display:flex;flex-direction:column;gap:1px;
+  background:var(--ploca);border:1px solid var(--ivica);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.aw-menu button{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;background:transparent;border:0;
+  border-radius:6px;color:var(--tekst);text-align:left;cursor:pointer}
+.aw-menu button:hover:not(:disabled){background:var(--traka)}
+.aw-menu button.danger{color:#B4432F}
+.aw-menu button:disabled{opacity:.4;cursor:default}
+.aw-menu button>svg{width:16px;height:16px;flex:none}
+.aw-menu button:not(:has(svg))::before{content:"";width:16px;flex:none}
+.aw-menu span{flex:1}
+.aw-menu kbd{font:11px ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--prigusen)}
+.aw-menu hr{border:0;border-top:1px solid var(--ivica);margin:4px 2px}
 .list.sveze{outline:2px solid var(--naglasak);outline-offset:-2px}
 .korpa-red{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid transparent}
 .korpa-red:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}

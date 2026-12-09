@@ -1,7 +1,8 @@
-// VAJB appwindow.js 1.0 - behavior of an app window in Edge --app (RULES.md P3, UI20). Based on PDFactory.
+// VAJB appwindow.js 1.1 - behavior of an app window in Edge --app (RULES.md P3, UI20). Based on PDFactory.
 // Include once on every page (after base.css). Usage:
 //   appwin.centerInView(hitElement, scroller)   // a search hit (or any found element) in the middle of the view
-//   appwin.menu(event, [[iconHtml, "Label", fn, {danger, disabled}], ...])   // the app's own right-click menu
+//   appwin.menu(event, [[iconHtml, "Label", fn, {danger, disabled, key}], "-", ...])   // the app's own right-click menu;
+//   "-" = separator, key = shortcut shown on the right ("Ctrl+C"); falsy items are skipped (build lists with conditions)
 (function () {
   // P3: no browser menu (Save image as, Copy image link...) anywhere, except where text is typed or selected
   document.addEventListener("contextmenu", (e) => {
@@ -26,14 +27,22 @@
   function menu(e, items) {
     e.preventDefault(); close();
     const m = document.createElement("div"); m.className = "aw-menu";
-    for (const [ic, label, fn, o = {}] of items) {
+    let prev = "-";
+    for (const it of items) {
+      if (!it) continue;
+      if (it === "-") { if (prev !== "-") m.appendChild(document.createElement("hr")); prev = "-"; continue; }
+      prev = it;
+      const [ic, label, fn, o = {}] = it;
       const b = document.createElement("button"); b.type = "button";
       if (o.danger) b.className = "danger";
       b.disabled = !!o.disabled;
       b.innerHTML = (ic || "") + "<span></span>"; b.querySelector("span").textContent = label;
+      if (o.key) { const k = document.createElement("kbd"); k.textContent = o.key; b.appendChild(k); }
       b.onclick = () => { close(); fn(); };
       m.appendChild(b);
     }
+    if (m.lastChild && m.lastChild.tagName === "HR") m.lastChild.remove();
+    if (!m.children.length) return;
     document.body.appendChild(m);
     m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + "px";
     m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + "px";

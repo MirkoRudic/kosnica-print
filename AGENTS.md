@@ -90,6 +90,10 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Kartica Boja je jedna sekcija (`data-panel="boja"`); editor je pozajmljuje (`plBoja`, `plVratiBoju`) i posle izmene osvežava sliku (`plOsveziSliku`). Slike Preloma/Šolje u PDF-u idu kroz `_obojena` (boja iz `pod`); nove počinju sa `NEUTRALNO`.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
+## Desni klik (1.11.0)
+
+- Meni je `appwin.menu` iz `appwindow.js` 1.1 (VAJB modul: `"-"` razdvaja, `key` je prečica desno, prazna stavka se preskače); izgled `.aw-menu` u `deo_glava.html` (paleta app). Editor: `#pl-povrs` contextmenu, `plKopiraj`/`plNalepi` (`PL.klip`), `plRed`, `plZakljucaj` (lock* + `hasControls` su u `PL_PROPS`, pa se čuvaju). Ramić/Printer: contextmenu na `#platno` poziva postojeća dugmad (`klikni`), da ponašanje ostane jedno.
+
 ## Korpa i posao štampe (1.9.0)
 
 - Korpa: `podaci/korpa.json`, ključ po delu app; stavka `{id, kom, naziv, sid}` (Ramić/Printer) ili `{..., dok}` (snimak dokumenta Preloma/Šolje). GET/POST `/api/korpa`; pregledač `KORPA`, `povuciKorpu`, `sacuvajKorpu`, `crtajKorpu`.

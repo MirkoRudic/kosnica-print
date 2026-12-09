@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.10.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.11.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.11.0): desni klik svuda (kao Canva): editor (kopiraj/nalepi/dupliraj/obriši, redosled, okreni, sredina, zaključaj, uredi tekst, slika: popuni/uklopi/boja), Ramić/Printer platno, Nedavno, korpa; prečice Ctrl+C/X/V/A/L, Ctrl+[ ]. appwindow.js 1.1.
 - 08.12 (1.10.0): svih 12 predloga iz korisničkog pregleda (Mirko „sve može“): pitanje pre zamene nesačuvanog, Nova u editoru, Sačuvaj menja otvorenu + Sačuvaj kao novu, Printer čuva ceo list, slika na mesto prevlačenjem, Pre štampe uvek „Ova priprema“ sa dopunom, Podešavanja bez dugmeta Sačuvaj, izbor rama u Tabaku, format u svojoj orijentaciji, komada u pripremi, zamena slike prevlačenjem, kontrolni list Šolje. Testovi 70/70, QA i nove.py u pregledaču bez grešaka; štampa (kontrolni list Šolje) na Windows-u nije probana.
 - 08.12 (1.9.1): prvi korisnički pregled smislenosti (R20, `QUALITY_USABILITY.md`): ispravljene sitnice (poruka posle PDF-a, kalibracija ne zatvara Podešavanja, tekst odmah za kucanje, oznaka formata, redni broj u korpi, isti nazivi Odustani/Tabaka/kom, 3D Sleva/Zdesna, bez duplikata u Nedavno, lenjir prati temu, niži 3D). 12 predloga toka rada čeka Mirka (spisak u `QUALITY_USABILITY.md`).
 - 07.12 (1.9.0): **korpa u svim delovima** (leva kolona, umesto „Sve iz reda“; simulacija https://claude.ai/artifact/EqzuEem7Fu7QQcmV3dTvka), brojač teksta za serije šolja, komada uz Štampaj svuda, PDF samo u prozoru Pre štampe, nova slika netaknuta svuda, jedna paleta, kalibracija Šolje, zum pogleda i Poništi/Ponovi u Ramiću i Printeru, točkić za veličinu, ogledalo u editoru, sive kartice Boja/Element bez izbora. QA u pregledaču (sva 4 dela, korpa, PDF, teme, uzak prozor): bez grešaka; testovi 69/69. Štampa korpe na Windows-u nije probana.

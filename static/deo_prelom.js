@@ -5,7 +5,7 @@
 const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'strana', zum:1, uklopljeno:true,
           undo:{}, redo:{}, izm:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
 const PL_K=4, PL_PT=0.3528*PL_K;                 // px po mm; px po tački (pt)
-const PL_PROPS=['sid','ime','fil','brojac'];
+const PL_PROPS=['sid','ime','fil','brojac','lockMovementX','lockMovementY','lockScalingX','lockScalingY','lockRotation','hasControls'];
 const PL_BOJE=PALETA;          // ista paleta kao u Ramiću i Printeru
 const PL_FONT='IBM Plex Sans';
 let plCv=null, tPrelom=null;
@@ -660,6 +660,66 @@ $('#pl-kop-manje').onclick=()=> plKopije(+$('#pl-kop').value-1);
 $('#pl-kop-vise').onclick=()=> plKopije(+$('#pl-kop').value+1);
 $('#pl-kop').onchange=()=> plKopije($('#pl-kop').value);
 
+/* ---------- desni klik (meni kao u Canvi) i međuspremnik ---------- */
+function plKopiraj(){ const o=plIz(); if(!o || o.isEditing) return; o.clone(c=>{ PL.klip=c; }, PL_PROPS); }
+function plNalepi(){
+  if(!PL.klip) return;
+  PL.klip.clone(c=>{
+    c.set({left:c.left+5*PL_K, top:c.top+5*PL_K, evented:true}); PL.klip.set({left:PL.klip.left+5*PL_K, top:PL.klip.top+5*PL_K});
+    if(c.type==='activeSelection'){ c.canvas=plCv; c.forEachObject(x=>plCv.add(x)); c.setCoords(); plCv.setActiveObject(c); plCv.requestRenderAll(); plZabelezi(); }
+    else plUbaci(c);
+  }, PL_PROPS);
+}
+function plSve(){
+  const sv=plCv.getObjects(); if(!sv.length) return;
+  plCv.discardActiveObject();
+  plCv.setActiveObject(sv.length===1 ? sv[0] : new fabric.ActiveSelection(sv,{canvas:plCv})); plCv.requestRenderAll();
+}
+function plRed(k){       // redosled: vrh, napred, nazad, dno
+  const o=plIz(); if(!o) return;
+  ({vrh:()=>o.bringToFront(), napred:()=>o.bringForward(), nazad:()=>o.sendBackwards(), dno:()=>o.sendToBack()})[k]();
+  plCv.requestRenderAll(); plZabelezi();
+}
+function plZakljucan(o){ return !!(o && o.lockMovementX); }
+function plZakljucaj(o, da){
+  (o.type==='activeSelection'?o.getObjects():[o]).forEach(x=> x.set({lockMovementX:da, lockMovementY:da, lockScalingX:da,
+    lockScalingY:da, lockRotation:da, hasControls:!da}));
+  o.set({lockMovementX:da, lockMovementY:da, lockScalingX:da, lockScalingY:da, lockRotation:da, hasControls:!da});
+  plCv.requestRenderAll(); plZabelezi();
+}
+$('#pl-povrs').addEventListener('contextmenu', e=>{
+  e.preventDefault();
+  let o=plIz();
+  const t=plCv.findTarget(e,false);
+  if(t && (!o || (o!==t && !(o.type==='activeSelection' && o.contains(t))))){ plCv.setActiveObject(t); plCv.requestRenderAll(); o=t; }
+  if(o && o.isEditing) return;
+  const ik=i=> ikona(i);
+  const nema=!o, z=plZakljucan(o), slika=o && o.type==='image', tekst=o && /text/i.test(o.type);
+  const nal=['', 'Nalepi', plNalepi, {key:'Ctrl+V', disabled:!PL.klip}];
+  if(nema) return appwin.menu(e, [
+    nal, ['', 'Izaberi sve', plSve, {key:'Ctrl+A', disabled:!plCv.getObjects().length}], '-',
+    [ik('i-ponisti'), 'Poništi', ()=>plVrati('undo','redo'), {key:'Ctrl+Z', disabled:!(PL.undo[plKljuc()]||[]).length}],
+    [ik('i-ponovi'), 'Ponovi', ()=>plVrati('redo','undo'), {key:'Ctrl+Y', disabled:!(PL.redo[plKljuc()]||[]).length}], '-',
+    [ik('i-tekst'), 'Dodaj tekst', ()=>plAlat('tekst'), {key:'T'}],
+    [ik('i-plus'), 'Uvezi sliku…', ()=>$('#fajlovi').click()]]);
+  appwin.menu(e, [
+    [ik('i-kopija'), 'Kopiraj', plKopiraj, {key:'Ctrl+C'}], nal,
+    ['', 'Dupliraj', plDupliraj, {key:'Ctrl+D'}],
+    [ik('i-kanta'), 'Obriši', plObrisi, {key:'Del', danger:true}], '-',
+    tekst && ['', 'Uredi tekst', ()=>{ o.enterEditing(); o.selectAll(); plCv.requestRenderAll(); }, {key:'Enter'}],
+    slika && ['', 'Popuni stranu', ()=>plPokrij(o,false)],
+    slika && ['', 'Uklopi u sigurnu zonu', ()=>plPokrij(o,true)],
+    slika && ['', 'Boja slike…', ()=>plTab('boja')], '-',
+    ['', 'Na vrh', ()=>plRed('vrh'), {key:'Ctrl+Shift+]'}],
+    ['', 'Napred', ()=>plRed('napred'), {key:'Ctrl+]'}],
+    ['', 'Nazad', ()=>plRed('nazad'), {key:'Ctrl+['}],
+    ['', 'Na dno', ()=>plRed('dno'), {key:'Ctrl+Shift+['}], '-',
+    [ik('i-ogledalo'), 'Okreni levo-desno', ()=>{ plPromeni(o,{flipX:!o.flipX}); plZabelezi(); }],
+    ['', 'Okreni gore-dole', ()=>{ plPromeni(o,{flipY:!o.flipY}); plZabelezi(); }],
+    ['', 'Na sredinu strane', ()=>{ plPoravnaj('cx'); plPoravnaj('cy'); }], '-',
+    ['', z ? 'Otključaj' : 'Zaključaj', ()=>plZakljucaj(o,!z), {key:'Ctrl+L'}]]);
+});
+
 /* ---------- tastatura ---------- */
 document.addEventListener('keydown',e=>{
   if(!['prelom','solja'].includes(MODUL) || !plCv || document.querySelector('dialog[open]')) return;
@@ -669,10 +729,19 @@ document.addEventListener('keydown',e=>{
   if(ctrl && e.key==='0'){ e.preventDefault(); return plUklopi(); }
   if(ctrl && e.key.toLowerCase()==='z'){ e.preventDefault(); return e.shiftKey ? plVrati('redo','undo') : plVrati('undo','redo'); }
   if(ctrl && e.key.toLowerCase()==='y'){ e.preventDefault(); return plVrati('redo','undo'); }
+  if(ctrl && e.key.toLowerCase()==='v'){ e.preventDefault(); return plNalepi(); }
+  if(ctrl && e.key.toLowerCase()==='a'){ e.preventDefault(); return plSve(); }
   if(!o) return;
+  if(ctrl && e.key.toLowerCase()==='c'){ e.preventDefault(); return plKopiraj(); }
+  if(ctrl && e.key.toLowerCase()==='x'){ e.preventDefault(); plKopiraj(); return plObrisi(); }
+  if(ctrl && e.key.toLowerCase()==='l'){ e.preventDefault(); return plZakljucaj(o,!plZakljucan(o)); }
+  if(ctrl && (e.key===']'||e.key==='}')){ e.preventDefault(); return plRed(e.shiftKey?'vrh':'napred'); }
+  if(ctrl && (e.key==='['||e.key==='{')){ e.preventDefault(); return plRed(e.shiftKey?'dno':'nazad'); }
+  if(e.key==='Enter' && /text/i.test(o.type)){ e.preventDefault(); o.enterEditing(); o.selectAll(); plCv.requestRenderAll(); return; }
   if(ctrl && e.key.toLowerCase()==='d'){ e.preventDefault(); return plDupliraj(); }
   if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); return plObrisi(); }
   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(k && plZakljucan(o)) return;
   if(k){ e.preventDefault(); const d=(e.shiftKey?10:1)*PL_K; plPromeni(o,{left:o.left+k[0]*d, top:o.top+k[1]*d}); plPanelPolja();
     clearTimeout(window.__pls); window.__pls=setTimeout(plZabelezi,400); }
 });
