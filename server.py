@@ -976,7 +976,7 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "finali", "svi_papiri", "obrezi_rub",
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "svi_papiri", "obrezi_rub",
               "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "prelom", "magneti", "solja"):
             continue
@@ -1086,8 +1086,7 @@ def izaberi_fasciklu():
     na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
     """
     za = request.args.get("za")
-    put, greska = _izbor_fascikle("Izaberi fasciklu sa finalima" if za == "finali" else "Izaberi fasciklu za biblioteku",
-                                  (_finali() or _koren()) if za == "finali" else
+    put, greska = _izbor_fascikle("Izaberi fasciklu sa finalima",
                                   _koren(za if za in ("printer", "solja", "prelom") else "ramic"))
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
@@ -1154,22 +1153,31 @@ def biblioteka_uvezi_fasciklu():
 SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", ".pdf"}
 
 
-FINALI = "@finali"     # putanja u biblioteci koja počinje ovim ide u fasciklu sa finalima (1.20.0)
+DESKTOP = "@desktop"   # putanja u biblioteci koja počinje ovim ide na Desktop (Biblioteka kao Explorer, 1.21.0)
 
 
-def _finali() -> str | None:
-    f = profili.app_iz(profili.ucitaj()).get("finali")
-    return f if f and os.path.isdir(f) else None
+def _desktop() -> str:
+    """Desktop korisnika (na Windows-u iz registra: može biti i na OneDrive-u)."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                p = os.path.expandvars(winreg.QueryValueEx(k, "Desktop")[0])
+                if os.path.isdir(p):
+                    return p
+        except OSError:
+            pass
+    p = os.path.join(os.path.expanduser("~"), "Desktop")
+    return p if os.path.isdir(p) else os.path.expanduser("~")
 
 
 def _unutar(koren: str, rel: str) -> str:
-    """Sprečava izlazak iz fascikle biblioteke preko ../ . `@finali/...` = fascikla sa finalima."""
+    """Sprečava izlazak iz fascikle biblioteke preko ../ . `@desktop/...` = Desktop."""
     r = (rel or "").replace("\\", "/")
-    if r == FINALI or r.startswith(FINALI + "/"):
-        koren = _finali()
-        if not koren:
-            raise ValueError("fascikla sa finalima nije podešena")
-        rel = r[len(FINALI):].lstrip("/")
+    if r == DESKTOP or r.startswith(DESKTOP + "/"):
+        koren = _desktop()
+        rel = r[len(DESKTOP):].lstrip("/")
     k = os.path.abspath(koren)
     pun = os.path.abspath(os.path.join(k, rel or ""))
     if os.path.commonpath([k, pun]) != k:  # ne startswith: "Foto Ramići stare" počinje sa "Foto Ramići"
@@ -1192,7 +1200,7 @@ def biblioteka_skloni():
     """Skloni fasciklu iz prikaza biblioteke; ništa se ne briše."""
     t = request.get_json(force=True, silent=True) or {}
     rel = (t.get("put") or "").strip("/\\")
-    if not rel or rel == FINALI:
+    if not rel or rel == DESKTOP:
         return jsonify({"ok": False, "poruka": "Koren biblioteke se ne sklanja."}), 400
     try:
         pun = _unutar(_koren(), rel)
@@ -1210,9 +1218,7 @@ def biblioteka_skloni():
 @app.get("/api/biblioteka/sklonjene")
 def biblioteka_sklonjene():
     """Sklonjene fascikle tekuće biblioteke (dela app)."""
-    koreni = [(os.path.abspath(_koren()), "")]
-    if _finali():
-        koreni.append((os.path.abspath(_finali()), "Finali/"))
+    koreni = [(os.path.abspath(_koren()), ""), (os.path.abspath(_desktop()), "Desktop/")]
     out = []
     for p in profili.app_iz(profili.ucitaj()).get("sklonjene") or []:
         for k, oznaka in koreni:

@@ -164,7 +164,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Nema spiska Nedavno: `RED`/`REDOSLED` ostaju kao pamćenje slika radnog stola (podešavanja, korpa i mesta Printera ih koriste po sid-u). `#red` ne postoji; `crtajRed` i dalje osvežava radni sto.
 - Biblioteka → radni sto: `naStoIzBiblioteke(put, e?)` (klik ili prevlačenje `text/kosnica-put`) → `slikaIzBiblioteke` (`/api/otvori_iz_biblioteke`, ista putanja = isti sid sa svojim podešavanjima) → Ramić TEKUCA, Printer izabrano mesto (`SEL`), editor `plDodajSliku` / `spustiIzNedavno`.
 - Red se pri startu potkresuje (`_potkresi_red`, `CUVAJ_U_REDU` = 80 po delu): najstarije slike koje se ne pominju u korpi, `solja.json`, `prelom.json` ni `profili.json`.
-- Finali: `app.finali` (jedna fascikla, svi delovi); putanja u biblioteci `@finali/...` — `_unutar` je preusmeri, pa sve rute biblioteke (pregledaj, sličica, otvaranje, sklanjanje) rade bez izmena. Sklanjanje radi i za slike.
+- Drvo (1.21.0): gore biblioteka dela (`_koren()`, na ekranu „fascikla sa finalima“), `hr.crta-drveta`, pa Desktop: putanja `@desktop/...` — `_unutar` je preusmeri na `_desktop()` (Windows: registar User Shell Folders, može biti OneDrive), pa sve rute biblioteke rade bez izmena. Sklanjanje radi i za slike. Okviri leve kolone: `.kutija` = `.spisak` + `.kutija-dno` (dugmad ispod spiska).
 
 ## Video šolje (1.20.0)
 

@@ -503,20 +503,19 @@ async function crtajSklonjene(){
   });
 }
 async function crtajDrvo(){
+  /* na vrhu fascikla sa finalima tog dela app (njegova biblioteka, tu se čuvaju pripreme), crta, pa Desktop kao u Exploreru */
   const d=await sadrzaj('');
   KOREN_BIBL = d.koren || '';
   const l=$('#drvo'); l.innerHTML='';
-  if(PODACI && PODACI.app && PODACI.app.finali){      // zakucano na vrhu u svim delovima
-    const {omot, g}=granaZa('Finali', '@finali', 0);
-    g.classList.add('finali'); g.dataset.savet=PODACI.app.finali;
-    l.appendChild(omot);
-  }
-  const ime = (KOREN_BIBL.split(/[\\/]/).filter(Boolean).pop()) || 'Biblioteka';
-  const {omot, deca, g} = granaZa(ime, '', 0);
-  g.title = KOREN_BIBL;
-  l.appendChild(omot);
-  g.classList.add('otvorena'); deca.hidden=false;      // koren je uvek otvoren
-  await napuniGranu(deca, '', 1);
+  const otvoren=k=>{ try{ return localStorage.getItem('kp-drvo-'+k)!=='0'; }catch(e){ return true; } };
+  const pamti=(g,k)=> g.addEventListener('click',()=>{ try{ localStorage.setItem('kp-drvo-'+k, g.classList.contains('otvorena')?'1':'0'); }catch(e){} });
+  const ime = (KOREN_BIBL.split(/[\\/]/).filter(Boolean).pop()) || 'Finali';
+  const fin=granaZa(ime, '', 0);
+  fin.g.classList.add('finali'); fin.g.dataset.savet=KOREN_BIBL; l.appendChild(fin.omot); pamti(fin.g, MODUL+'-fin');
+  if(otvoren(MODUL+'-fin')){ fin.g.click(); }
+  const hr=document.createElement('hr'); hr.className='crta-drveta'; l.appendChild(hr);
+  const dk=granaZa('Desktop', '@desktop', 0); l.appendChild(dk.omot); pamti(dk.g, 'desk');
+  if(otvoren('desk')) dk.g.click();
 }
 
 $('#uvezi-fasciklu').onclick = async ()=>{
@@ -1788,7 +1787,6 @@ function napuniPodesavanja(){
   $('#p-biblioteka-printer').value=a.biblioteka_printer||'';
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
-  $('#p-finali').value=a.finali||'';
   crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
@@ -1893,7 +1891,6 @@ async function izaberiFasciklu(dugme, polje, za){
 $('#izaberi-fasciklu').onclick=()=> izaberiFasciklu('#izaberi-fasciklu','#p-biblioteka','ramic');
 $('#izaberi-fasciklu-printer').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-printer','#p-biblioteka-printer','printer');
 $('#izaberi-fasciklu-prelom').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-prelom','#p-biblioteka-prelom','prelom');
-$('#izaberi-finali').onclick=()=> izaberiFasciklu('#izaberi-finali','#p-finali','finali');
 $('#izaberi-fasciklu-solja').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-solja','#p-biblioteka-solja','solja');
 $('#kal-stampaj').onclick = async ()=>{
   const b=$('#kal-stampaj'); b.disabled=true; b.textContent='Šaljem…';
@@ -1922,13 +1919,12 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       biblioteka_printer:$('#p-biblioteka-printer').value.trim()||null,
       biblioteka_solja:$('#p-biblioteka-solja').value.trim()||null,
       biblioteka_prelom:$('#p-biblioteka-prelom').value.trim()||null,
-      finali:$('#p-finali').value.trim()||null,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
 };
-['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-finali']
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 // __SOLJA__

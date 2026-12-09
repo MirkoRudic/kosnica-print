@@ -118,9 +118,8 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - Ramić uvek štampa marke za rez; Printer sa više slika nema marke.
 
 ## Leva kolona i Biblioteka
-- **Leva kolona (1.20.0):** Uvezi, pa **Biblioteka** koja se pruža do korpe, pa **Korpa** na dnu. Spiska Nedavno nema: klik na sliku u Biblioteci je odmah stavlja na radni sto (Ramić: tekuća slika; Printer: izabrano mesto; Prelom i Šolja: na stranu), a slika se može i prevući na radni sto.
-- **Biblioteka je kao Windows Explorer:** pokazuje prave fascikle i fajlove na disku (svaki deo app svoju). Šta se ne želi videti sklanja se desnim klikom → „Skloni iz biblioteke“ (fascikla ili slika; na disku ostaje).
-- **Finali** su zakucani na vrhu Biblioteke u svim delovima: jedna fascikla sa finalima svih dizajnova; putanja se upisuje u Podešavanja → Biblioteka → „Fascikla sa finalima“. Bez putanje se ne prikazuje.
+- **Leva kolona (1.21.0):** Uvezi, pa **Biblioteka**, pa **Korpa** na dnu (oko 40 % visine kolone). „+“ (uvezi fasciklu) i kanta (isprazni korpu) su u donjem desnom uglu svog okvira, ispod spiska, pa ih sadržaj ne prekriva. Spiska Nedavno nema: klik na sliku u Biblioteci je odmah stavlja na radni sto (Ramić: tekuća slika; Printer: izabrano mesto; Prelom i Šolja: na stranu), a slika se može i prevući na radni sto.
+- **Biblioteka je kao Windows Explorer:** na vrhu je **fascikla sa finalima** tog dela app (npr. „Šolje Finali“; svaki deo svoju, putanja u Podešavanja → Biblioteka; tu „Sačuvaj pripremu“ čuva i tu „+“ uvozi fasciklu), pa crta, pa **Desktop** sa svim fasciklama i slikama. Otvorenost obe grane se pamti. Šta se ne želi videti sklanja se desnim klikom → „Skloni iz biblioteke“ (fascikla ili slika; na disku ostaje).
 - **Uvezi** (i prevlačenje fajla u app) stavlja sliku samo na radni sto; u biblioteku ulazi tek kad se sačuva priprema.
 - Traka iznad platna je ista u svim delovima: levo ime pripreme ili slike (prazno kad je nema), desno mera (Printer: list i slika; Prelom: format i napust; Šolja: 210 × 100 mm).
 - Interfejs se ne obeležava mišem ni sa Ctrl+A (UI27); obeležava se samo tekst u poljima, dnevniku i porukama.

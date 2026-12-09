@@ -58,7 +58,6 @@ PODRAZUMEVANO = {
         "biblioteka_printer": None,  # Printer ima svoju (07.12.2026)
         "biblioteka_solja": None,    # i Šolja
         "biblioteka_prelom": None,   # i Prelom
-        "finali": None,              # fascikla sa finalima svih dizajnova, na vrhu Biblioteke u svim delovima (1.20.0)
         "svi_papiri": False,         # prikazi ceo spisak iz drajvera
         "obrezi_rub": False,         # skidanje belog ruba skenera
         "skupljanje": 0.7,           # procenat, za predlog mere iz STL-a

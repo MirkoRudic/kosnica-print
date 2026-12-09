@@ -4,7 +4,7 @@ Verzija **1.21.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desk
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
-- 09.12 (1.21.0): video šolje 10 s, mirniji; milimetarski papir iza 3D šolje i u videu; potpis „PROIZVEDENO U RADIONICI OŽILJAK“ dole desno po brend buku.
+- 09.12 (1.21.0): Biblioteka: na vrhu fascikla sa finalima dela (njegova biblioteka), crta, pa Desktop kao Explorer; korpa viša, + i kanta u donjem desnom uglu okvira. Video šolje 10 s, mirniji; milimetarski papir iza 3D šolje i u videu; potpis „PROIZVEDENO U RADIONICI OŽILJAK“ dole desno po brend buku.
 - 09.12 (1.20.1): video šolje u tri ose (kamera se penje i spušta, blag nagib, senka na podlozi).
 - 09.12 (1.20.0): leva kolona bez Nedavno (Biblioteka gore do korpe, korpa na dnu; klik ili prevlačenje iz Biblioteke ide pravo na radni sto; Uvezi samo na radni sto), Biblioteka kao Explorer sa zakucanom fasciklom **Finali** (putanja u Podešavanja → Biblioteka), sklanjanje i slika; video šolje za pregled (6 s, 1080², MP4). Na Windows-u nije probano: MP4 u WebView2 (ako ne može, pravi WebM).
 - 09.12 (1.19.2): stavke korpe u Prelomu i Šolji nose ime pripreme (ne ime prve slike); Preimenuj na desni klik; dugme „Vrati pozadinu“ ostaje posle ponovnog učitavanja.

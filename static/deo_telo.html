@@ -33,16 +33,22 @@ __SPRAJT__
 
       <div class="biblio">
         <div class="odsek odsek-biblio">
-          <div class="pod-naslov"><span>Biblioteka</span>
-            <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu" aria-label="Uvezi fasciklu">
-              <svg class="ik"><use href="#i-plus"/></svg></button></div>
-          <div class="spisak" id="drvo"></div>
+          <div class="pod-naslov"><span>Biblioteka</span></div>
+          <div class="kutija">
+            <div class="spisak" id="drvo"></div>
+            <div class="kutija-dno">
+              <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu u finale" aria-label="Uvezi fasciklu">
+                <svg class="ik"><use href="#i-plus"/></svg></button></div>
+          </div>
         </div>
         <div class="odsek odsek-korpa">
-          <div class="pod-naslov"><span>Korpa</span>
-            <button class="mini" id="korpa-isprazni" data-savet="Isprazni korpu" aria-label="Isprazni korpu" hidden>
-              <svg class="ik"><use href="#i-kanta"/></svg></button></div>
-          <div class="spisak korpa" id="korpa"></div>
+          <div class="pod-naslov"><span>Korpa</span></div>
+          <div class="kutija">
+            <div class="spisak korpa" id="korpa"></div>
+            <div class="kutija-dno">
+              <button class="mini" id="korpa-isprazni" data-savet="Isprazni korpu" aria-label="Isprazni korpu" hidden>
+                <svg class="ik"><use href="#i-kanta"/></svg></button></div>
+          </div>
         </div>
       </div>
 
@@ -463,30 +469,25 @@ __SPRAJT__
     <div data-sn="Biblioteka" data-moduli="ramic printer prelom solja">
       <div class="grupa celo">
         <span class="nalepnica" data-vsn-title>Biblioteka</span>
-        <div class="polje" data-za="ramic"><span>Fascikla</span>
+        <div class="polje" data-za="ramic"><span>Fascikla sa finalima (na vrhu Biblioteke; tu se čuvaju pripreme)</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu">Izaberi…</button>
           </div></div>
-        <div class="polje" data-za="solja"><span>Fascikla</span>
+        <div class="polje" data-za="solja"><span>Fascikla sa finalima (na vrhu Biblioteke; tu se čuvaju pripreme)</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-solja" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-solja">Izaberi…</button>
           </div></div>
-        <div class="polje" data-za="prelom"><span>Fascikla</span>
+        <div class="polje" data-za="prelom"><span>Fascikla sa finalima (na vrhu Biblioteke; tu se čuvaju pripreme)</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-prelom" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-prelom">Izaberi…</button>
           </div></div>
-        <div class="polje" data-za="printer"><span>Fascikla</span>
+        <div class="polje" data-za="printer"><span>Fascikla sa finalima (na vrhu Biblioteke; tu se čuvaju pripreme)</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-printer" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
-          </div></div>
-        <div class="polje"><span>Fascikla sa finalima (na vrhu Biblioteke u svim delovima)</span>
-          <div class="red" style="gap:6px">
-            <input type="text" id="p-finali" style="flex:1" placeholder="nije podešena">
-            <button class="sporedno" id="izaberi-finali">Izaberi…</button>
           </div></div>
         <div class="polje" id="p-sklonjene-polje" hidden><span>Sklonjene fascikle</span>
           <div id="p-sklonjene" style="display:flex;flex-direction:column;gap:4px"></div></div>

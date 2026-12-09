@@ -274,25 +274,24 @@ class PozadinaTest(unittest.TestCase):
         self.assertFalse(os.path.exists(nova))
 
 
-class FinaliTest(unittest.TestCase):
-    """Finali na vrhu Biblioteke i ista slika iz biblioteke bez dupliranja (1.20.0)."""
-    def test_finali_i_bez_duplikata(self):
+class DesktopTest(unittest.TestCase):
+    """Desktop ispod crte u Biblioteci (kao Explorer) i ista slika bez dupliranja (1.21.0)."""
+    def test_desktop_i_bez_duplikata(self):
         from tests.helpers import D
         s = fresh(); c = s.app.test_client()
-        fin = D / "finali"; (fin / "Sertifikati").mkdir(parents=True, exist_ok=True)
-        Image.new("RGB", (60, 40), "blue").save(fin / "final.jpg")
-        d = s.profili.ucitaj(); d["app"]["finali"] = str(fin); d["app"]["sklonjene"] = []; s.profili.sacuvaj(d)
-        r = c.get("/api/pregledaj?put=@finali", headers=H).get_json()
-        self.assertEqual([x["put"] for x in r["fascikle"]], ["@finali/Sertifikati"])
-        self.assertEqual([x["put"] for x in r["slike"]], ["@finali/final.jpg"])
-        self.assertEqual(c.get("/api/slicica?put=@finali/final.jpg&w=50", headers=H).status_code, 200)
-        a = c.post("/api/otvori_iz_biblioteke", json={"put": "@finali/final.jpg"}, headers=H).get_json()["slika"]["id"]
-        b = c.post("/api/otvori_iz_biblioteke", json={"put": "@finali/final.jpg"}, headers=H).get_json()["slika"]["id"]
+        dk = D / "desktop"; (dk / "Sertifikati").mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (60, 40), "blue").save(dk / "final.jpg")
+        s._desktop = lambda: str(dk)
+        d = s.profili.ucitaj(); d["app"]["sklonjene"] = []; s.profili.sacuvaj(d)
+        r = c.get("/api/pregledaj?put=@desktop", headers=H).get_json()
+        self.assertEqual([x["put"] for x in r["fascikle"]], ["@desktop/Sertifikati"])
+        self.assertEqual([x["put"] for x in r["slike"]], ["@desktop/final.jpg"])
+        self.assertEqual(c.get("/api/slicica?put=@desktop/final.jpg&w=50", headers=H).status_code, 200)
+        a = c.post("/api/otvori_iz_biblioteke", json={"put": "@desktop/final.jpg"}, headers=H).get_json()["slika"]["id"]
+        b = c.post("/api/otvori_iz_biblioteke", json={"put": "@desktop/final.jpg"}, headers=H).get_json()["slika"]["id"]
         self.assertEqual(a, b)                               # ista slika, ista podešavanja
-        self.assertEqual(c.post("/api/biblioteka/skloni", json={"put": "@finali"}, headers=H).status_code, 400)
-        c.post("/api/biblioteka/skloni", json={"put": "@finali/final.jpg"}, headers=H)
-        self.assertEqual(c.get("/api/pregledaj?put=@finali", headers=H).get_json()["slike"], [])
-        self.assertEqual(c.get("/api/biblioteka/sklonjene", headers=H).get_json()["sklonjene"][0]["put"], "Finali/final.jpg")
-        self.assertEqual(c.get("/api/pregledaj?put=@finali/../..", headers=H).status_code, 400)
-        d = s.profili.ucitaj(); d["app"]["finali"] = None; s.profili.sacuvaj(d)
-        self.assertEqual(c.get("/api/pregledaj?put=@finali", headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/skloni", json={"put": "@desktop"}, headers=H).status_code, 400)
+        c.post("/api/biblioteka/skloni", json={"put": "@desktop/final.jpg"}, headers=H)
+        self.assertEqual(c.get("/api/pregledaj?put=@desktop", headers=H).get_json()["slike"], [])
+        self.assertEqual(c.get("/api/biblioteka/sklonjene", headers=H).get_json()["sklonjene"][0]["put"], "Desktop/final.jpg")
+        self.assertEqual(c.get("/api/pregledaj?put=@desktop/../..", headers=H).status_code, 400)
