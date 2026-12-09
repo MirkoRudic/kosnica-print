@@ -3127,7 +3127,11 @@ $('#so-kal-upisi').onclick=async ()=>{
 const PL={mod:null, api:'/api/prelom', dok:null, sol:null, formati:[], papiri:[], fontovi:[], strana:'lice', tab:'strana', zum:1, uklopljeno:true,
           undo:{}, redo:{}, izm:{}, stanje:null, menja:-1, pre:null, ucitava:false, upozorenja:[]};
 const PL_K=4, PL_PT=0.3528*PL_K;                 // px po mm; px po tački (pt)
-const PL_PROPS=['sid','ime','fil','brojac','lockMovementX','lockMovementY','lockScalingX','lockScalingY','lockRotation','hasControls'];
+const PL_PROPS=['sid','ime','fil','brojac','zakljucan'];
+/* zaključan element: čuva se samo `zakljucan`; lock* se postavljaju pri učitavanju (plPrimeniZakljucano).
+   Ne čuvati lock*: Fabric ih privremeno uključi dok se kuca u tekst, pa bi tekst ostao zaključan posle ponovnog otvaranja (1.14.3). */
+const PL_ZAKLJUCAJ=da=>({lockMovementX:da, lockMovementY:da, lockScalingX:da, lockScalingY:da, lockRotation:da, hasControls:!da});
+function plPrimeniZakljucano(){ plCv.getObjects().forEach(o=> o.set(PL_ZAKLJUCAJ(!!o.zakljucan))); }
 const PL_BOJE=PALETA;          // ista paleta kao u Ramiću i Printeru
 const PL_FONT='IBM Plex Sans';
 let plCv=null, tPrelom=null;
@@ -3255,6 +3259,7 @@ async function plPostaviStranu(s, prvi){
   PL.ucitava=true;
   plCv.setDimensions({width:plW(), height:plH()});
   await new Promise(ok=> plCv.loadFromJSON(json, ok));
+  plPrimeniZakljucano();
   plCv.getObjects().forEach(o=>{ if(o.initDimensions) o.initDimensions(); o.setCoords(); });
   PL.ucitava=false; PL.stanje=JSON.stringify(plCv.toJSON(PL_PROPS));
   PL.undo[plKljuc()]=PL.undo[plKljuc()]||[]; PL.redo[plKljuc()]=PL.redo[plKljuc()]||[];
@@ -3324,6 +3329,7 @@ async function plVrati(iz, u){
   PL[u][plKljuc()].push(PL.stanje); PL.stanje=st.pop();
   PL.ucitava=true;
   await new Promise(ok=> plCv.loadFromJSON(JSON.parse(PL.stanje), ok));
+  plPrimeniZakljucano();
   PL.ucitava=false; plCv.requestRenderAll(); plSnimi(); plDugmad(); plPanel();
 }
 function plDugmad(){
@@ -3948,11 +3954,10 @@ function plRed(k){       // redosled: vrh, napred, nazad, dno
   ({vrh:()=>o.bringToFront(), napred:()=>o.bringForward(), nazad:()=>o.sendBackwards(), dno:()=>o.sendToBack()})[k]();
   plCv.requestRenderAll(); plZabelezi();
 }
-function plZakljucan(o){ return !!(o && o.lockMovementX); }
+function plZakljucan(o){ return !!(o && (o.zakljucan || (o.type==='activeSelection' && o.getObjects().every(x=>x.zakljucan)))); }
 function plZakljucaj(o, da){
-  (o.type==='activeSelection'?o.getObjects():[o]).forEach(x=> x.set({lockMovementX:da, lockMovementY:da, lockScalingX:da,
-    lockScalingY:da, lockRotation:da, hasControls:!da}));
-  o.set({lockMovementX:da, lockMovementY:da, lockScalingX:da, lockScalingY:da, lockRotation:da, hasControls:!da});
+  (o.type==='activeSelection'?o.getObjects():[o]).forEach(x=>{ x.zakljucan=da; x.set(PL_ZAKLJUCAJ(da)); });
+  o.set(PL_ZAKLJUCAJ(da));
   plCv.requestRenderAll(); plZabelezi();
 }
 $('#pl-povrs').addEventListener('contextmenu', e=>{

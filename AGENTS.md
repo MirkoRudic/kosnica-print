@@ -92,7 +92,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 ## Desni klik (1.11.0)
 
-- Meni je `appwin.menu` iz `appwindow.js` 1.1 (VAJB modul: `"-"` razdvaja, `key` je prečica desno, prazna stavka se preskače); izgled `.aw-menu` u `deo_glava.html` (paleta app). Editor: `#pl-povrs` contextmenu, `plKopiraj`/`plNalepi` (`PL.klip`), `plRed`, `plZakljucaj` (lock* + `hasControls` su u `PL_PROPS`, pa se čuvaju). Ramić/Printer: contextmenu na `#platno` poziva postojeća dugmad (`klikni`), da ponašanje ostane jedno.
+- Meni je `appwin.menu` iz `appwindow.js` 1.1 (VAJB modul: `"-"` razdvaja, `key` je prečica desno, prazna stavka se preskače); izgled `.aw-menu` u `deo_glava.html` (paleta app). Editor: `#pl-povrs` contextmenu, `plKopiraj`/`plNalepi` (`PL.klip`), `plRed`, `plZakljucaj` (čuva se samo `zakljucan`; lock* postavlja `plPrimeniZakljucano` posle svakog `loadFromJSON` — lock* se ne čuvaju jer ih Fabric uključi dok se kuca, pa je tekst ostajao zaključan, 1.14.3). Ramić/Printer: contextmenu na `#platno` poziva postojeća dugmad (`klikni`), da ponašanje ostane jedno.
 
 ## Magnet (1.12.0)
 
