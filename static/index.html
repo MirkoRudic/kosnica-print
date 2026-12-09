@@ -3196,7 +3196,8 @@ async function plIzStarog(stari){
 }
 function plNapraviPlatno(){
   fabric.Object.prototype.set({borderColor:'#C10E1A', cornerColor:'#fff', cornerStrokeColor:'#C10E1A',
-    cornerStyle:'circle', cornerSize:9, transparentCorners:false, borderScaleFactor:1.2});
+    cornerStyle:'circle', cornerSize:9, transparentCorners:false, borderScaleFactor:1.2,
+    snapAngle:90, snapThreshold:3});          // rotacija: mali magnet na 0, ±90, 180
   plCv=new fabric.Canvas('pl-platno',{preserveObjectStacking:true, selection:true});
   plCv.on('after:render', plVodice);
   ['object:modified','object:added','object:removed'].forEach(ev=> plCv.on(ev, ()=>{ if(!PL.ucitava) plZabelezi(); }));
@@ -3204,8 +3205,10 @@ function plNapraviPlatno(){
     if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
   plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja' || PL.tab==='element') plTab('strana'); });
   plCv.on('object:moving', plMagnet);
-  plCv.on('mouse:up', ()=>{ if(PL.vod){ PL.vod=null; plCv.requestRenderAll(); } });
-  plCv.on('after:render', plCrteSredine);
+  plCv.on('mouse:up', ()=>{ if(PL.vod || PL.ugao){ PL.vod=null; PL.ugao=null; plCv.requestRenderAll(); } });
+  plCv.on('object:rotating', e=>{ const a=((e.target.angle%360)+360)%360;
+    PL.ugao={st:Math.round((a>180?a-360:a)*10)/10, x:e.pointer.x, y:e.pointer.y}; });
+  plCv.on('after:render', plCrteSredine); plCv.on('after:render', plUgao);
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
@@ -3351,6 +3354,18 @@ function plMagnet(e){
     o.setCoords();
   }
   PL.vod={x:sx, y:sy};
+}
+function plUgao(e){                // dok se okreće: stepeni pored miša
+  if(!PL.ugao || (e && e.ctx && e.ctx!==plCv.getContext())) return;
+  const g=plCv.getContext(), z=PL.zum, t=(PL.ugao.st>0?'+':'')+String(PL.ugao.st).replace('.',',')+'°';
+  const pun=[0,90,-90,180,-180].includes(PL.ugao.st);
+  g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
+  g.font='600 12px ui-monospace,"Cascadia Mono",Consolas,monospace';
+  const w=g.measureText(t).width+14, x=PL.ugao.x*z+16, y=PL.ugao.y*z-30;
+  g.fillStyle=pun?BOJA_VODICE:'rgba(30,28,24,.85)';
+  g.beginPath(); g.roundRect(x,y,w,22,6); g.fill();
+  g.fillStyle='#fff'; g.textBaseline='middle'; g.fillText(t,x+7,y+11.5);
+  g.restore();
 }
 function plCrteSredine(e){
   if(!PL.vod || !(PL.vod.x||PL.vod.y) || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
