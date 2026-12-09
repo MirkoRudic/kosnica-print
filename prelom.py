@@ -360,6 +360,25 @@ def _crtaj_objekat(c, o: dict, slika_fn):
             tekst = str(red.get("t", ""))
             if not tekst:
                 continue
+            if isinstance(red.get("delovi"), list) and red["delovi"]:
+                # delovi reda (reči i promene stila) sa x koji je izmerio editor: mešani fontovi, veličine, boje, obostrano
+                for d in red["delovi"][:400]:
+                    if not isinstance(d, dict) or not d.get("t"):
+                        continue
+                    f = _rl_font(d.get("font") or o.get("font") or "", bool(d.get("b")), bool(d.get("i")))
+                    v = _broj(d.get("vel"), vel, 0.5, 2000)
+                    _boja_rl(c, d.get("boja") or o.get("boja") or "#000000", prov)
+                    c.saveState()
+                    c.translate(_broj(d.get("x"), 0, -1e5, 1e5), float(red.get("y", 0)))
+                    c.scale(1, -1)
+                    to = c.beginText(0, 0)
+                    to.setFont(f, v)
+                    if razmak:
+                        to.setCharSpace(razmak)
+                    to.textOut(str(d["t"]))
+                    c.drawText(to)
+                    c.restoreState()
+                continue
             sirina = stringWidth(tekst, ime, vel) + razmak * max(0, len(tekst) - 1)
             por = o.get("poravnanje")
             x = -w / 2 + ((w - sirina) / 2 if por == "center" else (w - sirina) if por == "right" else 0)

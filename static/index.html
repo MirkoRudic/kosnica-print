@@ -3152,7 +3152,13 @@ async function plUcitajFont(ime){
   })).then(()=>{ if(window.fabric) fabric.util.clearFabricFontCache(ime); });
   return PL_UCITANI[ime];
 }
-function plFontoviIz(json){ const s=new Set(); (json&&json.objects||[]).forEach(o=>{ if(o.fontFamily) s.add(o.fontFamily); }); return [...s]; }
+function plFontoviIz(json){
+  const s=new Set(), st=v=>{ if(v && v.fontFamily) s.add(v.fontFamily); };
+  (json&&json.objects||[]).forEach(o=>{ if(o.fontFamily) s.add(o.fontFamily);
+    if(Array.isArray(o.styles)) o.styles.forEach(x=> st(x.style));                       // Fabric 5.3: [{start,end,style}]
+    else if(o.styles) Object.values(o.styles).forEach(red=> Object.values(red||{}).forEach(st)); });
+  return [...s];
+}
 
 /* ---------- ulaz u modul ---------- */
 const plSol=()=>PL.mod==='solja';
@@ -3211,6 +3217,8 @@ function plNapraviPlatno(){
   plCv.on('after:render', plCrteSredine); plCv.on('after:render', plUgao);
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
+  plCv.on('text:selection:changed', e=>{ const o=e.target; if(o.selectionStart<o.selectionEnd){ PL.selTekst={o, a:o.selectionStart, b:o.selectionEnd}; clearTimeout(window.__pls2); window.__pls2=setTimeout(()=>{ if(PL.tab==='element') plPanel(); },150); } else if(PL.selTekst && PL.selTekst.o===o){ PL.selTekst=null; } });
+  plCv.on('selection:cleared', ()=>{ PL.selTekst=null; });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
   new ResizeObserver(()=>{ if(['prelom','solja'].includes(MODUL)){ if(PL.uklopljeno) plUklopi(); else plLenjir(); } }).observe($('#pl-povrs'));
 }
@@ -3242,6 +3250,21 @@ function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripre
   $('#ime-fajla').textContent=PL.dok.ime||'';
   $('#opis-lista').textContent= plSol() ? '210 × 100 mm' : f.ime+' · '+f.w+' × '+f.h+' mm'+(PL.dok.napust?' · napust '+plBr(PL.dok.napust)+' mm':'');
 }
+function plDeloviReda(o, i){
+  /* red teksta u delove: svaka reč i svaka promena stila posebno, sa x koji je izmerio Fabric
+     (pa server ne meri ništa: isto poravnanje, i obostrano, isti mešani fontovi i veličine) */
+  const l=o._textLines[i], gr=o.__charBounds && o.__charBounds[i]; if(!l || !gr) return [];
+  const lev=-o.width/2+o._getLineLeftOffset(i), out=[]; let d=null, kljuc='';
+  for(let j=0;j<l.length;j++){
+    const ch=l[j];
+    if(/\s/.test(ch)){ d=null; continue; }
+    const s=o.getCompleteStyleDeclaration(i,j), k=[s.fontFamily,s.fontWeight,s.fontStyle,s.fontSize,s.fill].join('|');
+    if(!d || k!==kljuc){ d={t:'', x:lev+gr[j].left, font:s.fontFamily, b:s.fontWeight==='bold', i:s.fontStyle==='italic', vel:s.fontSize, boja:s.fill};
+      out.push(d); kljuc=k; }
+    d.t+=ch;
+  }
+  return out;
+}
 function plIzvoz(){
   /* scena u mm za server: centar, ugao, razmera (mm po lokalnoj jedinici) i lokalni oblik */
   return {pozadina:plCv.backgroundColor||'#FFFFFF', objekti:plCv.getObjects().filter(o=>o.visible!==false).map(o=>{
@@ -3254,7 +3277,7 @@ function plIzvoz(){
     if(o.type==='image') return {...b, t:'slika', w:o.width, h:o.height, sid:o.sid, ime:o.ime, filteri:o.fil||null};
     if(o.type==='textbox'){
       let y=-o.height/2; const redovi=o._textLines.map((l,i)=>{ const H=o.getHeightOfLine(i);
-        const r={t:l.join(''), y:y+H/o.lineHeight*(1-o._fontSizeFraction)}; y+=H; return r; });
+        const r={t:l.join(''), y:y+H/o.lineHeight*(1-o._fontSizeFraction), delovi:plDeloviReda(o,i)}; y+=H; return r; });
       return {...b, t:'tekst', w:o.width, h:o.height, font:o.fontFamily, b:o.fontWeight==='bold', i:o.fontStyle==='italic',
               vel:o.fontSize, boja:o.fill, poravnanje:o.textAlign, razmak:(o.charSpacing||0)/1000*o.fontSize, redovi};
     }
@@ -3481,15 +3504,15 @@ function plPanel(){
   if(!vise && o.type==='textbox'){
     const f=plFontInfo(o.fontFamily);
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'
-      +'<div class="red" style="gap:6px"><button class="pl-font-dugme" id="pl-font" style="font-family:'+plCss(o.fontFamily)+'"><span>'+ucini(o.fontFamily||'')+'</span>'+ikona('i-dole')+'</button>'
+      +'<div class="red" style="gap:6px"><button class="pl-font-dugme" id="pl-font" style="font-family:'+plCss(plStilKursora(o,'fontFamily'))+'"><span>'+ucini(plStilKursora(o,'fontFamily')||'')+'</span>'+ikona('i-dole')+'</button>'
       +'<button class="sporedno" id="pl-dodaj-font" aria-label="Dodaj font">+</button></div>'
-      +(f && (!f.lat||!f.cir)?'<span class="mono pl-sitno">'+(f.lat?'':'bez ČĆĐŠŽ ')+(f.cir?'':'bez ćirilice')+'</span>':'')
+      +(f && !f.lat?'<span class="mono pl-sitno">bez ČĆĐŠŽ</span>':'')
       +'<div class="dvoje"><label class="polje"><span>Veličina (pt)</span><input type="number" min="4" max="400" step="0.5" data-t="vel"></label>'
       +'<label class="polje"><span>Prored</span><input type="number" min="0.6" max="3" step="0.05" data-t="prored"></label></div>'
       +'<div class="dvoje"><label class="polje"><span>Razmak slova</span><input type="number" min="-200" max="1000" step="10" data-t="razmak"></label>'
-      +'<div class="polje"><span>Stil</span><div class="izbor"><button data-stil="b" class="'+(o.fontWeight==='bold'?'aktivan':'')+'"><b>B</b></button>'
-      +'<button data-stil="i" class="'+(o.fontStyle==='italic'?'aktivan':'')+'"><i>I</i></button></div></div></div>'
-      +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
+      +'<div class="polje"><span>Stil</span><div class="izbor"><button data-stil="b" class="'+(plStilKursora(o,'fontWeight')==='bold'?'aktivan':'')+'"><b>B</b></button>'
+      +'<button data-stil="i" class="'+(plStilKursora(o,'fontStyle')==='italic'?'aktivan':'')+'"><i>I</i></button></div></div></div>'
+      +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno'],['justify','Obostrano']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
       +'<span class="nalepnica">Boja</span>'+plBojice('fill', o.fill)
       +'<label class="cek"><input type="checkbox" id="pl-brojac" '+(o.brojac?'checked':'')+'> Brojač: broj raste za svaki komad u korpi</label></section>';
   } else if(!vise && o.type==='image'){                    // boja slike je u kartici Boja (Python, kao Ramić)
@@ -3550,11 +3573,24 @@ function plPanelPolja(){
   t.querySelectorAll('[data-g]').forEach(i=>{ if(document.activeElement!==i) i.value=Math.round(v[i.dataset.g]*10)/10; });
   const pv=$('#pl-prov-v'); if(pv) pv.textContent=v.p+' %';
   if(o.type==='textbox') t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;
-    i.value={vel:Math.round(o.fontSize*o.scaleY/PL_PT*10)/10, prored:o.lineHeight, razmak:o.charSpacing||0}[i.dataset.t]; });
+    i.value={vel:Math.round(plStilKursora(o,'fontSize')*o.scaleY/PL_PT*10)/10, prored:o.lineHeight, razmak:o.charSpacing||0}[i.dataset.t]; });
   else t.querySelectorAll('[data-t]').forEach(i=>{ if(document.activeElement===i) return;
     i.value={sw:Math.round((o.stroke?o.strokeWidth:0)*o.scaleX/PL_K*10)/10, rx:Math.round((o.rx||0)*o.scaleX/PL_K*10)/10}[i.dataset.t]; });
 }
 function plPromeni(o, p){ o.set(p); o.setCoords(); plCv.requestRenderAll(); }
+function plTekstStil(o, p){
+  /* tekst: ako je deo teksta obeležen (ili je bio, pre klika na polje), stil ide samo na taj deo; inače na ceo okvir */
+  const s=PL.selTekst, r = (o.isEditing && o.selectionStart<o.selectionEnd) ? {a:o.selectionStart, b:o.selectionEnd}
+                         : (s && s.o===o && s.a<s.b ? s : null);
+  if(r) o.setSelectionStyles(p, r.a, r.b);
+  else { o.set(p); if(o.removeStyle) Object.keys(p).forEach(k=> o.removeStyle(k)); }
+  if(o.initDimensions) o.initDimensions(); o.setCoords(); plCv.requestRenderAll();
+}
+function plStilKursora(o, k){       // vrednost na obeleženom delu (za prikaz u panelu), inače celog okvira
+  const s=PL.selTekst;
+  if(s && s.o===o && s.a<s.b && o.getSelectionStyles){ const st=o.getSelectionStyles(s.a, s.a+1, true)[0]; if(st && st[k]!==undefined) return st[k]; }
+  return o[k];
+}
 function plPoljeElementa(i){
   const o=plIz(); if(!o) return;
   const v=parseFloat(String(i.value).replace(',','.')); if(isNaN(v)) return;
@@ -3572,7 +3608,7 @@ function plPoljeElementa(i){
     }
   } else if(i.dataset.t){
     const k=i.dataset.t;
-    if(k==='vel' && v>0) plPromeni(o,{fontSize:v*PL_PT/o.scaleY});
+    if(k==='vel' && v>0) plTekstStil(o,{fontSize:v*PL_PT/o.scaleY});
     if(k==='prored' && v>0) plPromeni(o,{lineHeight:v});
     if(k==='razmak') plPromeni(o,{charSpacing:v});
     if(k==='sw') plPromeni(o,{strokeWidth:v*PL_K/o.scaleX, stroke:o.stroke||(v>0?'#222221':null)});
@@ -3614,6 +3650,7 @@ function plObrisi(){
   plCv.discardActiveObject(); plCv.requestRenderAll(); plZabelezi();
 }
 const plTelo=$('#pl-telo');
+plTelo.addEventListener('mousedown', e=>{ const o=plIz(); if(o && o.isEditing && e.target.closest('button')) e.preventDefault(); });   // tekst ostaje obeležen
 plTelo.addEventListener('input', e=>{
   const i=e.target;
   if(PL.tab==='element'){
@@ -3635,11 +3672,14 @@ plTelo.addEventListener('click', async e=>{
   const b=e.target.closest('button'); if(!b) return;
   const o=plIz();
   if(PL.tab!=='element') return plSol() ? plKlikSolje(b) : plKlikStrane(b);
-  if(b.dataset.h!==undefined && b.closest('[data-bk]')){ plPromeni(o,{[b.closest('[data-bk]').dataset.bk]:b.dataset.h||null}); plZabelezi(); return; }
+  if(b.dataset.h!==undefined && b.closest('[data-bk]')){ const kk=b.closest('[data-bk]').dataset.bk;
+    if(o.type==='textbox' && kk==='fill') plTekstStil(o,{fill:b.dataset.h||'#222221'}); else plPromeni(o,{[kk]:b.dataset.h||null}); plZabelezi(); return; }
   if(b.dataset.por) return plPoravnaj(b.dataset.por);
   if(b.dataset.ta){ plPromeni(o,{textAlign:b.dataset.ta}); plZabelezi(); return; }
-  if(b.dataset.stil==='b'){ plPromeni(o,{fontWeight:o.fontWeight==='bold'?'normal':'bold'}); plZabelezi(); return; }
-  if(b.dataset.stil==='i'){ plPromeni(o,{fontStyle:o.fontStyle==='italic'?'normal':'italic'}); plZabelezi(); return; }
+  if(b.dataset.stil==='b'){ const fw=plStilKursora(o,'fontWeight'); await plUcitajFont(plStilKursora(o,'fontFamily'));
+    plTekstStil(o,{fontWeight:fw==='bold'?'normal':'bold'}); plZabelezi(); plPanel(); return; }
+  if(b.dataset.stil==='i'){ const fs=plStilKursora(o,'fontStyle'); await plUcitajFont(plStilKursora(o,'fontFamily'));
+    plTekstStil(o,{fontStyle:fs==='italic'?'normal':'italic'}); plZabelezi(); plPanel(); return; }
   if(b.id==='pl-popuni') return plPokrij(o,false);
   if(b.id==='pl-uklopi') return plPokrij(o,true);
   if(b.id==='pl-ogledalo'){ plPromeni(o,{flipX:!o.flipX}); plZabelezi(); return; }
@@ -3653,7 +3693,7 @@ plTelo.addEventListener('click', async e=>{
 async function plFont(ime){
   const o=plIz(); if(!o) return;
   await plUcitajFont(ime);
-  plPromeni(o,{fontFamily:ime}); if(o.initDimensions) o.initDimensions(); plCv.requestRenderAll(); plZabelezi();
+  plTekstStil(o,{fontFamily:ime}); plZabelezi();
 }
 $('#pl-font-fajl').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;

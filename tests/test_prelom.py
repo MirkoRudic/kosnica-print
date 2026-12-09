@@ -104,6 +104,22 @@ class PdfTest(unittest.TestCase):
             self.assertTrue(any("IBMPlexSans" in f for f in fontovi), fontovi)
             self.assertEqual(len(p[0].get_images()), 1)
 
+    def test_mixed_styles_in_one_text(self):
+        # delovi reda: drugi font, podebljano i druga boja u istom okviru (1.14.0)
+        d = dok()
+        d["strane"]["lice"]["scena"]["objekti"] = [
+            {"t": "tekst", "cx": 50, "cy": 30, "sx": .25, "sy": .25, "w": 300, "h": 50, "font": "IBM Plex Sans", "vel": 20,
+             "boja": "#222221", "redovi": [{"t": "Petar pet", "y": 10, "delovi": [
+                 {"t": "Petar", "x": -150, "font": "IBM Plex Sans", "vel": 20, "boja": "#222221"},
+                 {"t": "pet", "x": -60, "font": "Caveat", "b": True, "vel": 40, "boja": "#C10E1A"}]}]}]
+        b, _ = prelom.pdf(d, lambda s: None)
+        import fitz
+        with fitz.open(stream=b, filetype="pdf") as p:
+            fontovi = " ".join(f[3] for f in p[0].get_fonts())
+            self.assertIn("IBMPlexSans", fontovi)
+            self.assertIn("Caveat", fontovi)
+            self.assertEqual(p[0].get_text().split()[:2], ["Petar", "pet"])
+
     def test_filters_match_fabric(self):
         im = Image.new("RGB", (2, 1), (100, 150, 200))
         cb = prelom._filteri(im, {"cb": True}).getpixel((0, 0))

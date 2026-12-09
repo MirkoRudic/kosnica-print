@@ -132,6 +132,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 ## Prelom — zamke
 
 - Pregledač šalje uz Fabric JSON i **scenu u mm** (`plIzvoz`): centar, ugao, razmera (mm po Fabric px) i lokalni oblik. Server crta samo scenu; Fabric JSON služi samo editoru. Nova vrsta elementa = i `plIzvoz` i `prelom._crtaj_objekat`.
+- Tekst sa više stilova (1.14.0): `plDeloviReda` deli red na reči i promene stila sa x iz Fabricovog `__charBounds` + `_getLineLeftOffset`; server za red sa `delovi` crta svaki deo na tom x svojim fontom (bez merenja), stari redovi bez `delovi` idu starim putem. Stil na obeleženo: `plTekstStil` (`setSelectionStyles` na `PL.selTekst`, jer klik na polje skine fokus sa teksta), bez obeleženog `removeStyle`. Fontovi iz `styles` se učitavaju (`plFontoviIz`).
 - Tekst: redove (prelom reda) i baseline računa Fabric (`_textLines`, `getHeightOfLine`, `_fontSizeFraction`); server meri širinu svojim fontom za poravnanje. Font u pregledaču je `FontFace` iz `/api/prelom/font` — isti TTF kao u PDF-u.
 - reportlab čita samo TrueType (`.ttf`); OTF/CFF i `.ttc` se ne nude (Windows fontovi u `.ttc` se ne vide).
 - Slike koristi isti keš i rutu kao Šolja (`_solja_slika`, `/api/solja/slika/<sid>`); posle otvaranja iz biblioteke `_zameni_sid` menja sid i `src` u Fabric JSON-u.

@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.13.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.14.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.14.0): rotacija sa stepenima i magnetom 0/±90/180; više stilova u jednom tekstu (font, veličina, B, I, boja na obeleženi deo), Obostrano; bez natpisa „bez ćirilice“.
 - 09.12 (1.13.0): ploča dole na radnoj površini u svim delovima (Linije ▾, glavna linija, Mreža; zum kao PDFactory), magnet na mrežu u editoru, sigurna zona Šolje u kartici Strana (10 mm), izbor fonta sa slovima samog fonta i pretragom, Caveat u Ožiljak fontovima.
 - 09.12 (1.12.0): magnet na sredinu sa tankom roze crtom pri vučenju, u svim delovima.
 - 09.12 (1.11.0): desni klik svuda (kao Canva): editor (kopiraj/nalepi/dupliraj/obriši, redosled, okreni, sredina, zaključaj, uredi tekst, slika: popuni/uklopi/boja), Ramić/Printer platno, Nedavno, korpa; prečice Ctrl+C/X/V/A/L, Ctrl+[ ]. appwindow.js 1.1.
