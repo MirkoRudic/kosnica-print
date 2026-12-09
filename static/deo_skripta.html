@@ -237,6 +237,26 @@ const $$ = (s,k)=> Array.from((k||document).querySelectorAll(s));
 const ucini = s => (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ogr = (v,a,b)=> Math.min(Math.max(v, a===undefined?0:a), b===undefined?1:b);
 const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
+/* polja za broj: − broj + svuda u app (UI7: bez strelica Windowsa); i za polja koja se kasnije nacrtaju */
+function korak(i){
+  if(i.dataset.korak || i.closest('.kopije')) return;
+  i.dataset.korak='1';
+  const o=document.createElement('span'); o.className='kopije korak';
+  const d=(smer, oznaka)=>{ const b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label', oznaka); b.innerHTML=ikona(smer<0?'i-minus':'i-plus');
+    let t=null;
+    const jednom=()=>{ if(i.disabled) return; const pre=i.value; if(i.value==='') i.value=i.min||0; try{ smer<0?i.stepDown():i.stepUp(); }catch(e){}
+      if(i.value!==pre) i.dispatchEvent(new Event('input',{bubbles:true})); };
+    const stani=()=>{ if(t!==null){ clearTimeout(t); t=null; i.dispatchEvent(new Event('change',{bubbles:true})); } };
+    b.addEventListener('pointerdown', e=>{ e.preventDefault(); jednom(); const ponovi=k=>{ t=setTimeout(()=>{ jednom(); ponovi(Math.max(40,k*.8)); }, k); }; ponovi(400); });
+    ['pointerup','pointerleave','pointercancel'].forEach(v=> b.addEventListener(v, stani));
+    b.addEventListener('click', e=> e.preventDefault());
+    return b; };
+  i.replaceWith(o); o.append(d(-1,'Manje'), i, d(1,'Više'));
+}
+const korakSve=k=> k.querySelectorAll && k.querySelectorAll('input[type=number]').forEach(korak);
+korakSve(document);
+new MutationObserver(ms=> ms.forEach(m=> m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; if(n.matches && n.matches('input[type=number]')) korak(n); else korakSve(n); })))
+  .observe(document.body,{childList:true, subtree:true});
 
 let PODACI=null, RED=[], TEKUCA=null, STAMPAC=null, KOREN_BIBL='';
 let IZVOR=new Image(), IZVOR_ZA=null, PRSTEN=new Image(), PRSTEN_OK=false;

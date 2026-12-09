@@ -409,6 +409,15 @@ input.kratko{width:80px;text-align:right}
 .kopije button:hover{background:color-mix(in srgb,var(--naglasak) 10%,transparent)}
 .kopije input{width:38px;border:none;padding:0;text-align:center;background:none;-moz-appearance:textfield}
 .kopije input::-webkit-inner-spin-button{display:none}
+/* svako polje za broj: − broj + (kao komada), bez strelica Windowsa (1.22.2) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.kopije.korak{width:100%;box-sizing:border-box}
+.kopije.korak input{flex:1;min-width:0;width:auto;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
+.kopije.korak button{width:28px;height:30px;flex:none}
+.kopije button{display:grid;place-items:center;line-height:0}
+.kopije:focus-within{border-color:var(--naglasak)}
+input.kratko+.korak,.kopije.korak:has(input.kratko){width:auto}
 
 /* ---- dijalozi ---- */
 dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var(--ploca);
@@ -663,6 +672,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 <symbol id="i-kuca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: home -->
   <path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</symbol>
+<symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: minus -->
+  <path d="M5 12l14 0" />
 </symbol>
 </svg>
 <div class="ljuska">
@@ -920,9 +933,9 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         </div>
         <div class="uporedo">
           <div class="kopije" id="kopije-p">
-            <button id="kop-manje" aria-label="Manje komada">−</button>
+            <button id="kop-manje" aria-label="Manje komada"><svg class="ik"><use href="#i-minus"/></svg></button>
             <input type="number" id="kop-broj" min="1" max="999" value="1" aria-label="Komada">
-            <button id="kop-vise" aria-label="Više komada">+</button>
+            <button id="kop-vise" aria-label="Više komada"><svg class="ik"><use href="#i-plus"/></svg></button>
           </div>
           <button class="glavno" id="dugme-stampaj" disabled>Štampaj</button>
         </div>
@@ -953,9 +966,9 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         </div>
         <div class="uporedo">
           <div class="kopije" id="pl-kopije">
-            <button id="pl-kop-manje" aria-label="Manje komada">−</button>
+            <button id="pl-kop-manje" aria-label="Manje komada"><svg class="ik"><use href="#i-minus"/></svg></button>
             <input type="number" id="pl-kop" min="1" max="999" value="1" aria-label="Komada">
-            <button id="pl-kop-vise" aria-label="Više komada">+</button>
+            <button id="pl-kop-vise" aria-label="Više komada"><svg class="ik"><use href="#i-plus"/></svg></button>
           </div>
           <button class="glavno" id="pl-stampaj">Štampaj</button>
         </div>
@@ -1491,6 +1504,26 @@ const $$ = (s,k)=> Array.from((k||document).querySelectorAll(s));
 const ucini = s => (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ogr = (v,a,b)=> Math.min(Math.max(v, a===undefined?0:a), b===undefined?1:b);
 const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
+/* polja za broj: − broj + svuda u app (UI7: bez strelica Windowsa); i za polja koja se kasnije nacrtaju */
+function korak(i){
+  if(i.dataset.korak || i.closest('.kopije')) return;
+  i.dataset.korak='1';
+  const o=document.createElement('span'); o.className='kopije korak';
+  const d=(smer, oznaka)=>{ const b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label', oznaka); b.innerHTML=ikona(smer<0?'i-minus':'i-plus');
+    let t=null;
+    const jednom=()=>{ if(i.disabled) return; const pre=i.value; if(i.value==='') i.value=i.min||0; try{ smer<0?i.stepDown():i.stepUp(); }catch(e){}
+      if(i.value!==pre) i.dispatchEvent(new Event('input',{bubbles:true})); };
+    const stani=()=>{ if(t!==null){ clearTimeout(t); t=null; i.dispatchEvent(new Event('change',{bubbles:true})); } };
+    b.addEventListener('pointerdown', e=>{ e.preventDefault(); jednom(); const ponovi=k=>{ t=setTimeout(()=>{ jednom(); ponovi(Math.max(40,k*.8)); }, k); }; ponovi(400); });
+    ['pointerup','pointerleave','pointercancel'].forEach(v=> b.addEventListener(v, stani));
+    b.addEventListener('click', e=> e.preventDefault());
+    return b; };
+  i.replaceWith(o); o.append(d(-1,'Manje'), i, d(1,'Više'));
+}
+const korakSve=k=> k.querySelectorAll && k.querySelectorAll('input[type=number]').forEach(korak);
+korakSve(document);
+new MutationObserver(ms=> ms.forEach(m=> m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; if(n.matches && n.matches('input[type=number]')) korak(n); else korakSve(n); })))
+  .observe(document.body,{childList:true, subtree:true});
 
 let PODACI=null, RED=[], TEKUCA=null, STAMPAC=null, KOREN_BIBL='';
 let IZVOR=new Image(), IZVOR_ZA=null, PRSTEN=new Image(), PRSTEN_OK=false;
@@ -3895,7 +3928,7 @@ function plPanel(){
     const f=plFontInfo(o.fontFamily);
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'
       +'<div class="red" style="gap:6px"><button class="pl-font-dugme" id="pl-font" style="font-family:'+plCss(plStilKursora(o,'fontFamily'))+'"><span>'+ucini(plStilKursora(o,'fontFamily')||'')+'</span>'+ikona('i-dole')+'</button>'
-      +'<button class="sporedno" id="pl-dodaj-font" aria-label="Dodaj font">+</button></div>'
+      +'<button class="sporedno" id="pl-dodaj-font" data-savet="Dodaj font" aria-label="Dodaj font">'+ikona('i-plus')+'</button></div>'
       +'<div class="dvoje"><label class="polje"><span>Veličina (pt)</span><input type="number" min="4" max="400" step="0.5" data-t="vel"></label>'
       +'<label class="polje"><span>Prored</span><input type="number" min="0.6" max="3" step="0.05" data-t="prored"></label></div>'
       +'<div class="dvoje"><label class="polje"><span>Razmak slova</span><input type="number" min="-200" max="1000" step="10" data-t="razmak"></label>'

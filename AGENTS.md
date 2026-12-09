@@ -89,6 +89,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Svaki deo ima isti kostur: `.scena-ed` = traka `.alati` + `.povrs` sa platnom; Ramić/Printer crtaju u `#platno` (`crtajPlatno`, i bez slike: nulti list), Prelom/Šolja u Fabric platnu. `crtajLenjire(..., g, mmpx)` crta lenjir i za editor (`plLenjir`, overlay `#pl-lenjir`).
 - Prozor „Pre štampe“ (`#dij-stampa`) je jedan: `osveziSazetak` i potvrda pozivaju `plSazetak` / `plPotvrdiStampu` za Prelom i Šolju. Novi deo app ide kroz isti prozor.
 - Kartica Boja je jedna sekcija (`data-panel="boja"`); editor je pozajmljuje (`plBoja`, `plVratiBoju`) i posle izmene osvežava sliku (`plOsveziSliku`). Slike Preloma/Šolje u PDF-u idu kroz `_obojena` (boja iz `pod`); nove počinju sa `NEUTRALNO`.
+- Polja za broj (1.22.2): `korak(i)` u `deo_skripta.html` umota svaki `input[type=number]` u `.kopije.korak` (− / + Tabler, držanje ponavlja, šalje `input` pa `change` kad se pusti); `MutationObserver` to radi i za polja koja paneli kasnije nacrtaju. Strelice pregledača su ugašene u CSS-u. Novo polje za broj ne treba ništa posebno.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
 ## Desni klik (1.11.0)

@@ -448,7 +448,7 @@ function plPanel(){
     const f=plFontInfo(o.fontFamily);
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'
       +'<div class="red" style="gap:6px"><button class="pl-font-dugme" id="pl-font" style="font-family:'+plCss(plStilKursora(o,'fontFamily'))+'"><span>'+ucini(plStilKursora(o,'fontFamily')||'')+'</span>'+ikona('i-dole')+'</button>'
-      +'<button class="sporedno" id="pl-dodaj-font" aria-label="Dodaj font">+</button></div>'
+      +'<button class="sporedno" id="pl-dodaj-font" data-savet="Dodaj font" aria-label="Dodaj font">'+ikona('i-plus')+'</button></div>'
       +'<div class="dvoje"><label class="polje"><span>Veličina (pt)</span><input type="number" min="4" max="400" step="0.5" data-t="vel"></label>'
       +'<label class="polje"><span>Prored</span><input type="number" min="0.6" max="3" step="0.05" data-t="prored"></label></div>'
       +'<div class="dvoje"><label class="polje"><span>Razmak slova</span><input type="number" min="-200" max="1000" step="10" data-t="razmak"></label>'

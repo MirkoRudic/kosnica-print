@@ -409,6 +409,15 @@ input.kratko{width:80px;text-align:right}
 .kopije button:hover{background:color-mix(in srgb,var(--naglasak) 10%,transparent)}
 .kopije input{width:38px;border:none;padding:0;text-align:center;background:none;-moz-appearance:textfield}
 .kopije input::-webkit-inner-spin-button{display:none}
+/* svako polje za broj: − broj + (kao komada), bez strelica Windowsa (1.22.2) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.kopije.korak{width:100%;box-sizing:border-box}
+.kopije.korak input{flex:1;min-width:0;width:auto;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
+.kopije.korak button{width:28px;height:30px;flex:none}
+.kopije button{display:grid;place-items:center;line-height:0}
+.kopije:focus-within{border-color:var(--naglasak)}
+input.kratko+.korak,.kopije.korak:has(input.kratko){width:auto}
 
 /* ---- dijalozi ---- */
 dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var(--ploca);

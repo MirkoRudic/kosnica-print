@@ -113,6 +113,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Dodaj u korpu** ubacuje tekuću pripremu sa brojem komada. U Prelomu i Šolji tekst označen kao **Brojač** (kartica Element) dobija redom brojeve: N komada = N različitih stavki (037, 038, 039…), a brojač na strani ide dalje.
 - **Pre štampe → Šta se štampa:** uvek počinje sa „Ova priprema“; natpis kaže i dopunu („2 kom + 7 do punog tabaka“), jer se tabak popunjava do kraja; Cela korpa (stavke redom, pakovane na tabake), Deo korpe (od–do). Prozor piše komada i listova; „Sačuvaj kao PDF“ pravi isti posao u PDF.
 - **Nova slika je netaknuta** u svim delovima (preset Original, bez auto nivoa); „Automatski sredi sliku“ je dugme.
+- **Polja za broj** su svuda „− broj +“ (Tabler minus i plus, kao komada pored Štampaj); držanje dugmeta menja broj sve brže, kucanje i strelice na tastaturi rade i dalje. Strelica pregledača nema (1.22.2).
 - **Paleta** je ista svuda (Bela, Papir, Kraft, Mesing, CIM crvena, Nacrt plava, Grafit) + bilo koja boja.
 - **Miš:** točkić u Ramiću menja veličinu slike u prozoru, u Printeru (jedna slika) veličinu slike; Ctrl + točkić zumira pogled u svim delovima, Ctrl+0 vraća. Ramić i Printer imaju Poništi/Ponovi za podešavanja slike (Ctrl+Z / Ctrl+Y) i zum u traci. Editor ima i ogledalo za izabrani element.
 - Ramić uvek štampa marke za rez; Printer sa više slika nema marke.
