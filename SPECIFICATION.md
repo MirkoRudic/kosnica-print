@@ -89,6 +89,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Položaj, veličina i ugao** se nameštaju mišem u svim delovima (u Ramiću točkić menja veličinu u prozoru); nema polja za to.
 - **Lenjiri** u mm levo i gore u svim delovima; 0 je na ivici reza, traka je komad, naglašen deo je prozor rama, površina unutar margina ili sigurna zona.
 - **Sačuvaj pripremu** i **Štampaj** su sivi dok nema sadržaja.
+- **Magnet na sredinu** (svi delovi, kao u Canvi): dok se element (Prelom, Šolja) ili slika u prozoru/mestu (Ramić, Printer) vuče mišem, blizu sredine strane/prozora/mesta (6 px na ekranu) zalepi se na sredinu i pojavi se tanka roze crta; crta nestane kad se pusti miš. Strelice na tastaturi ne lepe.
 - **Desni klik** (svi delovi, kao u Canvi): sopstveni meni sa prečicama.
   - Prelom/Šolja na elementu: Kopiraj, Nalepi, Dupliraj, Obriši · Uredi tekst (tekst) · Popuni stranu, Uklopi u sigurnu zonu, Boja slike (slika) · Na vrh, Napred, Nazad, Na dno · Okreni levo-desno, gore-dole, Na sredinu strane · Zaključaj/Otključaj (zaključan element se bira, ali ne pomera i ne menja). Na praznom: Nalepi, Izaberi sve, Poništi, Ponovi, Dodaj tekst, Uvezi sliku. Prečice: Ctrl+C/X/V/A/D, Del, Ctrl+] / Ctrl+[ (sa Shift: vrh/dno), Ctrl+L, Enter (uredi tekst).
   - Ramić/Printer na platnu: Poništi, Ponovi · Zarotiraj, Okreni · Automatski sredi, Boja slike · (Printer, više slika: Ista slika na sva mesta, Skini sliku sa mesta) · Stvarna veličina pogleda · Dodaj u korpu, Sačuvaj pripremu, Ukloni iz Nedavno.

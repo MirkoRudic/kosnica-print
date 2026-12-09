@@ -94,6 +94,10 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Meni je `appwin.menu` iz `appwindow.js` 1.1 (VAJB modul: `"-"` razdvaja, `key` je prečica desno, prazna stavka se preskače); izgled `.aw-menu` u `deo_glava.html` (paleta app). Editor: `#pl-povrs` contextmenu, `plKopiraj`/`plNalepi` (`PL.klip`), `plRed`, `plZakljucaj` (lock* + `hasControls` su u `PL_PROPS`, pa se čuvaju). Ramić/Printer: contextmenu na `#platno` poziva postojeća dugmad (`klikni`), da ponašanje ostane jedno.
 
+## Magnet (1.12.0)
+
+- Editor: `plMagnet` na `object:moving` (prag `6/PL.zum`), crta `plCrteSredine` u `after:render` samo na glavnom kontekstu (ne u sličici i 3D teksturi), `PL.vod` se briše na `mouse:up`. Ramić/Printer: `magnet(pomak, slob)` u vučenju, crta `crtajVodiceSredine` posle `crtajPlatno`; `krajVuce` crta platno ponovo da crta nestane.
+
 ## Korpa i posao štampe (1.9.0)
 
 - Korpa: `podaci/korpa.json`, ključ po delu app; stavka `{id, kom, naziv, sid}` (Ramić/Printer) ili `{..., dok}` (snimak dokumenta Preloma/Šolje). GET/POST `/api/korpa`; pregledač `KORPA`, `povuciKorpu`, `sacuvajKorpu`, `crtajKorpu`.

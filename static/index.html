@@ -1815,6 +1815,15 @@ function color_mix(boja, alfa){
 
 /* --- vuci i zumiraj --- */
 let vuce=null;
+const MAGNET_PX=6, BOJA_VODICE='#E0398A';      // kao u Canvi: blizu sredine slika se zalepi i pojavi se tanka crta
+function magnet(pomak, slob){ return Math.abs(slob)>1 && Math.abs((pomak-0.5)*slob)<MAGNET_PX ? 0.5 : pomak; }
+function crtajVodiceSredine(r, sx, sy){        // r: oblast (prozor rama ili mesto na listu) u px platna
+  if(!sx && !sy) return;
+  ctx.save(); ctx.strokeStyle=BOJA_VODICE; ctx.lineWidth=1; ctx.setLineDash([]);
+  if(sx){ const x=Math.round(r.x+r.w/2)+.5; ctx.beginPath(); ctx.moveTo(x,r.y-12); ctx.lineTo(x,r.y+r.h+12); ctx.stroke(); }
+  if(sy){ const y=Math.round(r.y+r.h/2)+.5; ctx.beginPath(); ctx.moveTo(r.x-12,y); ctx.lineTo(r.x+r.w+12,y); ctx.stroke(); }
+  ctx.restore();
+}
 platno.addEventListener('pointerdown', e=>{
   if(MODUL==='printer'){ printerDole(e); return; }
   const t=tekuca(); if(!t) return;
@@ -1828,11 +1837,12 @@ platno.addEventListener('pointermove', e=>{
   const g=geom(t);
   const slobX=VID.w-g.nw, slobY=VID.h-g.nh;        // predznak resava smer
   const dx=e.clientX-vuce.x, dy=e.clientY-vuce.y;
-  t.pod.pomak_x = Math.abs(slobX)>1 ? ogr(vuce.px+dx/slobX) : 0.5;
-  t.pod.pomak_y = Math.abs(slobY)>1 ? ogr(vuce.py+dy/slobY) : 0.5;
+  t.pod.pomak_x = Math.abs(slobX)>1 ? magnet(ogr(vuce.px+dx/slobX), slobX) : 0.5;
+  t.pod.pomak_y = Math.abs(slobY)>1 ? magnet(ogr(vuce.py+dy/slobY), slobY) : 0.5;
   crtajPlatno();
+  crtajVodiceSredine(VID, Math.abs(slobX)>1 && t.pod.pomak_x===0.5, Math.abs(slobY)>1 && t.pod.pomak_y===0.5);
 });
-function krajVuce(){ if(!vuce) return; const bilo=vuce; vuce=null; platno.classList.remove('vuce');
+function krajVuce(){ if(!vuce) return; const bilo=vuce; vuce=null; platno.classList.remove('vuce'); crtajPlatno();
   if(bilo.mesto){ if(bilo.pomereno) posaljiZa(bilo.s); return; }
   posalji().then(osveziPrsten); }
 platno.addEventListener('pointerup', krajVuce);
@@ -2298,10 +2308,11 @@ function printerVuci(e){
   const v=vuce, g=geomMesta(v.im, v.mesto, v.s.pod, PR.podesavanja.uklapanje);
   const slobX=v.mesto.w-g.nw, slobY=v.mesto.h-g.nh;
   const dx=e.clientX-v.x, dy=e.clientY-v.y;
-  v.s.pod.pomak_x = Math.abs(slobX)>1 ? ogr(v.px+dx/slobX) : 0.5;
-  v.s.pod.pomak_y = Math.abs(slobY)>1 ? ogr(v.py+dy/slobY) : 0.5;
+  v.s.pod.pomak_x = Math.abs(slobX)>1 ? magnet(ogr(v.px+dx/slobX), slobX) : 0.5;
+  v.s.pod.pomak_y = Math.abs(slobY)>1 ? magnet(ogr(v.py+dy/slobY), slobY) : 0.5;
   v.pomereno=true;
   crtajPlatno();
+  crtajVodiceSredine(v.mesto, Math.abs(slobX)>1 && v.s.pod.pomak_x===0.5, Math.abs(slobY)>1 && v.s.pod.pomak_y===0.5);
 }
 async function posaljiZa(s){
   try{ await fetch('/api/podesi/'+s.id,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -3008,6 +3019,9 @@ function plNapraviPlatno(){
   ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ plBojaDugme();
     if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
   plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja' || PL.tab==='element') plTab('strana'); });
+  plCv.on('object:moving', plMagnet);
+  plCv.on('mouse:up', ()=>{ if(PL.vod){ PL.vod=null; plCv.requestRenderAll(); } });
+  plCv.on('after:render', plCrteSredine);
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
@@ -3133,6 +3147,24 @@ function plVodice(e){
   g.fillRect(0,0,W,n); g.fillRect(0,H-n,W,n); g.fillRect(0,n,n,H-2*n); g.fillRect(W-n,n,n,H-2*n);
   g.strokeStyle='#C10E1A'; g.lineWidth=1; g.strokeRect(n+.5,n+.5,W-2*n-1,H-2*n-1);   // rez
   g.setLineDash([4,3]); g.strokeStyle='rgba(30,58,95,.7)'; g.strokeRect(s+.5,s+.5,W-2*s-1,H-2*s-1);  // sigurna zona
+  g.restore();
+}
+
+/* ---------- magnet: sredina strane (kao u Canvi) ---------- */
+function plMagnet(e){
+  const o=e.target; if(!o || plZakljucan(o)) return;
+  const p=plSredina(), c=o.getCenterPoint(), prag=6/PL.zum;   // 6 px na ekranu, pri svakom zumu
+  const sx=Math.abs(c.x-p.x)<prag, sy=Math.abs(c.y-p.y)<prag;
+  if(sx || sy){ o.setPositionByOrigin(new fabric.Point(sx?p.x:c.x, sy?p.y:c.y),'center','center'); o.setCoords(); }
+  PL.vod={x:sx, y:sy};
+}
+function plCrteSredine(e){
+  if(!PL.vod || !(PL.vod.x||PL.vod.y) || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
+  const g=plCv.getContext(), z=PL.zum, W=plW()*z, H=plH()*z;
+  g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
+  g.strokeStyle=BOJA_VODICE; g.lineWidth=1;
+  if(PL.vod.x){ const x=Math.round(W/2)+.5; g.beginPath(); g.moveTo(x,0); g.lineTo(x,H); g.stroke(); }
+  if(PL.vod.y){ const y=Math.round(H/2)+.5; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
   g.restore();
 }
 

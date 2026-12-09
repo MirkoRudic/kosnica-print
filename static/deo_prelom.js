@@ -81,6 +81,9 @@ function plNapraviPlatno(){
   ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ plBojaDugme();
     if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
   plCv.on('selection:cleared', ()=>{ plBojaDugme(); if(PL.tab==='boja' || PL.tab==='element') plTab('strana'); });
+  plCv.on('object:moving', plMagnet);
+  plCv.on('mouse:up', ()=>{ if(PL.vod){ PL.vod=null; plCv.requestRenderAll(); } });
+  plCv.on('after:render', plCrteSredine);
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
@@ -206,6 +209,24 @@ function plVodice(e){
   g.fillRect(0,0,W,n); g.fillRect(0,H-n,W,n); g.fillRect(0,n,n,H-2*n); g.fillRect(W-n,n,n,H-2*n);
   g.strokeStyle='#C10E1A'; g.lineWidth=1; g.strokeRect(n+.5,n+.5,W-2*n-1,H-2*n-1);   // rez
   g.setLineDash([4,3]); g.strokeStyle='rgba(30,58,95,.7)'; g.strokeRect(s+.5,s+.5,W-2*s-1,H-2*s-1);  // sigurna zona
+  g.restore();
+}
+
+/* ---------- magnet: sredina strane (kao u Canvi) ---------- */
+function plMagnet(e){
+  const o=e.target; if(!o || plZakljucan(o)) return;
+  const p=plSredina(), c=o.getCenterPoint(), prag=6/PL.zum;   // 6 px na ekranu, pri svakom zumu
+  const sx=Math.abs(c.x-p.x)<prag, sy=Math.abs(c.y-p.y)<prag;
+  if(sx || sy){ o.setPositionByOrigin(new fabric.Point(sx?p.x:c.x, sy?p.y:c.y),'center','center'); o.setCoords(); }
+  PL.vod={x:sx, y:sy};
+}
+function plCrteSredine(e){
+  if(!PL.vod || !(PL.vod.x||PL.vod.y) || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
+  const g=plCv.getContext(), z=PL.zum, W=plW()*z, H=plH()*z;
+  g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
+  g.strokeStyle=BOJA_VODICE; g.lineWidth=1;
+  if(PL.vod.x){ const x=Math.round(W/2)+.5; g.beginPath(); g.moveTo(x,0); g.lineTo(x,H); g.stroke(); }
+  if(PL.vod.y){ const y=Math.round(H/2)+.5; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
   g.restore();
 }
 
