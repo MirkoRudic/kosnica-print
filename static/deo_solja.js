@@ -33,6 +33,28 @@ function plPoljeSolje(i){
 
 /* ---------- 3D šolja (three.js, lokalno /static/three.min.js); vrti se mišem ---------- */
 const S3={};
+function sMmPapir(W, mm){     // milimetarski papir (boja mreže iz brend buka, kao .mm u dizajnu šolje)
+  const c=document.createElement('canvas'); c.width=c.height=W; const g=c.getContext('2d');
+  g.fillStyle='#FFFFFF'; g.fillRect(0,0,W,W);
+  for(let i=0, x=0; x<=W; i++, x=i*mm){
+    const cm=i%10===0, pola=i%5===0;
+    g.fillStyle=cm ? 'rgba(217,165,140,.55)' : pola ? 'rgba(217,165,140,.32)' : 'rgba(217,165,140,.18)';
+    const d=cm?1.5:1; g.fillRect(Math.round(x),0,d,W); g.fillRect(0,Math.round(x),W,d);
+  }
+  return c;
+}
+function sPotpis(W){          // dole desno: srce sa ožiljkom + „PROIZVEDENO U / RADIONICI OŽILJAK“ (Saira Stencil One, Grafit)
+  const c=document.createElement('canvas'); c.width=c.height=W; const g=c.getContext('2d');
+  const m=48, f='"Saira Stencil One", sans-serif';
+  g.textAlign='right'; g.textBaseline='alphabetic'; g.fillStyle='#222221';
+  g.font='38px '+f; g.fillText('RADIONICI OŽILJAK', W-m, W-m);
+  const w2=g.measureText('RADIONICI OŽILJAK').width;
+  g.font='18px '+f; if('letterSpacing' in g) g.letterSpacing='3px';
+  g.fillText('PROIZVEDENO U', W-m, W-m-42);
+  const p=new Path2D(document.querySelector('#i-srce-oziljak path').getAttribute('d'));
+  g.save(); g.translate(W-m-w2-70, W-m-58); g.scale(2.6,2.6); g.fillStyle='#C10E1A'; g.fill(p,'evenodd'); g.restore();
+  return c;
+}
 function sSolja3d(){
   if(S3.gotovo || MODUL!=='solja') { if(S3.velicina) S3.velicina(); if(S3.osvezi) S3.osvezi(); return; }
   if(!window.THREE){
@@ -87,17 +109,22 @@ function sSolja3d(){
   S3.velicina=()=>{ const w=mesto.clientWidth,h=mesto.clientHeight; if(!w||!h) return; rend.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); };
   new ResizeObserver(S3.velicina).observe(mesto); S3.velicina();
   S3.video=async ()=>{
-    /* 6 s: kamera priđe šoljom, pa je obiđe — prvo polako, pa sve brže. Snima se posebno platno 1080×1080. */
+    /* 10 s, 1080×1080: kamera priđe šolji, pa je mirno obiđe (sve brže); pozadina milimetarski papir,
+       dole desno potpis po brend buku (srce sa ožiljkom, Saira Stencil One). Šolja se crta u posebno platno,
+       pa se sklapa sa pozadinom i potpisom u platno koje se snima. */
     if(S3.snima) return;
-    const W=1080, T=6000, b=$('#solja3d-video');
+    const W=1080, T=10000, b=$('#solja3d-video');
     const tipovi=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
     const tip=window.MediaRecorder && tipovi.find(t=> MediaRecorder.isTypeSupported(t));
     if(!tip){ poruka('Ovaj prozor ne može da snima video.','Video'); return; }
     S3.osvezi();
-    const r2=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r2.setPixelRatio(1); r2.setSize(W,W,false);
-    r2.setClearColor(0xEFE8DC, 1);
+    await plUcitajFont('Saira Stencil One');
+    const r2=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r2.setPixelRatio(1); r2.setSize(W,W,false);
+    r2.setClearColor(0x000000, 0);
     const c2=new THREE.PerspectiveCamera(30,1,.1,100);
-    const tok=r2.domElement.captureStream(30), rec=new MediaRecorder(tok,{mimeType:tip, videoBitsPerSecond:8e6}), delovi=[];
+    const pozadina=sMmPapir(W, 6), potpis=sPotpis(W);
+    const sklop=document.createElement('canvas'); sklop.width=sklop.height=W; const sx=sklop.getContext('2d');
+    const tok=sklop.captureStream(30), rec=new MediaRecorder(tok,{mimeType:tip, videoBitsPerSecond:8e6}), delovi=[];
     rec.ondataavailable=e=>{ if(e.data && e.data.size) delovi.push(e.data); };
     const kraj=new Promise(ok=> rec.onstop=ok);
     const staro={y:grupa.rotation.y, x:grupa.rotation.x};
@@ -109,16 +136,18 @@ function sSolja3d(){
     sg.fillStyle=gr; sg.fillRect(0,0,256,256);
     const senka=new THREE.Mesh(new THREE.PlaneGeometry(R*4.2,R*4.2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sk), transparent:true, depthWrite:false}));
     senka.rotation.x=-Math.PI/2; senka.position.y=-H/2-.02; sc.add(senka);
-    const kadar=t=>{             // t 0..1 — kamera se kreće u sve tri ose: prilaz, obilazak sve brži, penje se i spušta
-      const pri=glatko(t/0.3), d=54-(54-31)*pri-3*Math.sin(Math.PI*t);   // prilaz, pa blago „disanje“
-      const o=t<0.18 ? 0 : (t-0.18)/0.82;
-      const az=-4*Math.PI*o*o;                                           // 2 kruga oko šolje, sve brže, završi spreda
-      const el=(4 + 26*Math.sin(Math.PI*Math.min(1,o*1.15)) + 6*(1-pri))*Math.PI/180;   // odozdo → odozgo (vidi se unutra) → nazad
+    const kadar=t=>{             // t 0..1 — mirna kamera u tri ose: prilaz, obilazak (2 kruga, sve brži), blago penjanje i spuštanje
+      const pri=glatko(t/0.25), d=56-(56-35)*pri-2*Math.sin(Math.PI*t);
+      const o=glatko((t-0.12)/0.88);
+      const az=-4*Math.PI*o;                                             // završi spreda
+      const el=(5 + 18*Math.sin(Math.PI*o) + 5*(1-pri))*Math.PI/180;
       c2.position.set(d*Math.cos(el)*Math.sin(az), d*Math.sin(el)+.3, d*Math.cos(el)*Math.cos(az));
-      c2.up.set(Math.sin(az)*.06*Math.sin(Math.PI*o), 1, Math.cos(az)*.06*Math.sin(Math.PI*o));   // malo nagnuta kamera u sredini
-      c2.lookAt(.6*Math.sin(2*Math.PI*t), -.3+.4*Math.sin(Math.PI*o), 0);
-      grupa.rotation.y=Math.PI; grupa.rotation.x=0; senka.position.x=grupa.position.x;
+      const nag=.03*Math.sin(Math.PI*o);
+      c2.up.set(Math.sin(az)*nag, 1, Math.cos(az)*nag);
+      c2.lookAt(.3*Math.sin(2*Math.PI*t), -.3+.3*Math.sin(Math.PI*o), 0);
+      grupa.rotation.y=Math.PI; grupa.rotation.x=0;
       r2.render(sc,c2);
+      sx.drawImage(pozadina,0,0); sx.drawImage(r2.domElement,0,0); sx.drawImage(potpis,0,0);
     };
     kadar(0); rec.start(200);
     const t0=performance.now();
