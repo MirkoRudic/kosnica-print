@@ -3200,7 +3200,22 @@ async function plIzStarog(stari){
   }
   delete PL.dok.stari; PL.ucitava=false; plZabelezi(); plSnimi(true); plDugmad();
 }
+/* Windowsov I-kursor (tekst) se crta obrnutim bojama i ume da nestane preko platna u WebView2 (Mirko: kursor nestaje
+   desno od rama dok se kuca). Fabric pri kucanju stavlja „text“ na celo platno; ovde je svoj kursor, crn sa belom ivicom. */
+const PL_KURSOR_TEKST='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="24">'
+  +'<path d="M5 3h6M8 3v18M5 21h6" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>'
+  +'<path d="M5 3h6M8 3v18M5 21h6" stroke="#111" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>')+'") 8 12, text';
+function plKursorTeksta(){            // poziva se kad je Fabric učitan (plNapraviPlatno)
+  if(fabric.IText.prototype.__kpKursor) return; fabric.IText.prototype.__kpKursor=true;
+  const izvorni=fabric.IText.prototype._setEditingProps;
+  fabric.IText.prototype._setEditingProps=function(){
+    izvorni.call(this);
+    this.hoverCursor=PL_KURSOR_TEKST;
+    if(this.canvas){ this.canvas.defaultCursor=this.canvas.moveCursor=PL_KURSOR_TEKST; this.canvas.setCursor(PL_KURSOR_TEKST); }
+  };
+}
 function plNapraviPlatno(){
+  plKursorTeksta();
   fabric.Object.prototype.set({borderColor:'#C10E1A', cornerColor:'#fff', cornerStrokeColor:'#C10E1A',
     cornerStyle:'circle', cornerSize:9, transparentCorners:false, borderScaleFactor:1.2,
     snapAngle:90, snapThreshold:3});          // rotacija: mali magnet na 0, ±90, 180
