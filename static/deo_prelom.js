@@ -225,7 +225,7 @@ async function plVrati(iz, u){
 function plDugmad(){
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-korpa').disabled=prazno || PL.menja>=0;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno || PL.menja>=0;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length) || PL.menja>=0;
 }
 function plImaSadrzaj(){

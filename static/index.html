@@ -93,6 +93,8 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .kutija>.spisak{border:none;border-radius:0;background:none;min-height:0}
 .kutija-dno{flex:none;display:flex;justify-content:flex-end;gap:4px;padding:2px 6px 5px;min-height:24px}
 .kutija-dno .mini{border:none;background:none;color:var(--prigusen);cursor:pointer;padding:3px;border-radius:6px;line-height:0}
+.kutija-dno #korpa-isprazni{opacity:.3;transition:opacity .15s}
+.kutija-dno #korpa-isprazni:hover,.kutija-dno #korpa-isprazni:focus-visible{opacity:1}
 .kutija-dno .mini:hover{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
 .kutija-dno .mini[data-savet]::after{left:auto;right:0;top:auto;bottom:calc(100% + 6px)}
 .crta-drveta{border:none;border-top:1px solid var(--ivica);margin:5px 2px}
@@ -677,6 +679,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <!-- tabler: minus -->
   <path d="M5 12l14 0" />
 </symbol>
+<symbol id="i-sacuvaj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: device-floppy -->
+  <path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M14 4l0 4l-6 0l0 -4" />
+</symbol>
 </svg>
 <div class="ljuska">
   <header class="zaglavlje">
@@ -740,6 +746,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <div class="alati" id="alatke">
           <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
           <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
           <span class="razmak"></span>
           <button class="mini" data-rot="-90" data-savet="Zarotiraj ulevo" aria-label="Zarotiraj ulevo"><svg class="ik"><use href="#i-rot-levo"/></svg></button>
           <button class="mini" data-rot="90" data-savet="Zarotiraj udesno" aria-label="Zarotiraj udesno"><svg class="ik"><use href="#i-rot-desno"/></svg></button>
@@ -766,6 +773,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <div class="alati">
           <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
           <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
           <button class="mini" id="pl-krop" data-savet="Iseci sliku (C) · Enter primeni, Esc odustani" aria-label="Iseci sliku" disabled><svg class="ik"><use href="#i-krop"/></svg></button>
           <span class="razmak"></span>
           <button class="mini" id="pl-nova" data-savet="Nova prazna priprema">Nova</button>
@@ -1640,7 +1648,7 @@ function crtajRed(){
   });
   const t=tekuca();
   if(!['prelom','solja'].includes(MODUL)) $('#ime-fajla').textContent = t ? t.ime : '';
-  $('#dugme-sacuvaj').disabled = !t;
+  $('#dugme-sacuvaj').disabled = !t; $('#r-sacuvaj-ik').disabled = !t;
   $('#dugme-korpa').disabled = !t;
   $('#dugme-stampaj').disabled = !(t || KORPA.length);
   $$('#alatke button').forEach(b=> b.disabled=!t);
@@ -2310,6 +2318,11 @@ async function vratiPod(iz, u){
   try{ await fetch('/api/podesi/'+t.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t.pod)}); }catch(e){}
   IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); crtajPlatno();
 }
+$('#r-sacuvaj-ik').onclick=klikni('#dugme-sacuvaj'); $('#pl-sacuvaj-ik').onclick=klikni('#pl-sacuvaj');
+document.addEventListener('keydown',e=>{      // Ctrl+S: Sačuvaj pripremu u svakom delu app
+  if(!(e.ctrlKey||e.metaKey) || e.key.toLowerCase()!=='s' || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); klikni(ED() ? '#pl-sacuvaj' : '#dugme-sacuvaj')();
+});
 $('#r-undo').onclick=()=>vratiPod('undo','redo'); $('#r-redo').onclick=()=>vratiPod('redo','undo');
 document.addEventListener('keydown',e=>{
   if(!['ramic','printer'].includes(MODUL) || document.querySelector('dialog[open]')
@@ -2757,12 +2770,11 @@ function crtajKorpu(){
     l.append(r);
   });
   if(!KORPA.length) l.innerHTML='<div class="poruka" style="padding:3px 6px">prazna</div>';
-  else l.insertAdjacentHTML('beforeend','<div class="korpa-zbir mono">'+korpaKom()+' kom</div>');
   $('#korpa-isprazni').hidden=!KORPA.length || menja>=0;
   const t=tekuca(); $('#dugme-stampaj').disabled=!(t || KORPA.length);
 }
 $('#korpa-isprazni').onclick=async ()=>{
-  if(!await potvrdi('Izbaciti sve iz korpe?','Korpa','Isprazni')) return;
+  if(!await potvrdi('Da li sigurno želiš da isprazniš korpu?','Korpa','Isprazni')) return;
   KORPA=[]; sacuvajKorpu();
 };
 function otvoriIzKorpe(i){
@@ -3705,7 +3717,7 @@ async function plVrati(iz, u){
 function plDugmad(){
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-korpa').disabled=prazno || PL.menja>=0;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno || PL.menja>=0;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length) || PL.menja>=0;
 }
 function plImaSadrzaj(){

@@ -373,7 +373,7 @@ function crtajRed(){
   });
   const t=tekuca();
   if(!['prelom','solja'].includes(MODUL)) $('#ime-fajla').textContent = t ? t.ime : '';
-  $('#dugme-sacuvaj').disabled = !t;
+  $('#dugme-sacuvaj').disabled = !t; $('#r-sacuvaj-ik').disabled = !t;
   $('#dugme-korpa').disabled = !t;
   $('#dugme-stampaj').disabled = !(t || KORPA.length);
   $$('#alatke button').forEach(b=> b.disabled=!t);
@@ -1043,6 +1043,11 @@ async function vratiPod(iz, u){
   try{ await fetch('/api/podesi/'+t.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t.pod)}); }catch(e){}
   IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); crtajPlatno();
 }
+$('#r-sacuvaj-ik').onclick=klikni('#dugme-sacuvaj'); $('#pl-sacuvaj-ik').onclick=klikni('#pl-sacuvaj');
+document.addEventListener('keydown',e=>{      // Ctrl+S: Sačuvaj pripremu u svakom delu app
+  if(!(e.ctrlKey||e.metaKey) || e.key.toLowerCase()!=='s' || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); klikni(ED() ? '#pl-sacuvaj' : '#dugme-sacuvaj')();
+});
 $('#r-undo').onclick=()=>vratiPod('undo','redo'); $('#r-redo').onclick=()=>vratiPod('redo','undo');
 document.addEventListener('keydown',e=>{
   if(!['ramic','printer'].includes(MODUL) || document.querySelector('dialog[open]')
@@ -1490,12 +1495,11 @@ function crtajKorpu(){
     l.append(r);
   });
   if(!KORPA.length) l.innerHTML='<div class="poruka" style="padding:3px 6px">prazna</div>';
-  else l.insertAdjacentHTML('beforeend','<div class="korpa-zbir mono">'+korpaKom()+' kom</div>');
   $('#korpa-isprazni').hidden=!KORPA.length || menja>=0;
   const t=tekuca(); $('#dugme-stampaj').disabled=!(t || KORPA.length);
 }
 $('#korpa-isprazni').onclick=async ()=>{
-  if(!await potvrdi('Izbaciti sve iz korpe?','Korpa','Isprazni')) return;
+  if(!await potvrdi('Da li sigurno želiš da isprazniš korpu?','Korpa','Isprazni')) return;
   KORPA=[]; sacuvajKorpu();
 };
 function otvoriIzKorpe(i){
