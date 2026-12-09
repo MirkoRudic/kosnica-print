@@ -237,6 +237,26 @@ const $$ = (s,k)=> Array.from((k||document).querySelectorAll(s));
 const ucini = s => (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ogr = (v,a,b)=> Math.min(Math.max(v, a===undefined?0:a), b===undefined?1:b);
 const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
+/* oblačići: jedan element u gornjem sloju, iznad (ili ispod, ako gore nema mesta) i uvek unutar prozora */
+(()=>{
+  const sv=document.createElement('div'); sv.id='savet'; sv.setAttribute('role','tooltip');
+  let el=null;
+  const gde=()=>((document.querySelector('dialog[open]')||document.body));
+  const pokazi=t=>{
+    el=t; sv.textContent=t.dataset.savet; if(sv.parentNode!==gde()) gde().append(sv);
+    const r=t.getBoundingClientRect(), w=sv.offsetWidth, h=sv.offsetHeight, m=6;
+    let x=r.left+r.width/2-w/2, y=r.top-h-7;
+    if(y<m) y=r.bottom+7;                                   // gore nema mesta: ispod
+    x=Math.max(m, Math.min(innerWidth-w-m, x)); y=Math.max(m, Math.min(innerHeight-h-m, y));
+    sv.style.left=x+'px'; sv.style.top=y+'px'; sv.classList.add('vidi');
+  };
+  const sakrij=()=>{ el=null; sv.classList.remove('vidi'); };
+  document.addEventListener('pointerover', e=>{ const t=e.target.closest && e.target.closest('[data-savet]');
+    if(t && t.dataset.savet){ if(t!==el) pokazi(t); } else if(el) sakrij(); });
+  document.addEventListener('focusin', e=>{ const t=e.target.closest && e.target.closest('[data-savet]'); if(t && t.matches(':focus-visible')) pokazi(t); });
+  ['pointerdown','scroll','focusout'].forEach(v=> document.addEventListener(v, sakrij, true));
+  document.addEventListener('pointerleave', sakrij);
+})();
 /* polja za broj: − broj + svuda u app (UI7: bez strelica Windowsa); i za polja koja se kasnije nacrtaju */
 function korak(i){
   if(i.dataset.korak || i.closest('.kopije')) return;

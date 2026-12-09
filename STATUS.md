@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.23.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.23.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.23.4): oblačići uvek ceo u prozoru (ranije ih je sekao okvir 3D šolje i ivica prozora).
 - 09.12 (1.23.3): probni otisak bez ispisa broja komada, Prelom/Šolja bez napusta, veće od A4 samo „Odštampaj umanjeno na A4“; tekst u dijalozima i menijima se više ne obeležava (UI27, dijalozi nisu nasleđivali od body); kocka pogleda se vuče mišem.
 - 09.12 (1.23.2): probni otisak uvek 1 : 1 (veće od lista se više ne umanjuje, ivice ostaju van).
 - 09.12 (1.23.1): probni otisak šolje: 3 na list, do ivica, kao tabak Šolje.

@@ -96,7 +96,6 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .kutija-dno #korpa-isprazni{opacity:.3;transition:opacity .15s}
 .kutija-dno #korpa-isprazni:hover,.kutija-dno #korpa-isprazni:focus-visible{opacity:1}
 .kutija-dno .mini:hover{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
-.kutija-dno .mini[data-savet]::after{left:auto;right:0;top:auto;bottom:calc(100% + 6px)}
 .crta-drveta{border:none;border-top:1px solid var(--ivica);margin:5px 2px}
 .grana.finali>b{color:var(--naglasak)}
 .spisak.korpa{min-height:30px;gap:1px}
@@ -222,8 +221,6 @@ html{overflow-x:hidden}
 .pod-naslov .mini{border:none;background:none;color:var(--prigusen);cursor:pointer;
   padding:2px;margin:-3px -2px -3px 0;border-radius:6px;line-height:0}
 .pod-naslov .mini:hover{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
-.pod-naslov .mini[data-savet]::after{left:auto;right:0;transform:translateY(3px)}
-.pod-naslov .mini[data-savet]:hover::after{transform:translateY(0)}
 .spisak{flex:1;min-height:46px;overflow:auto;
   display:flex;flex-direction:column;gap:2px;padding:5px;
   background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
@@ -378,13 +375,11 @@ label.cek{display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointe
 
 /* ---- sopstveni oblačić, bez title= (UI4) ---- */
 [data-savet]{position:relative}
-[data-savet]::after{content:attr(data-savet);position:absolute;left:50%;bottom:calc(100% + 7px);
-  transform:translateX(-50%) translateY(3px);white-space:nowrap;pointer-events:none;
-  background:var(--tekst);color:var(--papir);font-size:11px;line-height:1.3;
-  padding:4px 7px;border-radius:6px;opacity:0;z-index:50;
-  transition:opacity .12s,transform .12s;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-[data-savet]:hover::after,[data-savet]:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (prefers-reduced-motion:reduce){[data-savet]::after{transition:none}}
+/* oblačić (data-savet) crta JS u gornjem sloju (#savet), pa ga ne seče okvir i ne izlazi iz prozora (1.23.4) */
+#savet{position:fixed;z-index:2000;pointer-events:none;white-space:nowrap;background:var(--tekst);color:var(--papir);
+  font-size:11px;line-height:1.3;padding:4px 7px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);
+  opacity:0;transition:opacity .12s;-webkit-user-select:none;user-select:none}
+#savet.vidi{opacity:1}
 
 /* ---- dnevnik: filter i veličina ---- */
 .dnev-traka{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -1558,6 +1553,26 @@ const $$ = (s,k)=> Array.from((k||document).querySelectorAll(s));
 const ucini = s => (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ogr = (v,a,b)=> Math.min(Math.max(v, a===undefined?0:a), b===undefined?1:b);
 const ikona = n => '<svg class="ik"><use href="#'+n+'"/></svg>';
+/* oblačići: jedan element u gornjem sloju, iznad (ili ispod, ako gore nema mesta) i uvek unutar prozora */
+(()=>{
+  const sv=document.createElement('div'); sv.id='savet'; sv.setAttribute('role','tooltip');
+  let el=null;
+  const gde=()=>((document.querySelector('dialog[open]')||document.body));
+  const pokazi=t=>{
+    el=t; sv.textContent=t.dataset.savet; if(sv.parentNode!==gde()) gde().append(sv);
+    const r=t.getBoundingClientRect(), w=sv.offsetWidth, h=sv.offsetHeight, m=6;
+    let x=r.left+r.width/2-w/2, y=r.top-h-7;
+    if(y<m) y=r.bottom+7;                                   // gore nema mesta: ispod
+    x=Math.max(m, Math.min(innerWidth-w-m, x)); y=Math.max(m, Math.min(innerHeight-h-m, y));
+    sv.style.left=x+'px'; sv.style.top=y+'px'; sv.classList.add('vidi');
+  };
+  const sakrij=()=>{ el=null; sv.classList.remove('vidi'); };
+  document.addEventListener('pointerover', e=>{ const t=e.target.closest && e.target.closest('[data-savet]');
+    if(t && t.dataset.savet){ if(t!==el) pokazi(t); } else if(el) sakrij(); });
+  document.addEventListener('focusin', e=>{ const t=e.target.closest && e.target.closest('[data-savet]'); if(t && t.matches(':focus-visible')) pokazi(t); });
+  ['pointerdown','scroll','focusout'].forEach(v=> document.addEventListener(v, sakrij, true));
+  document.addEventListener('pointerleave', sakrij);
+})();
 /* polja za broj: − broj + svuda u app (UI7: bez strelica Windowsa); i za polja koja se kasnije nacrtaju */
 function korak(i){
   if(i.dataset.korak || i.closest('.kopije')) return;

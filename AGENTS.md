@@ -93,6 +93,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Polja za broj (1.22.2): `korak(i)` u `deo_skripta.html` umota svaki `input[type=number]` u `.kopije.korak` (− / + Tabler, držanje ponavlja, šalje `input` pa `change` kad se pusti); `MutationObserver` to radi i za polja koja paneli kasnije nacrtaju. Strelice pregledača su ugašene u CSS-u. Novo polje za broj ne treba ništa posebno.
 - Traka (1.22.4): `.alati` = `.alati-servis` (Nova `#r-nova`/`#pl-nova`, Sačuvaj `#r-sacuvaj-ik`/`#pl-sacuvaj-ik`, Poništi, Ponovi) + `.alati-alati` (alati dela). `novaRamic` prazni radni sto (Printer i mesta), `nalepiSliku` / `paste` (samo Ramić i Printer, editor ima svoj Ctrl+V za elemente) šalju sliku kroz `posaljiFajlove`; `ukloni` više ne bira sledeću sliku iz reda.
 - Polja za broj: klik otvara `spisakBrojeva` (`.broj-pop`, korak 1/2/5/10… da bude ≤ 40 stavki, bez min/max ±10 oko vrednosti). Duplikat slike: `/api/slika/<sid>/duplikat` kopira radne kopije (i `original`), da brisanje jedne ne obriše drugu.
+- Oblačići (1.23.4): `data-savet` crta jedan JS element `#savet` (position:fixed, u otvorenom `<dialog>` ako ga ima), iznad ili ispod dugmeta i stegnut u prozor. CSS `::after` oblačić je izbačen jer ga je sekao `overflow:hidden` (3D šolja) i izlazio je iz prozora.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
 ## Desni klik (1.11.0)
