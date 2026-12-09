@@ -601,8 +601,8 @@ plTelo.addEventListener('click', async e=>{
   if(b.id==='pl-popuni') return plPokrij(o,false);
   if(b.id==='pl-uklopi') return plPokrij(o,true);
   if(b.id==='pl-ogledalo'){ plPromeni(o,{flipX:!o.flipX}); plZabelezi(); return; }
-  if(b.id==='pl-napred'){ o.bringForward(); plZabelezi(); return; }
-  if(b.id==='pl-nazad'){ o.sendBackwards(); plZabelezi(); return; }
+  if(b.id==='pl-napred') return plRed('napred');
+  if(b.id==='pl-nazad') return plRed('nazad');
   if(b.id==='pl-dupli') return plDupliraj();
   if(b.id==='pl-brisi') return plObrisi();
   if(b.id==='pl-dodaj-font') return $('#pl-font-fajl').click();
@@ -890,9 +890,9 @@ function plSve(){
   plCv.discardActiveObject();
   plCv.setActiveObject(sv.length===1 ? sv[0] : new fabric.ActiveSelection(sv,{canvas:plCv})); plCv.requestRenderAll();
 }
-function plRed(k){       // redosled: vrh, napred, nazad, dno
+function plRed(k){       // redosled: vrh, napred, nazad, dno; napred/nazad preskaču elemente koji se ne preklapaju (kao Canva)
   const o=plIz(); if(!o) return;
-  ({vrh:()=>o.bringToFront(), napred:()=>o.bringForward(), nazad:()=>o.sendBackwards(), dno:()=>o.sendToBack()})[k]();
+  ({vrh:()=>o.bringToFront(), napred:()=>o.bringForward(true), nazad:()=>o.sendBackwards(true), dno:()=>o.sendToBack()})[k]();
   plCv.requestRenderAll(); plZabelezi();
 }
 function plZakljucan(o){ return !!(o && (o.zakljucan || (o.type==='activeSelection' && o.getObjects().every(x=>x.zakljucan)))); }
