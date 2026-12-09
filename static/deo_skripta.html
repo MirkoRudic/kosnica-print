@@ -252,6 +252,32 @@ function korak(i){
     b.addEventListener('click', e=> e.preventDefault());
     return b; };
   i.replaceWith(o); o.append(d(-1,'Manje'), i, d(1,'Više'));
+  i.addEventListener('click', ()=> spisakBrojeva(i, o));
+}
+function spisakBrojeva(i, o){  // klik na broj: padajući spisak celih brojeva (i dalje se može kucati)
+  if(i.disabled || document.querySelector('.broj-pop')) return;
+  const v=parseFloat(i.value)||0, imaMin=i.min!=='', imaMax=i.max!=='';
+  const lo=imaMin ? +i.min : Math.floor(v)-10, hi=imaMax ? +i.max : Math.ceil(v)+10;
+  const korak=[1,2,5,10,20,25,50,100,250,500].find(k=> (hi-lo)/k<=40) || 1000;
+  const vr=[]; for(let x=Math.ceil(lo/korak)*korak; x<=hi+1e-9; x+=korak) vr.push(Math.round(x));
+  if(!vr.length) return;
+  const blizu=vr.reduce((a,b)=> Math.abs(b-v)<Math.abs(a-v)?b:a, vr[0]);
+  const p=document.createElement('div'); p.className='broj-pop';
+  p.innerHTML=vr.map(x=>'<button type="button" data-b="'+x+'" class="'+(x===blizu?'aktivan':'')+'">'+x+'</button>').join('');
+  document.body.append(p);
+  const r=o.getBoundingClientRect(), dole=innerHeight-r.bottom-12;
+  p.style.left=r.left+'px'; p.style.width=r.width+'px';
+  if(dole>160){ p.style.top=(r.bottom+4)+'px'; p.style.maxHeight=Math.min(260,dole)+'px'; }
+  else { p.style.bottom=(innerHeight-r.top+4)+'px'; p.style.maxHeight=Math.min(260,r.top-12)+'px'; }
+  const ak=p.querySelector('.aktivan'); if(ak) ak.scrollIntoView({block:'center'});
+  const zatvori=()=>{ p.remove(); document.removeEventListener('pointerdown', van, true); document.removeEventListener('keydown', esc, true); i.removeEventListener('input', zatvori); };
+  const van=e=>{ if(!p.contains(e.target) && !o.contains(e.target)) zatvori(); };
+  const esc=e=>{ if(e.key==='Escape' || e.key==='Enter' || e.key==='Tab'){ if(e.key==='Escape') e.stopPropagation(); zatvori(); } };
+  setTimeout(()=>{ document.addEventListener('pointerdown', van, true); document.addEventListener('keydown', esc, true); i.addEventListener('input', zatvori); });
+  p.addEventListener('pointerdown', e=> e.preventDefault());       // fokus ostaje u polju
+  p.onclick=e=>{ const b=e.target.closest('[data-b]'); if(!b) return;
+    i.removeEventListener('input', zatvori); i.value=b.dataset.b;
+    i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); zatvori(); };
 }
 const korakSve=k=> k.querySelectorAll && k.querySelectorAll('input[type=number]').forEach(korak);
 korakSve(document);
@@ -589,6 +615,43 @@ const scena=$('#scena');
 });
 /* ---------- desni klik: Ramić i Printer (platno), Biblioteka, korpa ---------- */
 const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
+async function duplikatSlike(t){   // ista slika sa istim podešavanjima, kao nova — za varijante (druga boja, kadar)
+  const r=await JSONP('/api/slika/'+t.id+'/duplikat',{});
+  if(!r.ok){ poruka(r.poruka||'Duplikat nije napravljen.'); return; }
+  const x=r.slika; RED.unshift({id:x.id, ime:x.ime, pod:x.pod, priprema:x.priprema, bez_pozadine:!!x.bez_pozadine});
+  if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){
+    const m=PR.ids.slice(), i=m.findIndex(q=>!q); if(i>=0){ m[i]=x.id; SEL=i; posaljiPrinter({mesta:m}); }
+  }
+  TEKUCA=x.id; crtajRed(); osveziPresete();
+}
+/* probni otisak (1.23.0): tekući dizajn na običan A4 (L18050), jedan na sredini ili ceo list — isto u svim delovima */
+async function probniPregled(){
+  const pop=$('#probni-popuni').checked?1:0;
+  try{
+    const r=await fetch('/api/probni/pregled?popuni='+pop+'&sid='+(TEKUCA||''));
+    if(!r.ok){ const j=await r.json().catch(()=>({})); $('#dij-probni').close(); poruka(j.poruka||'Nema šta da se odštampa.'); return; }
+    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Umanjen')==='1';
+    $('#probni-slika').src=URL.createObjectURL(await r.blob());
+    $('#probni-kom').textContent=n+' kom na listu'+(um?' · umanjeno, ne staje u pravoj veličini':'');
+  }catch(e){}
+}
+async function otvoriProbni(){
+  if(ED()){ plSnimi(false); await plSnimi(true); }
+  else if(!tekuca() && MODUL!=='printer'){ poruka('Na radnom stolu nema slike.'); return; }
+  try{ $('#probni-popuni').checked = localStorage.getItem('kp-probni-'+MODUL)==='1'; }catch(e){}
+  $('#probni-slika').removeAttribute('src'); $('#probni-kom').textContent='';
+  $('#dij-probni').showModal(); probniPregled();
+}
+$('#probni-popuni').onchange=()=>{ try{ localStorage.setItem('kp-probni-'+MODUL, $('#probni-popuni').checked?'1':'0'); }catch(e){} probniPregled(); };
+$('#probni-ne').onclick=()=> $('#dij-probni').close();
+$('#probni-da').onclick=async ()=>{
+  const b=$('#probni-da'); b.disabled=true; b.textContent='Šaljem…';
+  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
+  b.disabled=false; b.textContent='Odštampaj';
+  $('#dij-probni').close();
+  poruka(r && r.ok ? 'Probni otisak je poslat na štampač.' : ((r&&r.poruka)||'Nije odštampano.'), 'Probni otisak');
+};
+$('#r-probni').onclick=otvoriProbni; $('#pl-probni').onclick=otvoriProbni;
 function novaRamic(){          // Ramić/Printer: prazan radni sto; slike ostaju zapamćene sa svojim podešavanjima
   TEKUCA=null;
   if(MODUL==='printer' && PR && PR.ids.length) posaljiPrinter({mesta:PR.ids.map(()=>null)});
@@ -622,7 +685,9 @@ $('#platno').addEventListener('contextmenu', e=>{
   const nema=!t;
   appwin.menu(e, [
     ['', 'Nova', novaRamic, {disabled:nema && !(PR && PR.ids && PR.ids.some(Boolean))}],
-    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}], '-',
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}],
+    [ik('i-kopija'), 'Napravi duplikat', ()=> duplikatSlike(t), {disabled:nema}],
+    [ik('i-stampac'), 'Probni otisak…', otvoriProbni, {disabled:nema && MODUL!=='printer'}], '-',
     [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
     [ik('i-ponovi'), 'Ponovi', klikni('#r-redo'), {key:'Ctrl+Y', disabled:$('#r-redo').disabled}], '-',
     [ik('i-rot-levo'), 'Zarotiraj ulevo', klikni('[data-rot="-90"]'), {disabled:nema}],

@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.22.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.23.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.23.0): probni otisak na običnom papiru (L18050) u svim delovima, sa „Popuni ceo list“; Napravi duplikat (Ramić/Printer); polja za broj bez bele ivice i sa padajućim spiskom celih brojeva. Na Windows-u nije probano: sama štampa probnog otiska.
 - 09.12 (1.22.4): traka u svim delovima: levo Nova · Sačuvaj · Poništi · Ponovi, crta, pa alati; Nova i Nalepi sliku (Ctrl+V) u Ramiću i Printeru; desni klik počinje sa Nova i Sačuvaj; „Zatvori sliku“ ne otvara sledeću zapamćenu sliku.
 - 09.12 (1.22.3): ikonica Sačuvaj u traci i Ctrl+S u svim delovima; korpa bez ukupnog broja komada, kanta bleda dok miš nije na njoj, pitanje pre pražnjenja.
 - 09.12 (1.22.2): sva polja za broj „− broj +“ sa Tabler ikonicama (Mirko izabrao predlog A); − i + kod komada i „Dodaj font“ više nisu znakovi nego ikonice (UI7).

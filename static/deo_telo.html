@@ -63,6 +63,7 @@ __SPRAJT__
           <div class="alati-servis">
             <button class="mini" id="r-nova" data-savet="Nova (prazan radni sto)" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="r-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
           </div>
@@ -94,6 +95,7 @@ __SPRAJT__
           <div class="alati-servis">
             <button class="mini" id="pl-nova" data-savet="Nova prazna priprema" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="pl-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
           </div>
@@ -327,6 +329,20 @@ __SPRAJT__
     <button class="sporedno" id="potvrda-ne">Odustani</button>
     <button class="sporedno" id="potvrda-treci" hidden></button>
     <button class="glavno" id="potvrda-da">Obriši</button>
+  </div>
+</div></dialog>
+
+<!-- ======================================================= probni otisak -->
+<dialog id="dij-probni"><div class="dij">
+  <div class="dij-glava"><b>Probni otisak · običan papir</b></div>
+  <div class="dij-telo">
+    <div class="probni-list"><img id="probni-slika" alt=""></div>
+    <label class="cek"><input type="checkbox" id="probni-popuni"> Popuni ceo list</label>
+    <span class="mono" id="probni-kom"></span>
+  </div>
+  <div class="dij-dno">
+    <button class="sporedno" id="probni-ne">Odustani</button>
+    <button class="glavno" id="probni-da">Odštampaj</button>
   </div>
 </div></dialog>
 

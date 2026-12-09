@@ -26,6 +26,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `static/fabric.min.js` | Fabric.js 5.3.0 (MIT, `fabric.LICENSE.txt`); učitava se tek kad se otvori Prelom |
 | `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
 | `static/mp4-muxer.js` | mp4-muxer 5.2.2 (MIT, `mp4-muxer.LICENSE.txt`) za MP4 video šolje; učitava se tek pri pravljenju videa |
+| `probni.py` | probni otisak (1.23.0): raspored komada prave mere na uspravan A4 (`raspored`: 7 mm margina, 4 mm razmak, okretanje, umanjenje; bez margine samo za komade šire od 196 mm), `pregled` za prozor. Server `_probni_stavke` daje komad po delu (Ramić `pripremi` 300 dpi, Prelom/Šolja `pdf_komada`, Printer ceo list), `/api/probni/pregled`, `/api/probni` → `odstampaj_listove(medij=1)` na `_cilj` (L18050) |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
 | `biblioteka.py` | drvo fascikli i pripreme |
@@ -91,6 +92,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Kartica Boja je jedna sekcija (`data-panel="boja"`); editor je pozajmljuje (`plBoja`, `plVratiBoju`) i posle izmene osvežava sliku (`plOsveziSliku`). Slike Preloma/Šolje u PDF-u idu kroz `_obojena` (boja iz `pod`); nove počinju sa `NEUTRALNO`.
 - Polja za broj (1.22.2): `korak(i)` u `deo_skripta.html` umota svaki `input[type=number]` u `.kopije.korak` (− / + Tabler, držanje ponavlja, šalje `input` pa `change` kad se pusti); `MutationObserver` to radi i za polja koja paneli kasnije nacrtaju. Strelice pregledača su ugašene u CSS-u. Novo polje za broj ne treba ništa posebno.
 - Traka (1.22.4): `.alati` = `.alati-servis` (Nova `#r-nova`/`#pl-nova`, Sačuvaj `#r-sacuvaj-ik`/`#pl-sacuvaj-ik`, Poništi, Ponovi) + `.alati-alati` (alati dela). `novaRamic` prazni radni sto (Printer i mesta), `nalepiSliku` / `paste` (samo Ramić i Printer, editor ima svoj Ctrl+V za elemente) šalju sliku kroz `posaljiFajlove`; `ukloni` više ne bira sledeću sliku iz reda.
+- Polja za broj: klik otvara `spisakBrojeva` (`.broj-pop`, korak 1/2/5/10… da bude ≤ 40 stavki, bez min/max ±10 oko vrednosti). Duplikat slike: `/api/slika/<sid>/duplikat` kopira radne kopije (i `original`), da brisanje jedne ne obriše drugu.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
 ## Desni klik (1.11.0)

@@ -423,6 +423,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .kopije.korak button{width:28px;height:30px;flex:none}
 .kopije button{display:grid;place-items:center;line-height:0}
 .kopije:focus-within{border-color:var(--naglasak)}
+.kopije input:focus,.kopije input:focus-visible{outline:none;box-shadow:none}
+.kopije input::selection{background:color-mix(in srgb,var(--naglasak) 30%,transparent);color:inherit}
+.probni-list{display:grid;place-items:center;background:var(--scena);border-radius:10px;padding:14px;margin-bottom:10px}
+.probni-list img{height:min(52vh,460px);aspect-ratio:210/297;object-fit:contain;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#dij-probni .dij-telo{display:flex;flex-direction:column;gap:6px}
+.broj-pop{position:fixed;z-index:1100;overflow-y:auto;padding:4px;background:var(--ploca);border:1px solid var(--ivica);
+  border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:1px}
+.broj-pop button{border:none;background:none;color:var(--tekst);font:inherit;font-family:var(--mono, monospace);font-size:12.5px;
+  padding:5px 8px;border-radius:6px;cursor:pointer;text-align:center}
+.broj-pop button:hover{background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
+.broj-pop button.aktivan{background:var(--naglasak);color:#fff}
 input.kratko+.korak,.kopije.korak:has(input.kratko){width:auto}
 
 /* ---- dijalozi ---- */

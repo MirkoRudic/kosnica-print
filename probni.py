@@ -1,0 +1,71 @@
+"""Probni otisak (1.23.0): tekući dizajn bilo kog dela app na običan A4 na Epsonu L18050,
+da se na papiru vidi kako izgleda. Nije štampa modula: uvek običan papir, bez maraka i korpe.
+Komad stiže kao slika i njegova prava mera u mm; ovde se samo raspoređuje na list."""
+from __future__ import annotations
+
+from PIL import Image, ImageDraw
+
+LIST = (210.0, 297.0)
+MARGINA = 7.0
+RAZMAK = 4.0
+
+
+def _staje(w: float, h: float, margina: float = MARGINA) -> tuple[int, int]:
+    uw, uh = LIST[0] - 2 * margina, LIST[1] - 2 * margina
+    k = int((uw + RAZMAK) // (w + RAZMAK)) if w <= uw + 1e-6 else 0
+    r = int((uh + RAZMAK) // (h + RAZMAK)) if h <= uh + 1e-6 else 0
+    return k, r
+
+
+def raspored(w: float, h: float, popuni: bool) -> dict:
+    """Mesta komada na uspravnom A4: {"mesta": [[x, y, w, h], ...], "okrenut": bool, "umanjen": bool}.
+    Ceo list = najviše komada (uspravno ili okrenuto); inače jedan na sredini. Komad veći od lista se umanji."""
+    if w >= LIST[0] - 0.5 and h >= LIST[1] - 0.5 and abs(w - LIST[0]) < 1 and abs(h - LIST[1]) < 1:
+        return {"mesta": [[0.0, 0.0, LIST[0], LIST[1]]], "okrenut": False, "umanjen": False}   # ceo A4 (Printer)
+    # sa marginom, osim kad bez nje staje više (šolja 210 mm je široka kao list: rub štampača odseče malo)
+    marg, uspr, okr = max(((m, _staje(w, h, m), _staje(h, w, m)) for m in ((MARGINA, 0.0) if max(w, h) > LIST[0] - 2 * MARGINA else (MARGINA,))),
+                          key=lambda x: (max(x[1][0] * x[1][1], x[2][0] * x[2][1]), x[0]))
+    n_u, n_o = uspr[0] * uspr[1], okr[0] * okr[1]
+    okrenut = n_o > n_u or (n_u == 0 and n_o > 0)
+    cw, ch = (h, w) if okrenut else (w, h)
+    umanjen = False
+    if max(n_u, n_o) == 0:                       # ne staje ni okrenut: umanji da stane uspravno ili okrenuto
+        uw, uh = LIST[0] - 2 * MARGINA, LIST[1] - 2 * MARGINA
+        ku, ko = min(uw / w, uh / h), min(uw / h, uh / w)
+        okrenut = ko > ku
+        k = max(ku, ko)
+        cw, ch = ((h, w) if okrenut else (w, h))
+        cw, ch = cw * k, ch * k
+        umanjen = True
+    k, r = _staje(cw, ch, marg) if not umanjen else (1, 1)
+    if not popuni:
+        k, r = 1, 1
+    sirina = k * cw + (k - 1) * RAZMAK
+    visina = r * ch + (r - 1) * RAZMAK
+    x0, y0 = (LIST[0] - sirina) / 2, (LIST[1] - visina) / 2
+    mesta = [[x0 + i * (cw + RAZMAK), y0 + j * (ch + RAZMAK), cw, ch] for j in range(r) for i in range(k)]
+    return {"mesta": mesta, "okrenut": okrenut, "umanjen": umanjen}
+
+
+def komadi(slika: Image.Image, w: float, h: float, popuni: bool) -> tuple[list, dict]:
+    """[(slika, [x, y, w, h] mm), ...] za uspravan A4 i raspored."""
+    R = raspored(w, h, popuni)
+    sl = slika.convert("RGB")
+    if R["okrenut"]:
+        sl = sl.rotate(90, expand=True)
+    return [(sl, m) for m in R["mesta"]], R
+
+
+def pregled(stavke: list, razmera: float = 2.4) -> Image.Image:
+    """List kao slika za prozor pre štampe."""
+    W, H = int(LIST[0] * razmera), int(LIST[1] * razmera)
+    im = Image.new("RGB", (W, H), "white")
+    d = ImageDraw.Draw(im)
+    for sl, (x, y, w, h) in stavke:
+        m = sl.copy()
+        m.thumbnail((max(1, int(w * razmera)), max(1, int(h * razmera))))
+        im.paste(m.resize((max(1, int(w * razmera)), max(1, int(h * razmera)))), (int(x * razmera), int(y * razmera)))
+        d.rectangle([int(x * razmera), int(y * razmera), int((x + w) * razmera) - 1, int((y + h) * razmera) - 1],
+                    outline="#D9A58C")
+    d.rectangle([0, 0, W - 1, H - 1], outline="#B8AE9C")
+    return im

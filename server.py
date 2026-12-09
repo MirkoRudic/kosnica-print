@@ -32,6 +32,7 @@ import tabak
 import printer
 import solja
 import prelom
+import probni
 import prozor
 import version
 
@@ -442,6 +443,108 @@ def obrisi(sid):
             except OSError:
                 pass
     return jsonify({"ok": True})
+
+
+# ------------------------------------------------------------- probni otisak (1.23.0)
+def _probni_stavke(modul: str, sid: str | None, popuni: bool) -> tuple[list, dict]:
+    """Tekući dizajn dela app kao komad prave mere, raspoređen na uspravan A4 (probni.raspored)."""
+    if modul in ("prelom", "solja"):
+        d = _solja_dizajn() if modul == "solja" else _prelom_dok()
+        sl = prelom.iscrtaj(prelom.pdf_komada(d, _prelom_slika), 300)[0]
+        return probni.komadi(sl, d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"], popuni)
+    if modul == "printer":
+        ids, sid2 = _printer_ids({"sid": sid})
+        pp, listovi = _printer_listovi(ids, sid2)
+        if not listovi:
+            raise ValueError("Nema slike na listu.")
+        (R, gotove), = _printer_slike(pp, listovi[:1], dpi=300)
+        W, H = R["list"]
+        im = Image.new("RGB", (int(W / 25.4 * 300), int(H / 25.4 * 300)), "white")
+        for sl, m in gotove:
+            im.paste(sl.resize((max(1, int(m[2] / 25.4 * 300)), max(1, int(m[3] / 25.4 * 300)))),
+                     (int(m[0] / 25.4 * 300), int(m[1] / 25.4 * 300)))
+        if W > H:
+            im, W, H = im.rotate(90, expand=True), H, W
+        return [(im, [0.0, 0.0, W, H])], {"mesta": [[0, 0, W, H]], "okrenut": False, "umanjen": False}
+    if sid not in SLIKE:
+        raise ValueError("Nema slike na radnom stolu.")
+    d = profili.ucitaj()
+    r = profili.ram_iz(d)
+    p = _pod(SLIKE[sid]["pod"])
+    p.dpi = 300
+    im, _ = pripremi(SLIKE[sid]["putanja"], r, p)
+    return probni.komadi(im, r.puna_s, r.puna_v, popuni)
+
+
+@app.get("/api/probni/pregled")
+def probni_pregled():
+    """List probnog otiska kao slika, za prozor pre štampe."""
+    try:
+        stavke, R = _probni_stavke(_modul(), request.args.get("sid"), request.args.get("popuni") == "1")
+    except ValueError as e:
+        return jsonify({"ok": False, "poruka": str(e)}), 400
+    b = io.BytesIO()
+    probni.pregled([(sl.copy().reduce(4) if max(sl.size) > 1600 else sl, m) for sl, m in stavke]).save(b, "PNG")
+    odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/png")
+    odg.headers["Cache-Control"] = "no-store"
+    odg.headers["X-Komada"] = str(len(stavke))
+    odg.headers["X-Umanjen"] = "1" if R.get("umanjen") else "0"
+    return odg
+
+
+@app.post("/api/probni")
+def probni_stampaj():
+    """Probni otisak na običnom papiru, na Ramićevom štampaču (L18050), sa njegovom kalibracijom."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    t = request.get_json(force=True, silent=True) or {}
+    modul = _modul()
+    try:
+        stavke, _ = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")))
+    except ValueError as e:
+        return jsonify({"ok": False, "poruka": str(e)}), 400
+    d = profili.ucitaj()
+    ime, _, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
+    f = profili.faktor(d)
+    strana = [(sl, printer.kalibrisi(m, probni.LIST, f)) for sl, m in stavke]
+    try:
+        izv = stampa_win.odstampaj_listove([strana], stampac=ime, medij=1, ulaz=ulaz,
+                                           probno=bool(t.get("probno")), naziv="Košnica Print - probni otisak")
+    except Exception as e:
+        dnevnik.greska("stampa", e, "probni otisak, %s na %s" % (modul, ime))
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    izv["ok"] = True
+    dnevnik.upisi("stampa", "probni otisak: %s, %d kom, %s" % (modul, len(stavke), ime))
+    return jsonify(izv)
+
+
+@app.post("/api/slika/<sid>/duplikat")
+def slika_duplikat(sid):
+    """Nova slika sa istom slikom i podešavanjima (za varijante iste slike); radne kopije se kopiraju,
+    da brisanje jedne ne obriše drugu."""
+    s = SLIKE.get(sid)
+    if not s:
+        return jsonify({"ok": False, "poruka": "Nema te slike."}), 404
+
+    def kopija(put):
+        if put and RADNA in os.path.abspath(put) and os.path.isfile(put):
+            nov = os.path.join(RADNA, uuid.uuid4().hex[:10] + os.path.splitext(put)[1])
+            shutil.copy2(put, nov)
+            return nov
+        return put
+    ime, nast = os.path.splitext(s["ime"])
+    nova = _upisi(ime + " (kopija)" + nast, kopija(s["putanja"]), dict(s["pod"]), s.get("priprema"))
+    x = SLIKE[nova["id"]]
+    if s.get("original"):
+        x["original"] = kopija(s["original"])
+    _sacuvaj_red()
+    dnevnik.upisi("duplikat", s["ime"])
+    nova["bez_pozadine"] = bool(x.get("original"))
+    return jsonify({"ok": True, "slika": nova})
 
 
 # ------------------------------------------------------------- pozadina (1.18.0)

@@ -295,3 +295,18 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(c.get("/api/pregledaj?put=@desktop", headers=H).get_json()["slike"], [])
         self.assertEqual(c.get("/api/biblioteka/sklonjene", headers=H).get_json()["sklonjene"][0]["put"], "Desktop/final.jpg")
         self.assertEqual(c.get("/api/pregledaj?put=@desktop/../..", headers=H).status_code, 400)
+
+
+class DuplikatTest(unittest.TestCase):
+    def test_duplikat_ima_svoju_kopiju(self):
+        s = fresh(); c = s.app.test_client()
+        b = io.BytesIO(); Image.new("RGB", (50, 40), "red").save(b, "JPEG"); b.seek(0)
+        sid = c.post("/api/uvoz", data={"fajl": (b, "a.jpg")}, headers=H,
+                     content_type="multipart/form-data").get_json()["dodate"][0]["id"]
+        s.SLIKE[sid]["pod"]["zasicenje"] = 1.5
+        r = c.post(f"/api/slika/{sid}/duplikat", json={}, headers=H).get_json()
+        d = r["slika"]["id"]
+        self.assertNotEqual(d, sid); self.assertEqual(s.SLIKE[d]["pod"]["zasicenje"], 1.5)
+        self.assertNotEqual(s.SLIKE[d]["putanja"], s.SLIKE[sid]["putanja"])
+        c.delete(f"/api/slika/{sid}", headers=H)
+        self.assertTrue(os.path.isfile(s.SLIKE[d]["putanja"]))

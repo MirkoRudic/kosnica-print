@@ -423,6 +423,17 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .kopije.korak button{width:28px;height:30px;flex:none}
 .kopije button{display:grid;place-items:center;line-height:0}
 .kopije:focus-within{border-color:var(--naglasak)}
+.kopije input:focus,.kopije input:focus-visible{outline:none;box-shadow:none}
+.kopije input::selection{background:color-mix(in srgb,var(--naglasak) 30%,transparent);color:inherit}
+.probni-list{display:grid;place-items:center;background:var(--scena);border-radius:10px;padding:14px;margin-bottom:10px}
+.probni-list img{height:min(52vh,460px);aspect-ratio:210/297;object-fit:contain;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#dij-probni .dij-telo{display:flex;flex-direction:column;gap:6px}
+.broj-pop{position:fixed;z-index:1100;overflow-y:auto;padding:4px;background:var(--ploca);border:1px solid var(--ivica);
+  border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:1px}
+.broj-pop button{border:none;background:none;color:var(--tekst);font:inherit;font-family:var(--mono, monospace);font-size:12.5px;
+  padding:5px 8px;border-radius:6px;cursor:pointer;text-align:center}
+.broj-pop button:hover{background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
+.broj-pop button.aktivan{background:var(--naglasak);color:#fff}
 input.kratko+.korak,.kopije.korak:has(input.kratko){width:auto}
 
 /* ---- dijalozi ---- */
@@ -593,11 +604,6 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <!-- tabler: arrow-forward-up -->
   <path d="M15 14l4 -4l-4 -4"/><path d="M19 10h-11a4 4 0 1 0 0 8h1"/>
 </symbol>
-<symbol id="i-kopija" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-  <!-- tabler: copy -->
-  <path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>
-</symbol>
 <symbol id="i-pazi" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: alert-triangle -->
@@ -691,6 +697,14 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <!-- tabler: file-plus -->
   <path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M12 11l0 6" /><path d="M9 14l6 0" />
 </symbol>
+<symbol id="i-kopija" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: copy -->
+  <path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" />
+</symbol>
+<symbol id="i-stampac" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: printer -->
+  <path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" />
+</symbol>
 </svg>
 <div class="ljuska">
   <header class="zaglavlje">
@@ -755,6 +769,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="alati-servis">
             <button class="mini" id="r-nova" data-savet="Nova (prazan radni sto)" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="r-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
           </div>
@@ -786,6 +801,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="alati-servis">
             <button class="mini" id="pl-nova" data-savet="Nova prazna priprema" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="pl-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
           </div>
@@ -1019,6 +1035,20 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <button class="sporedno" id="potvrda-ne">Odustani</button>
     <button class="sporedno" id="potvrda-treci" hidden></button>
     <button class="glavno" id="potvrda-da">Obriši</button>
+  </div>
+</div></dialog>
+
+<!-- ======================================================= probni otisak -->
+<dialog id="dij-probni"><div class="dij">
+  <div class="dij-glava"><b>Probni otisak · običan papir</b></div>
+  <div class="dij-telo">
+    <div class="probni-list"><img id="probni-slika" alt=""></div>
+    <label class="cek"><input type="checkbox" id="probni-popuni"> Popuni ceo list</label>
+    <span class="mono" id="probni-kom"></span>
+  </div>
+  <div class="dij-dno">
+    <button class="sporedno" id="probni-ne">Odustani</button>
+    <button class="glavno" id="probni-da">Odštampaj</button>
   </div>
 </div></dialog>
 
@@ -1543,6 +1573,32 @@ function korak(i){
     b.addEventListener('click', e=> e.preventDefault());
     return b; };
   i.replaceWith(o); o.append(d(-1,'Manje'), i, d(1,'Više'));
+  i.addEventListener('click', ()=> spisakBrojeva(i, o));
+}
+function spisakBrojeva(i, o){  // klik na broj: padajući spisak celih brojeva (i dalje se može kucati)
+  if(i.disabled || document.querySelector('.broj-pop')) return;
+  const v=parseFloat(i.value)||0, imaMin=i.min!=='', imaMax=i.max!=='';
+  const lo=imaMin ? +i.min : Math.floor(v)-10, hi=imaMax ? +i.max : Math.ceil(v)+10;
+  const korak=[1,2,5,10,20,25,50,100,250,500].find(k=> (hi-lo)/k<=40) || 1000;
+  const vr=[]; for(let x=Math.ceil(lo/korak)*korak; x<=hi+1e-9; x+=korak) vr.push(Math.round(x));
+  if(!vr.length) return;
+  const blizu=vr.reduce((a,b)=> Math.abs(b-v)<Math.abs(a-v)?b:a, vr[0]);
+  const p=document.createElement('div'); p.className='broj-pop';
+  p.innerHTML=vr.map(x=>'<button type="button" data-b="'+x+'" class="'+(x===blizu?'aktivan':'')+'">'+x+'</button>').join('');
+  document.body.append(p);
+  const r=o.getBoundingClientRect(), dole=innerHeight-r.bottom-12;
+  p.style.left=r.left+'px'; p.style.width=r.width+'px';
+  if(dole>160){ p.style.top=(r.bottom+4)+'px'; p.style.maxHeight=Math.min(260,dole)+'px'; }
+  else { p.style.bottom=(innerHeight-r.top+4)+'px'; p.style.maxHeight=Math.min(260,r.top-12)+'px'; }
+  const ak=p.querySelector('.aktivan'); if(ak) ak.scrollIntoView({block:'center'});
+  const zatvori=()=>{ p.remove(); document.removeEventListener('pointerdown', van, true); document.removeEventListener('keydown', esc, true); i.removeEventListener('input', zatvori); };
+  const van=e=>{ if(!p.contains(e.target) && !o.contains(e.target)) zatvori(); };
+  const esc=e=>{ if(e.key==='Escape' || e.key==='Enter' || e.key==='Tab'){ if(e.key==='Escape') e.stopPropagation(); zatvori(); } };
+  setTimeout(()=>{ document.addEventListener('pointerdown', van, true); document.addEventListener('keydown', esc, true); i.addEventListener('input', zatvori); });
+  p.addEventListener('pointerdown', e=> e.preventDefault());       // fokus ostaje u polju
+  p.onclick=e=>{ const b=e.target.closest('[data-b]'); if(!b) return;
+    i.removeEventListener('input', zatvori); i.value=b.dataset.b;
+    i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); zatvori(); };
 }
 const korakSve=k=> k.querySelectorAll && k.querySelectorAll('input[type=number]').forEach(korak);
 korakSve(document);
@@ -1880,6 +1936,43 @@ const scena=$('#scena');
 });
 /* ---------- desni klik: Ramić i Printer (platno), Biblioteka, korpa ---------- */
 const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
+async function duplikatSlike(t){   // ista slika sa istim podešavanjima, kao nova — za varijante (druga boja, kadar)
+  const r=await JSONP('/api/slika/'+t.id+'/duplikat',{});
+  if(!r.ok){ poruka(r.poruka||'Duplikat nije napravljen.'); return; }
+  const x=r.slika; RED.unshift({id:x.id, ime:x.ime, pod:x.pod, priprema:x.priprema, bez_pozadine:!!x.bez_pozadine});
+  if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){
+    const m=PR.ids.slice(), i=m.findIndex(q=>!q); if(i>=0){ m[i]=x.id; SEL=i; posaljiPrinter({mesta:m}); }
+  }
+  TEKUCA=x.id; crtajRed(); osveziPresete();
+}
+/* probni otisak (1.23.0): tekući dizajn na običan A4 (L18050), jedan na sredini ili ceo list — isto u svim delovima */
+async function probniPregled(){
+  const pop=$('#probni-popuni').checked?1:0;
+  try{
+    const r=await fetch('/api/probni/pregled?popuni='+pop+'&sid='+(TEKUCA||''));
+    if(!r.ok){ const j=await r.json().catch(()=>({})); $('#dij-probni').close(); poruka(j.poruka||'Nema šta da se odštampa.'); return; }
+    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Umanjen')==='1';
+    $('#probni-slika').src=URL.createObjectURL(await r.blob());
+    $('#probni-kom').textContent=n+' kom na listu'+(um?' · umanjeno, ne staje u pravoj veličini':'');
+  }catch(e){}
+}
+async function otvoriProbni(){
+  if(ED()){ plSnimi(false); await plSnimi(true); }
+  else if(!tekuca() && MODUL!=='printer'){ poruka('Na radnom stolu nema slike.'); return; }
+  try{ $('#probni-popuni').checked = localStorage.getItem('kp-probni-'+MODUL)==='1'; }catch(e){}
+  $('#probni-slika').removeAttribute('src'); $('#probni-kom').textContent='';
+  $('#dij-probni').showModal(); probniPregled();
+}
+$('#probni-popuni').onchange=()=>{ try{ localStorage.setItem('kp-probni-'+MODUL, $('#probni-popuni').checked?'1':'0'); }catch(e){} probniPregled(); };
+$('#probni-ne').onclick=()=> $('#dij-probni').close();
+$('#probni-da').onclick=async ()=>{
+  const b=$('#probni-da'); b.disabled=true; b.textContent='Šaljem…';
+  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
+  b.disabled=false; b.textContent='Odštampaj';
+  $('#dij-probni').close();
+  poruka(r && r.ok ? 'Probni otisak je poslat na štampač.' : ((r&&r.poruka)||'Nije odštampano.'), 'Probni otisak');
+};
+$('#r-probni').onclick=otvoriProbni; $('#pl-probni').onclick=otvoriProbni;
 function novaRamic(){          // Ramić/Printer: prazan radni sto; slike ostaju zapamćene sa svojim podešavanjima
   TEKUCA=null;
   if(MODUL==='printer' && PR && PR.ids.length) posaljiPrinter({mesta:PR.ids.map(()=>null)});
@@ -1913,7 +2006,9 @@ $('#platno').addEventListener('contextmenu', e=>{
   const nema=!t;
   appwin.menu(e, [
     ['', 'Nova', novaRamic, {disabled:nema && !(PR && PR.ids && PR.ids.some(Boolean))}],
-    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}], '-',
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}],
+    [ik('i-kopija'), 'Napravi duplikat', ()=> duplikatSlike(t), {disabled:nema}],
+    [ik('i-stampac'), 'Probni otisak…', otvoriProbni, {disabled:nema && MODUL!=='printer'}], '-',
     [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
     [ik('i-ponovi'), 'Ponovi', klikni('#r-redo'), {key:'Ctrl+Y', disabled:$('#r-redo').disabled}], '-',
     [ik('i-rot-levo'), 'Zarotiraj ulevo', klikni('[data-rot="-90"]'), {disabled:nema}],
@@ -4487,7 +4582,8 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
   const nal=['', 'Nalepi', plNalepi, {key:'Ctrl+V', disabled:!PL.klip}];
   if(nema) return appwin.menu(e, [
     [ik('i-nova'), 'Nova', ()=>$('#pl-nova').click()],
-    [ik('i-sacuvaj'), 'Sačuvaj pripremu', ()=>{ const b=$('#pl-sacuvaj'); if(!b.disabled) b.click(); }, {key:'Ctrl+S', disabled:$('#pl-sacuvaj').disabled}], '-',
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', ()=>{ const b=$('#pl-sacuvaj'); if(!b.disabled) b.click(); }, {key:'Ctrl+S', disabled:$('#pl-sacuvaj').disabled}],
+    [ik('i-stampac'), 'Probni otisak…', otvoriProbni], '-',
     nal, ['', 'Izaberi sve', plSve, {key:'Ctrl+A', disabled:!plCv.getObjects().length}], '-',
     [ik('i-ponisti'), 'Poništi', ()=>plVrati('undo','redo'), {key:'Ctrl+Z', disabled:!(PL.undo[plKljuc()]||[]).length}],
     [ik('i-ponovi'), 'Ponovi', ()=>plVrati('redo','undo'), {key:'Ctrl+Y', disabled:!(PL.redo[plKljuc()]||[]).length}], '-',
