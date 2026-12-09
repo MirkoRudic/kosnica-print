@@ -386,7 +386,7 @@ function crtajRed(){
 async function ukloni(id){
   await fetch('/api/slika/'+id,{method:'DELETE'});
   RED=RED.filter(s=>s.id!==id);
-  if(TEKUCA===id) TEKUCA = RED.length ? RED[0].id : null;
+  if(TEKUCA===id) TEKUCA = null;          // radni sto ostaje prazan (ne iskače sledeća zapamćena slika)
   crtajRed(); osveziPresete(); osveziTabak();
 }
 
@@ -589,6 +589,26 @@ const scena=$('#scena');
 });
 /* ---------- desni klik: Ramić i Printer (platno), Biblioteka, korpa ---------- */
 const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
+function novaRamic(){          // Ramić/Printer: prazan radni sto; slike ostaju zapamćene sa svojim podešavanjima
+  TEKUCA=null;
+  if(MODUL==='printer' && PR && PR.ids.length) posaljiPrinter({mesta:PR.ids.map(()=>null)});
+  crtajRed(); osveziPresete();
+}
+$('#r-nova').onclick=novaRamic;
+async function nalepiSliku(){  // slika iz međuspremnika (Ctrl+V ili meni) ide na radni sto kao uvezena
+  try{
+    for(const st of await navigator.clipboard.read()){
+      const t=st.types.find(x=>x.startsWith('image/'));
+      if(t){ const b=await st.getType(t); return posaljiFajlove([new File([b], 'nalepljena.'+(t.split('/')[1]||'png'), {type:t})]); }
+    }
+  }catch(e){}
+  poruka('U međuspremniku nema slike.');
+}
+document.addEventListener('paste', e=>{
+  if(ED() || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
+  const f=[...(e.clipboardData?e.clipboardData.files:[])].filter(x=>x.type.startsWith('image/'));
+  if(f.length){ e.preventDefault(); posaljiFajlove(f); }
+});
 $('#platno').addEventListener('contextmenu', e=>{
   if(ED()) return;
   e.preventDefault();
@@ -601,6 +621,8 @@ $('#platno').addEventListener('contextmenu', e=>{
   }
   const nema=!t;
   appwin.menu(e, [
+    ['', 'Nova', novaRamic, {disabled:nema && !(PR && PR.ids && PR.ids.some(Boolean))}],
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}], '-',
     [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
     [ik('i-ponovi'), 'Ponovi', klikni('#r-redo'), {key:'Ctrl+Y', disabled:$('#r-redo').disabled}], '-',
     [ik('i-rot-levo'), 'Zarotiraj ulevo', klikni('[data-rot="-90"]'), {disabled:nema}],
@@ -613,7 +635,7 @@ $('#platno').addEventListener('contextmenu', e=>{
     mesto>=0 && ['', 'Skini sliku sa mesta', ()=>{ const m=PR.ids.slice(); m[mesto]=null; posaljiPrinter({mesta:m}); }], '-',
     ['', 'Uklopi', ()=> zumPogleda(1), {key:'Ctrl+0'}], '-',
     [ik('i-plus'), 'Dodaj u korpu', klikni('#dugme-korpa'), {disabled:nema}],
-    ['', 'Sačuvaj pripremu…', klikni('#dugme-sacuvaj'), {disabled:nema}],
+    ['', 'Uvezi sliku…', klikni('#dugme-uvezi')], ['', 'Nalepi sliku', nalepiSliku, {key:'Ctrl+V'}], '-',
     [ik('i-x'), 'Zatvori sliku', ()=> ukloni(t.id), {danger:true, disabled:nema}]]);
 });
 function meniSlike(e, s){        // desni klik na sliku u Nedavno, isti u svim delovima

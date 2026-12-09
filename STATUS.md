@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.22.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.22.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.22.4): traka u svim delovima: levo Nova · Sačuvaj · Poništi · Ponovi, crta, pa alati; Nova i Nalepi sliku (Ctrl+V) u Ramiću i Printeru; desni klik počinje sa Nova i Sačuvaj; „Zatvori sliku“ ne otvara sledeću zapamćenu sliku.
 - 09.12 (1.22.3): ikonica Sačuvaj u traci i Ctrl+S u svim delovima; korpa bez ukupnog broja komada, kanta bleda dok miš nije na njoj, pitanje pre pražnjenja.
 - 09.12 (1.22.2): sva polja za broj „− broj +“ sa Tabler ikonicama (Mirko izabrao predlog A); − i + kod komada i „Dodaj font“ više nisu znakovi nego ikonice (UI7).
 - 09.12 (1.22.1): uvećana 3D šolja u plutajućem prozoru (30 mm od ivica) sa kockom pogleda kao u slajseru; dugmad Spreda/Sleva/Zdesna izbačena; dugmad na papiru čitljiva; Poravnaj na stranu sa Tabler ikonicama (bile su Unicode strelice, protiv UI7); bez objašnjenja ispod sigurne zone (UI9); korpa niža.

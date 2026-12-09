@@ -317,6 +317,10 @@ svg.ik.malo{width:12px;height:12px}
 .alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
 .alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .alati .razmak{flex:none;width:10px}
+/* traka: levo servisna dugmad (Nova, Sačuvaj, Poništi, Ponovi), crta, pa alati tog dela app (1.22.4) */
+.alati{justify-content:flex-start}
+.alati-servis{display:flex;align-items:center;gap:4px;padding-right:8px;margin-right:4px;border-right:1px solid var(--ivica);flex:none}
+.alati-alati{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;flex:1;padding-right:calc(4*30px + 12px)}
 .povrs{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
 .povrs.zumirano{overflow:auto;place-items:safe center}
 
@@ -683,6 +687,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <!-- tabler: device-floppy -->
   <path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M14 4l0 4l-6 0l0 -4" />
 </symbol>
+<symbol id="i-nova" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: file-plus -->
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M12 11l0 6" /><path d="M9 14l6 0" />
+</symbol>
 </svg>
 <div class="ljuska">
   <header class="zaglavlje">
@@ -744,13 +752,17 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       <div class="traka-ed"><span class="ime" id="ime-fajla"></span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena scena-ed" id="scena">
         <div class="alati" id="alatke">
-          <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
-          <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
-          <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" data-rot="-90" data-savet="Zarotiraj ulevo" aria-label="Zarotiraj ulevo"><svg class="ik"><use href="#i-rot-levo"/></svg></button>
-          <button class="mini" data-rot="90" data-savet="Zarotiraj udesno" aria-label="Zarotiraj udesno"><svg class="ik"><use href="#i-rot-desno"/></svg></button>
-          <button class="mini" id="ogledalo" data-savet="Okreni levo-desno" aria-label="Okreni levo-desno"><svg class="ik"><use href="#i-ogledalo"/></svg></button>
+          <div class="alati-servis">
+            <button class="mini" id="r-nova" data-savet="Nova (prazan radni sto)" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
+            <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+            <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          </div>
+          <div class="alati-alati">
+            <button class="mini" data-rot="-90" data-savet="Zarotiraj ulevo" aria-label="Zarotiraj ulevo"><svg class="ik"><use href="#i-rot-levo"/></svg></button>
+            <button class="mini" data-rot="90" data-savet="Zarotiraj udesno" aria-label="Zarotiraj udesno"><svg class="ik"><use href="#i-rot-desno"/></svg></button>
+            <button class="mini" id="ogledalo" data-savet="Okreni levo-desno" aria-label="Okreni levo-desno"><svg class="ik"><use href="#i-ogledalo"/></svg></button>
+          </div>
         </div>
         <div class="povrs" id="povrs"><canvas id="platno"></canvas></div>
         <div class="ploca-dno">
@@ -771,18 +783,22 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       </div>
       <div class="scena scena-ed" id="scena-prelom" hidden>
         <div class="alati">
-          <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
-          <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
-          <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
-          <button class="mini" id="pl-krop" data-savet="Iseci sliku (C) · Enter primeni, Esc odustani" aria-label="Iseci sliku" disabled><svg class="ik"><use href="#i-krop"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" id="pl-nova" data-savet="Nova prazna priprema">Nova</button>
-          <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
-          <span class="razmak"></span>
-          <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
-          <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik (R)" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
-          <button class="mini" data-alat="krug" data-savet="Krug (O)" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
-          <button class="mini" data-alat="linija" data-savet="Linija (L)" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
+          <div class="alati-servis">
+            <button class="mini" id="pl-nova" data-savet="Nova prazna priprema" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
+            <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+            <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          </div>
+          <div class="alati-alati">
+            <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
+            <span class="razmak"></span>
+            <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
+            <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik (R)" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
+            <button class="mini" data-alat="krug" data-savet="Krug (O)" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
+            <button class="mini" data-alat="linija" data-savet="Linija (L)" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
+            <span class="razmak"></span>
+            <button class="mini" id="pl-krop" data-savet="Iseci sliku (C) · Enter primeni, Esc odustani" aria-label="Iseci sliku" disabled><svg class="ik"><use href="#i-krop"/></svg></button>
+          </div>
         </div>
         <div class="povrs pl-povrs" id="pl-povrs"><canvas id="pl-platno"></canvas></div>
         <canvas class="lenjir-ed" id="pl-lenjir"></canvas>
@@ -1661,7 +1677,7 @@ function crtajRed(){
 async function ukloni(id){
   await fetch('/api/slika/'+id,{method:'DELETE'});
   RED=RED.filter(s=>s.id!==id);
-  if(TEKUCA===id) TEKUCA = RED.length ? RED[0].id : null;
+  if(TEKUCA===id) TEKUCA = null;          // radni sto ostaje prazan (ne iskače sledeća zapamćena slika)
   crtajRed(); osveziPresete(); osveziTabak();
 }
 
@@ -1864,6 +1880,26 @@ const scena=$('#scena');
 });
 /* ---------- desni klik: Ramić i Printer (platno), Biblioteka, korpa ---------- */
 const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
+function novaRamic(){          // Ramić/Printer: prazan radni sto; slike ostaju zapamćene sa svojim podešavanjima
+  TEKUCA=null;
+  if(MODUL==='printer' && PR && PR.ids.length) posaljiPrinter({mesta:PR.ids.map(()=>null)});
+  crtajRed(); osveziPresete();
+}
+$('#r-nova').onclick=novaRamic;
+async function nalepiSliku(){  // slika iz međuspremnika (Ctrl+V ili meni) ide na radni sto kao uvezena
+  try{
+    for(const st of await navigator.clipboard.read()){
+      const t=st.types.find(x=>x.startsWith('image/'));
+      if(t){ const b=await st.getType(t); return posaljiFajlove([new File([b], 'nalepljena.'+(t.split('/')[1]||'png'), {type:t})]); }
+    }
+  }catch(e){}
+  poruka('U međuspremniku nema slike.');
+}
+document.addEventListener('paste', e=>{
+  if(ED() || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
+  const f=[...(e.clipboardData?e.clipboardData.files:[])].filter(x=>x.type.startsWith('image/'));
+  if(f.length){ e.preventDefault(); posaljiFajlove(f); }
+});
 $('#platno').addEventListener('contextmenu', e=>{
   if(ED()) return;
   e.preventDefault();
@@ -1876,6 +1912,8 @@ $('#platno').addEventListener('contextmenu', e=>{
   }
   const nema=!t;
   appwin.menu(e, [
+    ['', 'Nova', novaRamic, {disabled:nema && !(PR && PR.ids && PR.ids.some(Boolean))}],
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}], '-',
     [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
     [ik('i-ponovi'), 'Ponovi', klikni('#r-redo'), {key:'Ctrl+Y', disabled:$('#r-redo').disabled}], '-',
     [ik('i-rot-levo'), 'Zarotiraj ulevo', klikni('[data-rot="-90"]'), {disabled:nema}],
@@ -1888,7 +1926,7 @@ $('#platno').addEventListener('contextmenu', e=>{
     mesto>=0 && ['', 'Skini sliku sa mesta', ()=>{ const m=PR.ids.slice(); m[mesto]=null; posaljiPrinter({mesta:m}); }], '-',
     ['', 'Uklopi', ()=> zumPogleda(1), {key:'Ctrl+0'}], '-',
     [ik('i-plus'), 'Dodaj u korpu', klikni('#dugme-korpa'), {disabled:nema}],
-    ['', 'Sačuvaj pripremu…', klikni('#dugme-sacuvaj'), {disabled:nema}],
+    ['', 'Uvezi sliku…', klikni('#dugme-uvezi')], ['', 'Nalepi sliku', nalepiSliku, {key:'Ctrl+V'}], '-',
     [ik('i-x'), 'Zatvori sliku', ()=> ukloni(t.id), {danger:true, disabled:nema}]]);
 });
 function meniSlike(e, s){        // desni klik na sliku u Nedavno, isti u svim delovima
@@ -4448,6 +4486,8 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
   const nema=!o, z=plZakljucan(o), slika=o && o.type==='image', tekst=o && /text/i.test(o.type);
   const nal=['', 'Nalepi', plNalepi, {key:'Ctrl+V', disabled:!PL.klip}];
   if(nema) return appwin.menu(e, [
+    [ik('i-nova'), 'Nova', ()=>$('#pl-nova').click()],
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', ()=>{ const b=$('#pl-sacuvaj'); if(!b.disabled) b.click(); }, {key:'Ctrl+S', disabled:$('#pl-sacuvaj').disabled}], '-',
     nal, ['', 'Izaberi sve', plSve, {key:'Ctrl+A', disabled:!plCv.getObjects().length}], '-',
     [ik('i-ponisti'), 'Poništi', ()=>plVrati('undo','redo'), {key:'Ctrl+Z', disabled:!(PL.undo[plKljuc()]||[]).length}],
     [ik('i-ponovi'), 'Ponovi', ()=>plVrati('redo','undo'), {key:'Ctrl+Y', disabled:!(PL.redo[plKljuc()]||[]).length}], '-',

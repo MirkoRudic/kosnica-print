@@ -317,6 +317,10 @@ svg.ik.malo{width:12px;height:12px}
 .alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
 .alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .alati .razmak{flex:none;width:10px}
+/* traka: levo servisna dugmad (Nova, Sačuvaj, Poništi, Ponovi), crta, pa alati tog dela app (1.22.4) */
+.alati{justify-content:flex-start}
+.alati-servis{display:flex;align-items:center;gap:4px;padding-right:8px;margin-right:4px;border-right:1px solid var(--ivica);flex:none}
+.alati-alati{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;flex:1;padding-right:calc(4*30px + 12px)}
 .povrs{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
 .povrs.zumirano{overflow:auto;place-items:safe center}
 

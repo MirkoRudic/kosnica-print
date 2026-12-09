@@ -956,6 +956,8 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
   const nema=!o, z=plZakljucan(o), slika=o && o.type==='image', tekst=o && /text/i.test(o.type);
   const nal=['', 'Nalepi', plNalepi, {key:'Ctrl+V', disabled:!PL.klip}];
   if(nema) return appwin.menu(e, [
+    [ik('i-nova'), 'Nova', ()=>$('#pl-nova').click()],
+    [ik('i-sacuvaj'), 'Sačuvaj pripremu', ()=>{ const b=$('#pl-sacuvaj'); if(!b.disabled) b.click(); }, {key:'Ctrl+S', disabled:$('#pl-sacuvaj').disabled}], '-',
     nal, ['', 'Izaberi sve', plSve, {key:'Ctrl+A', disabled:!plCv.getObjects().length}], '-',
     [ik('i-ponisti'), 'Poništi', ()=>plVrati('undo','redo'), {key:'Ctrl+Z', disabled:!(PL.undo[plKljuc()]||[]).length}],
     [ik('i-ponovi'), 'Ponovi', ()=>plVrati('redo','undo'), {key:'Ctrl+Y', disabled:!(PL.redo[plKljuc()]||[]).length}], '-',

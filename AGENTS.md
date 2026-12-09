@@ -90,6 +90,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Prozor „Pre štampe“ (`#dij-stampa`) je jedan: `osveziSazetak` i potvrda pozivaju `plSazetak` / `plPotvrdiStampu` za Prelom i Šolju. Novi deo app ide kroz isti prozor.
 - Kartica Boja je jedna sekcija (`data-panel="boja"`); editor je pozajmljuje (`plBoja`, `plVratiBoju`) i posle izmene osvežava sliku (`plOsveziSliku`). Slike Preloma/Šolje u PDF-u idu kroz `_obojena` (boja iz `pod`); nove počinju sa `NEUTRALNO`.
 - Polja za broj (1.22.2): `korak(i)` u `deo_skripta.html` umota svaki `input[type=number]` u `.kopije.korak` (− / + Tabler, držanje ponavlja, šalje `input` pa `change` kad se pusti); `MutationObserver` to radi i za polja koja paneli kasnije nacrtaju. Strelice pregledača su ugašene u CSS-u. Novo polje za broj ne treba ništa posebno.
+- Traka (1.22.4): `.alati` = `.alati-servis` (Nova `#r-nova`/`#pl-nova`, Sačuvaj `#r-sacuvaj-ik`/`#pl-sacuvaj-ik`, Poništi, Ponovi) + `.alati-alati` (alati dela). `novaRamic` prazni radni sto (Printer i mesta), `nalepiSliku` / `paste` (samo Ramić i Printer, editor ima svoj Ctrl+V za elemente) šalju sliku kroz `posaljiFajlove`; `ukloni` više ne bira sledeću sliku iz reda.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
 ## Desni klik (1.11.0)
