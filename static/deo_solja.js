@@ -42,11 +42,12 @@ function sSolja3d(){
   }
   S3.gotovo=true;
   const mere=(PL.sol&&PL.sol.solja)||{precnik:82,visina:96};
+  const PXC=80;   // px po cm teksture (oštro i na celom ekranu)
   const mesto=$('#solja3d'), R=mere.precnik/20, H=mere.visina/10, OBIM=2*Math.PI*R;   // cm
   const rend=new THREE.WebGLRenderer({antialias:true,alpha:true}); rend.setPixelRatio(devicePixelRatio); mesto.prepend(rend.domElement);
   const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,.1,100); cam.position.set(0,4,33); cam.lookAt(0,-.3,0);
   sc.add(new THREE.HemisphereLight(0xffffff,0x8a7a6a,1.0)); const sv=new THREE.DirectionalLight(0xffffff,.35); sv.position.set(6,10,14); sc.add(sv);
-  const tex=document.createElement('canvas'); tex.width=Math.round(OBIM*40); tex.height=Math.round(H*40); const tg=tex.getContext('2d');
+  const tex=document.createElement('canvas'); tex.width=Math.round(OBIM*PXC); tex.height=Math.round(H*PXC); const tg=tex.getContext('2d');
   const ct=new THREE.CanvasTexture(tex); ct.anisotropy=4;
   const grupa=new THREE.Group(); sc.add(grupa);
   const bela=c=>new THREE.MeshLambertMaterial({color:c});
@@ -61,9 +62,9 @@ function sSolja3d(){
   S3.osvezi=()=>{       // papir je centriran naspram drške; visina papira i šolje se poravnaju po sredini
     if(!plCv || !plSol()) return;
     tg.fillStyle='#fff'; tg.fillRect(0,0,tex.width,tex.height);
-    const ceka=!!plCv.isRendering, sl=plCv.toCanvasElement(Math.min(2, (210/10*40)/(plW()*PL.zum)));
+    const ceka=!!plCv.isRendering, sl=plCv.toCanvasElement(Math.min(4, (210/10*PXC)/(plW()*PL.zum)));
     if(ceka) plCv.requestRenderAll();                // toCanvasElement otkaže zakazano crtanje platna
-    tg.drawImage(sl,0,0,sl.width,sl.height,(OBIM/2-21/2)*40,(H-10)/2*40,21*40,10*40);
+    tg.drawImage(sl,0,0,sl.width,sl.height,(OBIM/2-21/2)*PXC,(H-10)/2*PXC,21*PXC,10*PXC);
     ct.needsUpdate=true;
   };
   S3.zakazi=()=>{ if(S3.tajmer) return; S3.tajmer=setTimeout(()=>{ S3.tajmer=null; S3.osvezi(); },120); };
@@ -72,10 +73,22 @@ function sSolja3d(){
   mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.2,Math.min(1.2,vuk.rx+(e.clientY-vuk.y)*.01)); });
   mesto.addEventListener('pointerup',()=>vuk=null);
   mesto.querySelectorAll('[data-u]').forEach(b=> b.onclick=()=>{ cilj=Math.PI+(+b.dataset.u)*Math.PI*.42; });
+  let dalj=33;
+  const ceo=on=>{ mesto.classList.toggle('ceo', on);
+    $('#solja3d-ceo use').setAttribute('href', on?'#i-umanji':'#i-ceo');
+    $('#solja3d-ceo').dataset.savet = on ? 'Zatvori ceo ekran (Esc)' : 'Ceo ekran (Esc zatvara)';
+    if(!on){ dalj=33; } S3.velicina(); };
+  S3.ceo=ceo;
+  $('#solja3d-ceo').onclick=()=> ceo(!mesto.classList.contains('ceo'));
+  mesto.addEventListener('dblclick',e=>{ if(!e.target.closest('button')) ceo(!mesto.classList.contains('ceo')); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && mesto.classList.contains('ceo')){ e.preventDefault(); e.stopPropagation(); ceo(false); } }, true);
+  mesto.addEventListener('wheel',e=>{ if(!mesto.classList.contains('ceo')) return; e.preventDefault();
+    dalj=Math.max(16,Math.min(60,dalj*(e.deltaY>0?1.1:1/1.1))); }, {passive:false});
   S3.velicina=()=>{ const w=mesto.clientWidth,h=mesto.clientHeight; if(!w||!h) return; rend.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); };
   new ResizeObserver(S3.velicina).observe(mesto); S3.velicina();
   (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja') return;
     if(cilj!==null){ rotY+=(cilj-rotY)*.12; if(Math.abs(cilj-rotY)<.002) cilj=null; }
+    cam.position.set(0,4*dalj/33,dalj); cam.lookAt(0,-.3,0);
     grupa.rotation.y=rotY; grupa.rotation.x=rotX; rend.render(sc,cam); })();
   S3.osvezi();
 }

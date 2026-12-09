@@ -128,6 +128,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `_je_solja_stampac`: Ramić, Printer i kontrolni list odbijaju štampač za šolje. Prepoznavanje po imenu je „L8050“, ne „8050“ (L18050 je Ramićev).
 - Od 1.8.1 Šolja nema svoj crtač: isti editor, scena i `prelom.crtaj_stranu` kao Prelom. Rute `/api/solja*` nose `dok` (ne `dizajn`).
 - Kursor pri kucanju (1.14.2): Fabric tada stavlja `text` na celo platno, a Windowsov I-kursor (obrnute boje) zna da nestane preko platna u WebView2; `plKursorTeksta` menja ga svojim SVG kursorom (crn, bela ivica).
+- 3D ceo prozor (1.17.0): klasa `.ceo` na `#solja3d` (position:fixed), `S3.ceo`, Esc u capture fazi samo dok je otvoren; točkić menja `dalj` kamere. Tekstura `PXC` = 80 px/cm.
 - 3D tekstura je `plCv.toCanvasElement`; Fabricov `toDataURL`/`toCanvasElement` otkaže zakazano crtanje platna — zato `plSlicica` i provera `isRendering` (inače platno ostane prazno).
 
 ## Prelom — zamke

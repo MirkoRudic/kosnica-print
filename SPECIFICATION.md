@@ -59,7 +59,7 @@ Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibraci
 Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje). Sredina papira je strana naspram drške, krajevi su kod drške. Šolja privremeno Ø 8,2 × 9,6 cm (Mirko meri).
 - **Editor je isti kao u Prelomu** (§7): alati, kartica Element, Poništi/Ponovi, prečice, fontovi. Razlike: format je stalan, nema napusta ni poleđine.
 - Kartice: **Element**; **Strana** (boja pozadine, „bez boje“ vraća čist papir; sigurna zona 1 cm); **Tabak** (komada na tabaku 1–3 po šablonu, marke za sečenje).
-- Ispod kartica je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno. Ispod nje „Sačuvaj pripremu“ i „Dodaj u korpu“, pa komada (− N +) i Štampaj.
+- Ispod kartica je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno. Dugme gore desno (ili dupli klik) otvara je **preko celog prozora**, gde točkić približava/udaljava; isto dugme ili Esc vraća. Ispod nje „Sačuvaj pripremu“ i „Dodaj u korpu“, pa komada (− N +) i Štampaj.
 - PNG sa providnom pozadinom ostaje providan (nema belog kvadrata).
 - **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app. **Ramić, Printer i Prelom ne štampaju na L8050.**
 - „Sačuvaj pripremu“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno). Šolja iz 1.7.0 se otvara i prebaci u nove elemente.
