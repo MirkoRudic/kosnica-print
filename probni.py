@@ -21,10 +21,10 @@ def _staje(w: float, h: float, margina: float = MARGINA) -> tuple[int, int]:
     return k, r
 
 
-def raspored(w: float, h: float, popuni: bool) -> dict:
+def raspored(w: float, h: float, popuni: bool, umanji: bool = False) -> dict:
     """Mesta komada na uspravnom A4: {"mesta": [[x, y, w, h], ...], "okrenut": bool, "umanjen": bool}.
-    Ceo list = najviše komada (uspravno ili okrenuto); inače jedan na sredini. Uvek 1 : 1: komad veći od lista
-    ide na sredinu u pravoj veličini, a ivice (napust) padaju van lista."""
+    Ceo list = najviše komada (uspravno ili okrenuto); inače jedan na sredini. Uvek 1 : 1; komad veći od A4
+    (i okrenut) je `vece` i štampa se samo umanjen (`umanji`), posle pitanja."""
     if w >= LIST[0] - 0.5 and h >= LIST[1] - 0.5 and abs(w - LIST[0]) < 1 and abs(h - LIST[1]) < 1:
         return {"mesta": [[0.0, 0.0, LIST[0], LIST[1]]], "okrenut": False, "umanjen": False}   # ceo A4 (Printer)
     # sa marginom, osim kad bez nje staje više (šolja 210 mm je široka kao list: rub štampača odseče malo)
@@ -34,10 +34,13 @@ def raspored(w: float, h: float, popuni: bool) -> dict:
     okrenut = n_o > n_u or (n_u == 0 and n_o > 0)
     cw, ch = (h, w) if okrenut else (w, h)
     umanjen = False                              # uvek 1 : 1, nikad se ne umanjuje
-    if max(n_u, n_o) == 0:                       # veće od lista (npr. A4 sa napustom): jedan, na sredini, ivice padaju van lista
-        okrenut = (w > h) != (LIST[0] > LIST[1]) and h <= LIST[0] + 2 * DO_IVICE
+    if max(n_u, n_o) == 0:                       # veće od A4 (A3 i više): 1 : 1 ne može; uz `umanji` se smanji da stane
+        okrenut = (w > h) != (LIST[0] > LIST[1])
         cw, ch = (h, w) if okrenut else (w, h)
-        return {"mesta": [[(LIST[0] - cw) / 2, (LIST[1] - ch) / 2, cw, ch]], "okrenut": okrenut, "umanjen": False,
+        if umanji:
+            k = min(LIST[0] / cw, LIST[1] / ch)
+            cw, ch, umanjen = cw * k, ch * k, True
+        return {"mesta": [[(LIST[0] - cw) / 2, (LIST[1] - ch) / 2, cw, ch]], "okrenut": okrenut, "umanjen": umanjen,
                 "vece": True}
     k, r = _staje(cw, ch, marg)
     if not popuni:
@@ -52,9 +55,9 @@ def raspored(w: float, h: float, popuni: bool) -> dict:
     return {"mesta": mesta, "okrenut": okrenut, "umanjen": umanjen}
 
 
-def komadi(slika: Image.Image, w: float, h: float, popuni: bool) -> tuple[list, dict]:
+def komadi(slika: Image.Image, w: float, h: float, popuni: bool, umanji: bool = False) -> tuple[list, dict]:
     """[(slika, [x, y, w, h] mm), ...] za uspravan A4 i raspored."""
-    R = raspored(w, h, popuni)
+    R = raspored(w, h, popuni, umanji)
     sl = slika.convert("RGB")
     if R["okrenut"]:
         sl = sl.rotate(90, expand=True)

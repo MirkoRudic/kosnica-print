@@ -20,10 +20,14 @@ class RasporedTest(unittest.TestCase):
         self.assertFalse(R["umanjen"]); self.assertEqual(len(R["mesta"]), 3)
         self.assertEqual([m[1] for m in R["mesta"]], [0, 100, 200])
 
-    def test_vece_od_lista_ostaje_1_na_1(self):
-        R = probni.raspored(216, 303, True)                     # A4 sa napustom 3 mm
-        self.assertFalse(R["umanjen"]); self.assertTrue(R["vece"])
-        self.assertEqual(R["mesta"], [[-3.0, -3.0, 216, 303]])
+    def test_vece_od_a4_samo_umanjeno(self):
+        R = probni.raspored(297, 420, True)                     # A3
+        self.assertTrue(R["vece"]); self.assertFalse(R["umanjen"])
+        R = probni.raspored(420, 297, True, umanji=True)        # položen A3: okrene se i umanji na A4
+        self.assertTrue(R["umanjen"] and R["okrenut"])
+        x, y, w, h = R["mesta"][0]
+        self.assertLessEqual(w, 210.01); self.assertLessEqual(h, 297.01)
+        self.assertFalse(probni.raspored(210, 297, False).get("vece"))   # A4 letak (bez napusta) staje 1 : 1
 
 
 class PregledTest(unittest.TestCase):

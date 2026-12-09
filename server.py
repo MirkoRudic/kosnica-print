@@ -446,12 +446,16 @@ def obrisi(sid):
 
 
 # ------------------------------------------------------------- probni otisak (1.23.0)
-def _probni_stavke(modul: str, sid: str | None, popuni: bool) -> tuple[list, dict]:
+def _probni_stavke(modul: str, sid: str | None, popuni: bool, umanji: bool = False) -> tuple[list, dict]:
     """Tekući dizajn dela app kao komad prave mere, raspoređen na uspravan A4 (probni.raspored)."""
     if modul in ("prelom", "solja"):
         d = _solja_dizajn() if modul == "solja" else _prelom_dok()
         sl = prelom.iscrtaj(prelom.pdf_komada(d, _prelom_slika), 300)[0]
-        return probni.komadi(sl, d["format"]["w"] + 2 * d["napust"], d["format"]["h"] + 2 * d["napust"], popuni)
+        n, W, H = d["napust"], d["format"]["w"], d["format"]["h"]
+        if n:                                    # gotov komad, bez napusta (A4 letak staje na A4)
+            kx, ky = sl.width / (W + 2 * n), sl.height / (H + 2 * n)
+            sl = sl.crop((round(n * kx), round(n * ky), round((n + W) * kx), round((n + H) * ky)))
+        return probni.komadi(sl, W, H, popuni, umanji)
     if modul == "printer":
         ids, sid2 = _printer_ids({"sid": sid})
         pp, listovi = _printer_listovi(ids, sid2)
@@ -473,14 +477,15 @@ def _probni_stavke(modul: str, sid: str | None, popuni: bool) -> tuple[list, dic
     p = _pod(SLIKE[sid]["pod"])
     p.dpi = 300
     im, _ = pripremi(SLIKE[sid]["putanja"], r, p)
-    return probni.komadi(im, r.puna_s, r.puna_v, popuni)
+    return probni.komadi(im, r.puna_s, r.puna_v, popuni, umanji)
 
 
 @app.get("/api/probni/pregled")
 def probni_pregled():
     """List probnog otiska kao slika, za prozor pre štampe."""
     try:
-        stavke, R = _probni_stavke(_modul(), request.args.get("sid"), request.args.get("popuni") == "1")
+        stavke, R = _probni_stavke(_modul(), request.args.get("sid"), request.args.get("popuni") == "1",
+                                   request.args.get("umanji") == "1")
     except ValueError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 400
     b = io.BytesIO()
@@ -502,9 +507,11 @@ def probni_stampaj():
     t = request.get_json(force=True, silent=True) or {}
     modul = _modul()
     try:
-        stavke, _ = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")))
+        stavke, R = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")), bool(t.get("umanji")))
     except ValueError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 400
+    if R.get("vece") and not R.get("umanjen"):
+        return jsonify({"ok": False, "vece": True, "poruka": "Veće od A4."}), 400
     d = profili.ucitaj()
     ime, _, ulaz = _cilj(d)
     if _je_solja_stampac(d, ime):

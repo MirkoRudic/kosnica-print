@@ -625,29 +625,32 @@ async function duplikatSlike(t){   // ista slika sa istim podešavanjima, kao no
   TEKUCA=x.id; crtajRed(); osveziPresete();
 }
 /* probni otisak (1.23.0): tekući dizajn na običan A4 (L18050), jedan na sredini ili ceo list — isto u svim delovima */
+let PROBNI_UMANJI=false;
 async function probniPregled(){
   const pop=$('#probni-popuni').checked?1:0;
   try{
-    const r=await fetch('/api/probni/pregled?popuni='+pop+'&sid='+(TEKUCA||''));
+    const r=await fetch('/api/probni/pregled?popuni='+pop+'&umanji=1&sid='+(TEKUCA||''));
     if(!r.ok){ const j=await r.json().catch(()=>({})); $('#dij-probni').close(); poruka(j.poruka||'Nema šta da se odštampa.'); return; }
-    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Vece')==='1';
+    PROBNI_UMANJI = r.headers.get('X-Vece')==='1';          // veće od A4: nema 1 : 1, samo umanjeno (pita se dugmetom)
+    $('#probni-vece').hidden=!PROBNI_UMANJI;
+    $('#probni-popuni').closest('label').hidden=PROBNI_UMANJI;
+    $('#probni-da').textContent = PROBNI_UMANJI ? 'Odštampaj umanjeno na A4' : 'Odštampaj';
     $('#probni-slika').src=URL.createObjectURL(await r.blob());
-    $('#probni-kom').textContent=n+' kom na listu'+' · 1 : 1'+(um?' · veće od lista, ivice ostaju van':'');
   }catch(e){}
 }
 async function otvoriProbni(){
   if(ED()){ plSnimi(false); await plSnimi(true); }
   else if(!tekuca() && MODUL!=='printer'){ poruka('Na radnom stolu nema slike.'); return; }
   try{ $('#probni-popuni').checked = localStorage.getItem('kp-probni-'+MODUL)==='1'; }catch(e){}
-  $('#probni-slika').removeAttribute('src'); $('#probni-kom').textContent='';
+  $('#probni-slika').removeAttribute('src'); $('#probni-vece').hidden=true;
   $('#dij-probni').showModal(); probniPregled();
 }
 $('#probni-popuni').onchange=()=>{ try{ localStorage.setItem('kp-probni-'+MODUL, $('#probni-popuni').checked?'1':'0'); }catch(e){} probniPregled(); };
 $('#probni-ne').onclick=()=> $('#dij-probni').close();
 $('#probni-da').onclick=async ()=>{
   const b=$('#probni-da'); b.disabled=true; b.textContent='Šaljem…';
-  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
-  b.disabled=false; b.textContent='Odštampaj';
+  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, umanji:PROBNI_UMANJI, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
+  b.disabled=false;
   $('#dij-probni').close();
   poruka(r && r.ok ? 'Probni otisak je poslat na štampač.' : ((r&&r.poruka)||'Nije odštampano.'), 'Probni otisak');
 };

@@ -102,6 +102,19 @@ function sSolja3d(){
   mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.5,Math.min(1.5,vuk.rx+(e.clientY-vuk.y)*.01)); });
   mesto.addEventListener('pointerup',()=>vuk=null);
   const POGLED={spreda:[Math.PI,.12], pozadi:[0,.12], desno:[Math.PI/2,.12], levo:[Math.PI*1.5,.12], gore:[null,1.5], dole:[null,-1.5], kuca:[Math.PI-.55,.42]};   // početni: 3/4 pogled odozgo, kao u slajseru
+  // kocka pogleda se i vuče mišem (okreće šolju); kratak klik bez pomeranja bira stranu
+  $('#kocka').addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    const p0={x:e.clientX, y:e.clientY, ry:rotY, rx:rotX}; let pomeren=false;
+    const mic=ev=>{ const dx=ev.clientX-p0.x, dy=ev.clientY-p0.y;
+      if(!pomeren && Math.hypot(dx,dy)<4) return;
+      pomeren=true; cilj=null; ciljX=null;
+      rotY=p0.ry+dx*.02; rotX=Math.max(-1.5,Math.min(1.5,p0.rx+dy*.015)); };
+    const kraj=ev=>{ window.removeEventListener('pointermove',mic); window.removeEventListener('pointerup',kraj);
+      if(pomeren){ const zaustavi=c=>{ c.stopPropagation(); c.preventDefault(); window.removeEventListener('click',zaustavi,true); };
+        window.addEventListener('click',zaustavi,true); setTimeout(()=>window.removeEventListener('click',zaustavi,true),0); } };
+    window.addEventListener('pointermove',mic); window.addEventListener('pointerup',kraj);
+  });
   mesto.querySelectorAll('[data-v]').forEach(b=> b.onclick=()=>{       // kocka pogleda: najkraćim putem do strane
     const [y,x]=POGLED[b.dataset.v];
     if(y!==null){ const d=((y-rotY)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; cilj=rotY+d; }

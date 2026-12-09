@@ -27,7 +27,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 /* UI27: interfejs se ne obeležava mišem; samo polja, dnevnik i poruke */
-body{-webkit-user-select:none;user-select:none}
+body,dialog,.aw-menu,.broj-pop,.font-pop{-webkit-user-select:none;user-select:none}   /* UI27: dijalozi su u gornjem sloju i ne nasleđuju od body */
 input,textarea,[contenteditable],.dnev-telo,dialog .poruka{-webkit-user-select:text;user-select:text}
 body{margin:0;overflow:hidden;
   font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -172,7 +172,7 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .kocka-vid{display:none;position:absolute;right:22px;bottom:18px;z-index:2;flex-direction:column;align-items:center;gap:10px}
 .solja3d.ceo .kocka-vid{display:flex}
 .kocka-vid .kuca{position:static}
-.kocka{width:64px;height:64px;position:relative;transform-style:preserve-3d;margin:14px}
+.kocka{width:64px;height:64px;position:relative;transform-style:preserve-3d;margin:14px;touch-action:none;cursor:grab}
 .kocka-vid{perspective:420px}
 .kocka button{position:absolute;inset:0;width:64px;height:64px;display:grid;place-items:center;font:600 9px/1 'IBM Plex Sans',sans-serif;letter-spacing:.06em;
   color:#222221;background:rgba(241,237,227,.94);border:1px solid rgba(34,34,33,.35);cursor:pointer;backface-visibility:hidden;padding:0}

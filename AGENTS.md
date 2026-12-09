@@ -82,7 +82,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 | **UI12/P9** | (01.12.2026) u Podešavanjima nema „O programu“ ni „Deinstaliraj“ — app se ne deli van radionice (dodaje se uz P8). |
 | **UI17** | (01.12.2026) Ramić i Printer imaju Poništi/Ponovi samo za podešavanja slike, u memoriji dok je slika otvorena (1.9.0); Prelom i Šolja po strani (1.8.0). |
 | **P11** | (01.12.2026) gašenje preko `os._exit` (WebView2 nit); posle svake izmene stanja se odmah čuva (red, profili), pa atexit nije potreban. |
-| **UI27** | (07.12.2026) primenjeno u `deo_glava.html` (body `user-select:none`, izuzeci polja, dnevnik, poruke u dijalozima) i Ctrl+A van polja ne radi ništa. |
+| **UI27** | (07.12.2026) primenjeno u `deo_glava.html` (body i, od 1.23.3, `dialog`/`.aw-menu`/`.broj-pop`/`.font-pop` `user-select:none` — `<dialog>` je u gornjem sloju i ne nasleđuje od body, izuzeci polja, dnevnik, poruke u dijalozima) i Ctrl+A van polja ne radi ništa. |
 | **UI4** | dopuna: izvorni `<select>` i `input type=color` ostaju (Windows izbor boje); `title=` samo na bojicama palete i putanji biblioteke. |
 
 ## Usaglašenost delova app (1.8.2)

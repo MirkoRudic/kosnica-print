@@ -27,7 +27,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 /* UI27: interfejs se ne obeležava mišem; samo polja, dnevnik i poruke */
-body{-webkit-user-select:none;user-select:none}
+body,dialog,.aw-menu,.broj-pop,.font-pop{-webkit-user-select:none;user-select:none}   /* UI27: dijalozi su u gornjem sloju i ne nasleđuju od body */
 input,textarea,[contenteditable],.dnev-telo,dialog .poruka{-webkit-user-select:text;user-select:text}
 body{margin:0;overflow:hidden;
   font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -172,7 +172,7 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .kocka-vid{display:none;position:absolute;right:22px;bottom:18px;z-index:2;flex-direction:column;align-items:center;gap:10px}
 .solja3d.ceo .kocka-vid{display:flex}
 .kocka-vid .kuca{position:static}
-.kocka{width:64px;height:64px;position:relative;transform-style:preserve-3d;margin:14px}
+.kocka{width:64px;height:64px;position:relative;transform-style:preserve-3d;margin:14px;touch-action:none;cursor:grab}
 .kocka-vid{perspective:420px}
 .kocka button{position:absolute;inset:0;width:64px;height:64px;display:grid;place-items:center;font:600 9px/1 'IBM Plex Sans',sans-serif;letter-spacing:.06em;
   color:#222221;background:rgba(241,237,227,.94);border:1px solid rgba(34,34,33,.35);cursor:pointer;backface-visibility:hidden;padding:0}
@@ -1044,7 +1044,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <div class="dij-telo">
     <div class="probni-list"><img id="probni-slika" alt=""></div>
     <label class="cek"><input type="checkbox" id="probni-popuni"> Popuni ceo list</label>
-    <span class="mono" id="probni-kom"></span>
+    <p class="poruka" id="probni-vece" hidden>Veće od A4: štampa se umanjeno.</p>
   </div>
   <div class="dij-dno">
     <button class="sporedno" id="probni-ne">Odustani</button>
@@ -1946,29 +1946,32 @@ async function duplikatSlike(t){   // ista slika sa istim podešavanjima, kao no
   TEKUCA=x.id; crtajRed(); osveziPresete();
 }
 /* probni otisak (1.23.0): tekući dizajn na običan A4 (L18050), jedan na sredini ili ceo list — isto u svim delovima */
+let PROBNI_UMANJI=false;
 async function probniPregled(){
   const pop=$('#probni-popuni').checked?1:0;
   try{
-    const r=await fetch('/api/probni/pregled?popuni='+pop+'&sid='+(TEKUCA||''));
+    const r=await fetch('/api/probni/pregled?popuni='+pop+'&umanji=1&sid='+(TEKUCA||''));
     if(!r.ok){ const j=await r.json().catch(()=>({})); $('#dij-probni').close(); poruka(j.poruka||'Nema šta da se odštampa.'); return; }
-    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Vece')==='1';
+    PROBNI_UMANJI = r.headers.get('X-Vece')==='1';          // veće od A4: nema 1 : 1, samo umanjeno (pita se dugmetom)
+    $('#probni-vece').hidden=!PROBNI_UMANJI;
+    $('#probni-popuni').closest('label').hidden=PROBNI_UMANJI;
+    $('#probni-da').textContent = PROBNI_UMANJI ? 'Odštampaj umanjeno na A4' : 'Odštampaj';
     $('#probni-slika').src=URL.createObjectURL(await r.blob());
-    $('#probni-kom').textContent=n+' kom na listu'+' · 1 : 1'+(um?' · veće od lista, ivice ostaju van':'');
   }catch(e){}
 }
 async function otvoriProbni(){
   if(ED()){ plSnimi(false); await plSnimi(true); }
   else if(!tekuca() && MODUL!=='printer'){ poruka('Na radnom stolu nema slike.'); return; }
   try{ $('#probni-popuni').checked = localStorage.getItem('kp-probni-'+MODUL)==='1'; }catch(e){}
-  $('#probni-slika').removeAttribute('src'); $('#probni-kom').textContent='';
+  $('#probni-slika').removeAttribute('src'); $('#probni-vece').hidden=true;
   $('#dij-probni').showModal(); probniPregled();
 }
 $('#probni-popuni').onchange=()=>{ try{ localStorage.setItem('kp-probni-'+MODUL, $('#probni-popuni').checked?'1':'0'); }catch(e){} probniPregled(); };
 $('#probni-ne').onclick=()=> $('#dij-probni').close();
 $('#probni-da').onclick=async ()=>{
   const b=$('#probni-da'); b.disabled=true; b.textContent='Šaljem…';
-  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
-  b.disabled=false; b.textContent='Odštampaj';
+  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, umanji:PROBNI_UMANJI, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
+  b.disabled=false;
   $('#dij-probni').close();
   poruka(r && r.ok ? 'Probni otisak je poslat na štampač.' : ((r&&r.poruka)||'Nije odštampano.'), 'Probni otisak');
 };
@@ -3463,6 +3466,19 @@ function sSolja3d(){
   mesto.addEventListener('pointermove',e=>{ if(!vuk) return; rotY=vuk.ry+(e.clientX-vuk.x)*.012; rotX=Math.max(-1.5,Math.min(1.5,vuk.rx+(e.clientY-vuk.y)*.01)); });
   mesto.addEventListener('pointerup',()=>vuk=null);
   const POGLED={spreda:[Math.PI,.12], pozadi:[0,.12], desno:[Math.PI/2,.12], levo:[Math.PI*1.5,.12], gore:[null,1.5], dole:[null,-1.5], kuca:[Math.PI-.55,.42]};   // početni: 3/4 pogled odozgo, kao u slajseru
+  // kocka pogleda se i vuče mišem (okreće šolju); kratak klik bez pomeranja bira stranu
+  $('#kocka').addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    const p0={x:e.clientX, y:e.clientY, ry:rotY, rx:rotX}; let pomeren=false;
+    const mic=ev=>{ const dx=ev.clientX-p0.x, dy=ev.clientY-p0.y;
+      if(!pomeren && Math.hypot(dx,dy)<4) return;
+      pomeren=true; cilj=null; ciljX=null;
+      rotY=p0.ry+dx*.02; rotX=Math.max(-1.5,Math.min(1.5,p0.rx+dy*.015)); };
+    const kraj=ev=>{ window.removeEventListener('pointermove',mic); window.removeEventListener('pointerup',kraj);
+      if(pomeren){ const zaustavi=c=>{ c.stopPropagation(); c.preventDefault(); window.removeEventListener('click',zaustavi,true); };
+        window.addEventListener('click',zaustavi,true); setTimeout(()=>window.removeEventListener('click',zaustavi,true),0); } };
+    window.addEventListener('pointermove',mic); window.addEventListener('pointerup',kraj);
+  });
   mesto.querySelectorAll('[data-v]').forEach(b=> b.onclick=()=>{       // kocka pogleda: najkraćim putem do strane
     const [y,x]=POGLED[b.dataset.v];
     if(y!==null){ const d=((y-rotY)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI; cilj=rotY+d; }
