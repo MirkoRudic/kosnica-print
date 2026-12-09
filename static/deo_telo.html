@@ -64,12 +64,23 @@ __SPRAJT__
           <span class="razmak"></span>
           <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
           <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" id="r-zum-manje" aria-label="Umanji">−</button>
-          <button class="mini mono" id="r-zum" data-savet="Uklopi (Ctrl+0)">100%</button>
-          <button class="mini" id="r-zum-vise" aria-label="Uvećaj">+</button>
         </div>
         <div class="povrs" id="povrs"><canvas id="platno"></canvas></div>
+        <div class="ploca-dno">
+          <div class="grupa-dno">
+            <button class="dugme-dno" data-lin="meni"><svg class="ik"><use href="#i-linije"/></svg>Linije<svg class="ik malo"><use href="#i-dole"/></svg></button>
+            <span class="crtica"></span>
+            <button class="dugme-dno" data-lin="glavna"><svg class="ik"><use href="#i-sigurna"/></svg><span>Sigurna zona</span></button>
+            <button class="dugme-dno" data-lin="mreza"><svg class="ik"><use href="#i-mreza"/></svg>Mreža</button>
+          </div>
+          <div class="grupa-dno">
+            <button class="dugme-dno kv" id="r-uklopi" data-savet="Uklopi (Ctrl+0)" aria-label="Uklopi"><svg class="ik"><use href="#i-uklopi"/></svg></button>
+            <button class="zval mono" id="r-zum"><span>100%</span><svg class="ik malo"><use href="#i-dole"/></svg></button>
+            <button class="dugme-dno kv" id="r-zum-manje" aria-label="Umanji"><svg class="ik"><use href="#i-zum-minus"/></svg></button>
+            <input type="range" class="zum-klizac" id="r-zum-kl" min="0" max="1000" aria-label="Zum">
+            <button class="dugme-dno kv" id="r-zum-vise" aria-label="Uvećaj"><svg class="ik"><use href="#i-zum-plus"/></svg></button>
+          </div>
+        </div>
       </div>
       <div class="scena scena-ed" id="scena-prelom" hidden>
         <div class="alati">
@@ -83,13 +94,24 @@ __SPRAJT__
           <span class="razmak"></span>
           <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
           <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" id="pl-zum-manje" aria-label="Umanji">−</button>
-          <button class="mini mono" id="pl-zum" data-savet="Uklopi (Ctrl+0)">100%</button>
-          <button class="mini" id="pl-zum-vise" aria-label="Uvećaj">+</button>
         </div>
         <div class="povrs pl-povrs" id="pl-povrs"><canvas id="pl-platno"></canvas></div>
         <canvas class="lenjir-ed" id="pl-lenjir"></canvas>
+        <div class="ploca-dno">
+          <div class="grupa-dno">
+            <button class="dugme-dno" data-lin="meni"><svg class="ik"><use href="#i-linije"/></svg>Linije<svg class="ik malo"><use href="#i-dole"/></svg></button>
+            <span class="crtica"></span>
+            <button class="dugme-dno" data-lin="glavna"><svg class="ik"><use href="#i-sigurna"/></svg><span>Sigurna zona</span></button>
+            <button class="dugme-dno" data-lin="mreza"><svg class="ik"><use href="#i-mreza"/></svg>Mreža</button>
+          </div>
+          <div class="grupa-dno">
+            <button class="dugme-dno kv" id="pl-uklopi" data-savet="Uklopi (Ctrl+0)" aria-label="Uklopi"><svg class="ik"><use href="#i-uklopi"/></svg></button>
+            <button class="zval mono" id="pl-zum"><span>100%</span><svg class="ik malo"><use href="#i-dole"/></svg></button>
+            <button class="dugme-dno kv" id="pl-zum-manje" aria-label="Umanji"><svg class="ik"><use href="#i-zum-minus"/></svg></button>
+            <input type="range" class="zum-klizac" id="pl-zum-kl" min="0" max="1000" aria-label="Zum">
+            <button class="dugme-dno kv" id="pl-zum-vise" aria-label="Uvećaj"><svg class="ik"><use href="#i-zum-plus"/></svg></button>
+          </div>
+        </div>
       </div>
     </main>
 

@@ -98,6 +98,13 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Editor: `plMagnet` na `object:moving` (prag `6/PL.zum`), crta `plCrteSredine` u `after:render` samo na glavnom kontekstu (ne u sličici i 3D teksturi), `PL.vod` se briše na `mouse:up`. Ramić/Printer: `magnet(pomak, slob)` u vučenju, crta `crtajVodiceSredine` posle `crtajPlatno`; `krajVuce` crta platno ponovo da crta nestane.
 
+## Ploča dole: linije i zum (1.13.0)
+
+- `.ploca-dno` u obe scene (`#scena`, `#scena-prelom`); `LINIJE_DELA` (ključ, naziv, uzorak, isprekidano, glavna), `lin(k)` čita izbor tekućeg dela (`localStorage` `kp-linije`, podrazumevano sve osim sredine i mreže), `postaviLin`, `osveziLinije`, `popLinije`. Crtanje: `crtajMrezu`; Ramić/Printer u `crtajPlatno`/`crtajPrinter`, editor u `plVodice` i `plLenjir`. `PL.dok.vodice` se više ne koristi.
+- Zum: `zumSad()` (Ramić/Printer 100 % = uklopljeno, editor 100 % = prava veličina), `prikaziZum()` posle `zumPogleda` i `plZumiraj`; dugmad `#r-…`/`#pl-uklopi`, `-zum` (spisak), `-zum-manje/-vise`, `-zum-kl`.
+- Font: `plBirajFont` (lista, `IntersectionObserver` učitava `FontFace` tek kad se red vidi). Caveat u `fontovi/` je statički Regular/Bold izveden iz promenljivog fonta (reportlab ne čita promenljive ose).
+- Šolja: `sigurno` je u dokumentu (podrazumevano 10 mm, `solja.sredi`).
+
 ## Korpa i posao štampe (1.9.0)
 
 - Korpa: `podaci/korpa.json`, ključ po delu app; stavka `{id, kom, naziv, sid}` (Ramić/Printer) ili `{..., dok}` (snimak dokumenta Preloma/Šolje). GET/POST `/api/korpa`; pregledač `KORPA`, `povuciKorpu`, `sacuvajKorpu`, `crtajKorpu`.

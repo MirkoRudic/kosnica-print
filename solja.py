@@ -48,7 +48,7 @@ def sredi(d: dict | None) -> dict:
         d = {"strane": {"lice": {"scena": {"pozadina": d.get("pozadina"), "objekti": []}}},
              "sol": {"kom": d.get("kom"), "linije": d.get("linije", True)}}
     p = prelom.sredi({**d, "format": {"ime": "Šolja", "w": PAPIR[0], "h": PAPIR[1]}, "napust": 0})
-    p["sigurno"] = SIGURNO
+    p["sigurno"] = float(_broj(d.get("sigurno"), SIGURNO, 0, 30))   # menja se u kartici Strana; podrazumevano 10 mm
     p["strane"]["ledja"] = {"scena": {"pozadina": "#FFFFFF", "objekti": []}, "fabric": None}
     s = d.get("sol") if isinstance(d.get("sol"), dict) else {}
     p["sol"] = {"kom": int(_broj(s.get("kom"), 1, 1, MAKS_KOM)), "linije": bool(s.get("linije", True))}

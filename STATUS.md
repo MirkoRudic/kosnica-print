@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.12.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.13.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.13.0): ploča dole na radnoj površini u svim delovima (Linije ▾, glavna linija, Mreža; zum kao PDFactory), magnet na mrežu u editoru, sigurna zona Šolje u kartici Strana (10 mm), izbor fonta sa slovima samog fonta i pretragom, Caveat u Ožiljak fontovima.
 - 09.12 (1.12.0): magnet na sredinu sa tankom roze crtom pri vučenju, u svim delovima.
 - 09.12 (1.11.0): desni klik svuda (kao Canva): editor (kopiraj/nalepi/dupliraj/obriši, redosled, okreni, sredina, zaključaj, uredi tekst, slika: popuni/uklopi/boja), Ramić/Printer platno, Nedavno, korpa; prečice Ctrl+C/X/V/A/L, Ctrl+[ ]. appwindow.js 1.1.
 - 08.12 (1.10.0): svih 12 predloga iz korisničkog pregleda (Mirko „sve može“): pitanje pre zamene nesačuvanog, Nova u editoru, Sačuvaj menja otvorenu + Sačuvaj kao novu, Printer čuva ceo list, slika na mesto prevlačenjem, Pre štampe uvek „Ova priprema“ sa dopunom, Podešavanja bez dugmeta Sačuvaj, izbor rama u Tabaku, format u svojoj orijentaciji, komada u pripremi, zamena slike prevlačenjem, kontrolni list Šolje. Testovi 70/70, QA i nove.py u pregledaču bez grešaka; štampa (kontrolni list Šolje) na Windows-u nije probana.

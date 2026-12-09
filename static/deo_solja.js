@@ -6,7 +6,9 @@
 /* ---------- kartica Strana: pozadina i sigurna zona ---------- */
 function plStranaSolje(t){
   t.innerHTML='<section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
-    +'<hr class="crta"><label class="cek"><input type="checkbox" data-s="vodice" '+(PL.dok.vodice?'checked':'')+'> Prikaži vodice</label>';
+    +'<hr class="crta"><section class="grupa"><span class="nalepnica">Ivice (mm)</span><div class="dvoje">'
+    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="30" step="0.5" data-s="sigurno" value="'+PL.dok.sigurno+'"></label><span></span></div>'
+    +'<p class="poruka">Podrazumevano 10 mm: kraj papira ide kod drške i ivica prese.</p></section>';
 }
 
 /* ---------- kartica Tabak: 1-3 iste šolje na A4, po šablonu ---------- */

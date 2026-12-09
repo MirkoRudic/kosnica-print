@@ -102,6 +102,20 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .aw-menu span{flex:1}
 .aw-menu kbd{font:11px ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--prigusen)}
 .aw-menu hr{border:0;border-top:1px solid var(--ivica);margin:4px 2px}
+/* izbor fonta: svaki font ispisan svojim slovima */
+.pl-font-dugme{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;height:32px;padding:0 8px 0 10px;
+  border:1px solid var(--ivica);border-radius:8px;background:var(--ploca);color:var(--tekst);font-size:15px;cursor:pointer}
+.pl-font-dugme span{overflow:hidden;white-space:nowrap;text-overflow:clip}
+.pl-font-dugme svg{width:12px;height:12px;flex:none;color:var(--prigusen)}
+.font-pop{position:fixed;z-index:1100;display:flex;flex-direction:column;padding:6px;background:var(--ploca);border:1px solid var(--ivica);
+  border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.font-trazi{height:30px;margin-bottom:6px;padding:0 9px;border:1px solid var(--ivica);border-radius:7px;background:var(--papir);color:var(--tekst);font:inherit}
+.font-lista{overflow-y:auto;min-height:0;flex:1}
+.font-lista .font-grupa{padding:8px 8px 3px;font:600 10.5px ui-sans-serif,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--prigusen)}
+.font-lista button{display:block;width:100%;height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--tekst);
+  font-size:17px;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}
+.font-lista button:hover{background:var(--traka)}
+.font-lista button.aktivan{background:color-mix(in srgb,var(--naglasak) 20%,transparent)}
 .list.sveze{outline:2px solid var(--naglasak);outline-offset:-2px}
 .korpa-red{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid transparent}
 .korpa-red:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
@@ -218,6 +232,40 @@ html{overflow-x:hidden}
 #platno.vuce{cursor:grabbing}
 /* traka alata iznad platna: ista u svim delovima app */
 .scena-ed{display:flex;flex-direction:column;place-items:stretch}
+/* ploča dole na radnoj površini: pomoćne linije levo, zum desno (kao PDFactory); ne štampa se ništa od toga */
+.scena-ed{position:relative}
+.ploca-dno{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;
+  pointer-events:none;z-index:4}
+.grupa-dno{display:flex;align-items:center;gap:2px;padding:3px;pointer-events:auto;background:var(--ploca);
+  border:1px solid var(--ivica);border-radius:10px;box-shadow:var(--senka)}
+.dugme-dno{display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid transparent;border-radius:7px;
+  background:transparent;color:var(--prigusen);font-size:12.5px;cursor:pointer;white-space:nowrap}
+.dugme-dno:hover{background:var(--traka);color:var(--tekst)}
+.dugme-dno.ukljuceno{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 18%,transparent);
+  border-color:color-mix(in srgb,var(--naglasak) 32%,transparent)}
+.dugme-dno.kv{width:28px;padding:0;justify-content:center}
+.dugme-dno[hidden]{display:none}
+.grupa-dno .crtica{width:1px;height:18px;background:var(--ivica);margin:0 3px}
+svg.ik.malo{width:12px;height:12px}
+.zval{height:28px;width:84px;padding:0 6px 0 10px;display:flex;align-items:center;justify-content:space-between;color:var(--tekst);
+  background:var(--papir);border:1px solid var(--ivica);border-bottom:2px solid var(--naglasak);border-radius:6px;cursor:pointer}
+.zval svg{color:var(--prigusen)}
+.zum-klizac{-webkit-appearance:none;appearance:none;width:120px;height:28px;margin:0 2px;padding:0;border:0;background:none;cursor:pointer}
+.zum-klizac::-webkit-slider-runnable-track{height:3px;border-radius:2px;
+  background:linear-gradient(to right,var(--naglasak) var(--zp,40%),var(--ivica) var(--zp,40%))}
+.zum-klizac::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--naglasak)}
+.linije-pop{position:fixed;z-index:1100;width:270px;padding:10px;background:var(--ploca);border:1px solid var(--ivica);
+  border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.linije-pop h4{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--prigusen)}
+.linije-pop .red-l{display:flex;align-items:center;justify-content:space-between;min-height:30px;gap:8px}
+.linije-pop label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.linije-pop input{accent-color:var(--naglasak)}
+.linije-pop .uzorak{width:16px;height:0;border-top:1.5px solid}
+.linije-pop .koraci{display:flex;gap:3px;align-items:center}
+.linije-pop .koraci button{height:24px;padding:0 7px;border:1px solid var(--ivica);border-radius:6px;background:transparent;
+  color:var(--prigusen);font:12px ui-monospace,"Cascadia Mono",Consolas,monospace;cursor:pointer}
+.linije-pop .koraci button.aktivan{background:var(--naglasak);border-color:var(--naglasak);color:var(--naglasak-tekst)}
+.linije-pop .napom{margin-top:6px;padding-top:7px;border-top:1px solid var(--ivica);color:var(--prigusen);font-size:12px}
 .alati{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--ivica);flex:none;min-height:43px;box-sizing:border-box}
 .alati .mini{border:1px solid transparent;background:none;color:var(--prigusen);border-radius:7px;cursor:pointer;
   min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 6px}
