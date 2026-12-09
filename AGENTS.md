@@ -25,6 +25,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `static/deo_prelom.js` | editor Preloma i Šolje (Fabric.js, `PL.mod`); `sastavi.py` ga ulepljuje na `// __PRELOM__`. Id-jevi počinju sa `pl-` |
 | `static/fabric.min.js` | Fabric.js 5.3.0 (MIT, `fabric.LICENSE.txt`); učitava se tek kad se otvori Prelom |
 | `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
+| `static/mp4-muxer.js` | mp4-muxer 5.2.2 (MIT, `mp4-muxer.LICENSE.txt`) za MP4 video šolje; učitava se tek pri pravljenju videa |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
 | `biblioteka.py` | drvo fascikli i pripreme |
@@ -167,6 +168,8 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Drvo (1.21.0): gore biblioteka dela (`_koren()`, na ekranu „fascikla sa finalima“), `hr.crta-drveta`, pa Desktop: putanja `@desktop/...` — `_unutar` je preusmeri na `_desktop()` (Windows: registar User Shell Folders, može biti OneDrive), pa sve rute biblioteke rade bez izmena. Sklanjanje radi i za slike. Okviri leve kolone: `.kutija` = `.spisak` + `.kutija-dno` (dugmad ispod spiska).
 
 ## Video šolje (1.20.0)
+
+- 1.22.0: pre pravljenja `/api/solja/video/odrediste` otvara tkinter „Sačuvaj kao“ (`_izbor_fajla`, predlog `<dok.ime> - pregled.mp4`, `app.video_fascikla`), vraća ključ; `/api/solja/video?k=` piše na to mesto (bez ključa → `izlaz/`). Video se pravi kadar po kadar kroz **WebCodecs** (`sKodek`: avc1 High/Main/Baseline, 5 Mb/s) + `static/mp4-muxer.js` (5.2.2, MIT, `Mp4Muxer`), sa zamućenjem pokreta: 6 podkadrova u pola kadra (zatvarač 180°), prosek kroz `globalAlpha=1/(k+1)`. Bez H.264 u WebCodecs: rezerva `MediaRecorder` uživo, bez zamućenja. U Playwright-u sa swiftshaderom traje ~2 min (softverski GL); sa pravom grafikom mnogo brže.
 
 - `S3.video` u `sSolja3d` (1.21.0: 10 s): šolja se crta u providan `WebGLRenderer` 1080×1080, pa se svaki kadar sklapa u platno `sklop` sa `sMmPapir` (milimetarski papir, boja mreže iz brend buka) i `sPotpis` (srce `#i-srce-oziljak` + Saira Stencil One preko `plUcitajFont`); snima se `sklop.captureStream(30)` + `MediaRecorder` (MP4 avc1, inače WebM), 6 s: kamera ide po sferi (azimut 2 kruga sa ubrzanjem, elevacija 4° → 30° → nazad, blag nagib i pomeranje cilja), prilaz 0–30 %; šolja stoji (`grupa.rotation` = π, 0); senka ispod šolje se doda samo za snimanje (1.20.1). Glavna petlja ne crta dok `S3.snima`. Server `/api/solja/video` čuva u `izlaz/`, pregledač otvara `/api/preuzmi`.
 

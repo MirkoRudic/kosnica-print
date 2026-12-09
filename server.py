@@ -587,14 +587,76 @@ def kontrolni():
     return jsonify({"ime": ime, "putanja": put})
 
 
+_VIDEO_ODREDISTA: dict = {}
+
+
+def _izbor_fajla(naslov: str, pocetak: str, ime: str) -> tuple[str | None, str | None]:
+    """Sistemski prozor „Sačuvaj kao“ -> (putanja ili None ako je otkazano, greška)."""
+    rezultat = {}
+
+    def dijalog():
+        try:
+            import tkinter
+            from tkinter import filedialog
+            k = tkinter.Tk()
+            k.withdraw()
+            k.attributes("-topmost", True)
+            p = filedialog.asksaveasfilename(title=naslov, initialdir=pocetak, initialfile=ime,
+                                             defaultextension=".mp4", filetypes=[("MP4 video", "*.mp4")])
+            k.destroy()
+            rezultat["put"] = p or None
+        except Exception as e:
+            rezultat["greska"] = str(e)
+
+    n = threading.Thread(target=dijalog)
+    n.start()
+    n.join(timeout=300)
+    return rezultat.get("put"), rezultat.get("greska")
+
+
+@app.post("/api/solja/video/odrediste")
+def solja_video_odrediste():
+    """Pre pravljenja videa: gde da se sačuva (predlog: ime pripreme, poslednja fascikla videa ili Desktop)."""
+    t = request.get_json(force=True, silent=True) or {}
+    ime = biblioteka._bezbedno(str(t.get("ime") or "Šolja - pregled"))[:120] + ".mp4"
+    a = profili.app_iz(profili.ucitaj())
+    pocetak = a.get("video_fascikla") if a.get("video_fascikla") and os.path.isdir(a["video_fascikla"]) else _desktop()
+    put, greska = _izbor_fajla("Sačuvaj video za pregled", pocetak, ime)
+    if greska:
+        dnevnik.upisi("solja video", "izbor mesta nije uspeo", razlog=greska)
+        return jsonify({"ok": False, "poruka": "Sistemski prozor za čuvanje nije dostupan; video ide u izlaz."})
+    if not put:
+        return jsonify({"ok": False, "otkazano": True})
+    put = os.path.normpath(put)
+    if not put.lower().endswith(".mp4"):
+        put += ".mp4"
+    with profili.BRAVA:
+        d = profili.ucitaj()
+        profili.app_iz(d)["video_fascikla"] = os.path.dirname(put)
+        profili.sacuvaj(d)
+    k = uuid.uuid4().hex[:12]
+    _VIDEO_ODREDISTA[k] = put
+    return jsonify({"ok": True, "kljuc": k, "put": put})
+
+
 @app.post("/api/solja/video")
 def solja_video():
-    """Video šolje za pregled (snima ga pregledač iz 3D pogleda); čuva se u izlaz, kao PDF."""
+    """Video šolje za pregled (pravi ga pregledač iz 3D pogleda): na izabrano mesto, inače u izlaz."""
     tip = (request.content_type or "").lower()
     nast = ".mp4" if "mp4" in tip else ".webm" if "webm" in tip else None
     podaci = request.get_data()
     if not nast or not podaci or len(podaci) > 200 * 1024 * 1024:
         return jsonify({"ok": False, "poruka": "Video nije snimljen."}), 400
+    put = _VIDEO_ODREDISTA.pop(request.args.get("k") or "", None)
+    if put:
+        put = os.path.splitext(put)[0] + nast
+        try:
+            with open(put, "wb") as f:
+                f.write(podaci)
+            dnevnik.upisi("solja video", put, bajtova=len(podaci))
+            return jsonify({"ok": True, "put": put})
+        except OSError as e:
+            dnevnik.greska("solja video", e, "upis u " + put)
     ime = "solja_pregled_%s%s" % (time.strftime("%Y%m%d_%H%M%S"), nast)
     os.makedirs(IZLAZ, exist_ok=True)
     with open(os.path.join(IZLAZ, ime), "wb") as f:

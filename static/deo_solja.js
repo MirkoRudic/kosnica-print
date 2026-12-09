@@ -33,6 +33,14 @@ function plPoljeSolje(i){
 
 /* ---------- 3D šolja (three.js, lokalno /static/three.min.js); vrti se mišem ---------- */
 const S3={};
+async function sKodek(W, FPS){   // H.264 preko WebCodecs, ako ga ovaj prozor ima (High, pa Main, pa Baseline)
+  if(!window.VideoEncoder) return null;
+  for(const codec of ['avc1.640028','avc1.4d0028','avc1.420028']){
+    const k={codec, width:W, height:W, bitrate:5e6, framerate:FPS, avc:{format:'avc'}};
+    try{ if((await VideoEncoder.isConfigSupported(k)).supported) return k; }catch(e){}
+  }
+  return null;
+}
 function sMmPapir(W, mm){     // milimetarski papir (boja mreže iz brend buka, kao .mm u dizajnu šolje)
   const c=document.createElement('canvas'); c.width=c.height=W; const g=c.getContext('2d');
   g.fillStyle='#FFFFFF'; g.fillRect(0,0,W,W);
@@ -109,26 +117,27 @@ function sSolja3d(){
   S3.velicina=()=>{ const w=mesto.clientWidth,h=mesto.clientHeight; if(!w||!h) return; rend.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); };
   new ResizeObserver(S3.velicina).observe(mesto); S3.velicina();
   S3.video=async ()=>{
-    /* 10 s, 1080×1080: kamera priđe šolji, pa je mirno obiđe (sve brže); pozadina milimetarski papir,
-       dole desno potpis po brend buku (srce sa ožiljkom, Saira Stencil One). Šolja se crta u posebno platno,
-       pa se sklapa sa pozadinom i potpisom u platno koje se snima. */
+    /* 10 s, 1080×1080: kamera priđe šolji, pa je mirno obiđe (sve brže) i završi spreda; pozadina milimetarski papir,
+       dole desno potpis po brend buku. Prvo se bira gde se čuva (ime = ime pripreme), pa se pravi video:
+       WebCodecs kadar po kadar sa zamućenjem pokreta (6 podkadrova, zatvarač 180°) → MP4 (mp4-muxer);
+       gde WebCodecs nema H.264, snima se uživo (MediaRecorder), bez zamućenja. */
     if(S3.snima) return;
-    const W=1080, T=10000, b=$('#solja3d-video');
-    const tipovi=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
-    const tip=window.MediaRecorder && tipovi.find(t=> MediaRecorder.isTypeSupported(t));
-    if(!tip){ poruka('Ovaj prozor ne može da snima video.','Video'); return; }
+    const W=1080, T=10000, FPS=30, b=$('#solja3d-video'), nap=$('#solja3d-napredak');
+    const ime=((PL.dok && PL.dok.ime) || 'Šolja')+' - pregled';
+    let od; try{ od=await JSONP('/api/solja/video/odrediste',{ime}); }catch(e){ od={ok:false}; }
+    if(od.otkazano) return;
+    const kljuc=od.ok ? od.kljuc : '';
     S3.osvezi();
     await plUcitajFont('Saira Stencil One');
+    if(!window.Mp4Muxer) await plUcitajSkriptu('/static/mp4-muxer.js').catch(()=>{});
     const r2=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r2.setPixelRatio(1); r2.setSize(W,W,false);
     r2.setClearColor(0x000000, 0);
     const c2=new THREE.PerspectiveCamera(30,1,.1,100);
     const pozadina=sMmPapir(W, 6), potpis=sPotpis(W);
-    const sklop=document.createElement('canvas'); sklop.width=sklop.height=W; const sx=sklop.getContext('2d');
-    const tok=sklop.captureStream(30), rec=new MediaRecorder(tok,{mimeType:tip, videoBitsPerSecond:8e6}), delovi=[];
-    rec.ondataavailable=e=>{ if(e.data && e.data.size) delovi.push(e.data); };
-    const kraj=new Promise(ok=> rec.onstop=ok);
+    const platno=()=>{ const c=document.createElement('canvas'); c.width=c.height=W; return [c, c.getContext('2d')]; };
+    const [sklop, sx]=platno(), [pod, px]=platno();
     const staro={y:grupa.rotation.y, x:grupa.rotation.x};
-    S3.snima=true; b.classList.add('snima'); b.disabled=true;
+    S3.snima=true; b.classList.add('snima'); b.disabled=true; nap.hidden=false; nap.textContent='Pravim video…';
     const glatko=x=> x<0?0:x>1?1:x*x*(3-2*x);
     // senka ispod šolje (samo za video): daje dubinu, šolja „stoji“ na podlozi
     const sk=document.createElement('canvas'); sk.width=sk.height=256; const sg=sk.getContext('2d');
@@ -147,19 +156,60 @@ function sSolja3d(){
       c2.lookAt(.3*Math.sin(2*Math.PI*t), -.3+.3*Math.sin(Math.PI*o), 0);
       grupa.rotation.y=Math.PI; grupa.rotation.x=0;
       r2.render(sc,c2);
-      sx.drawImage(pozadina,0,0); sx.drawImage(r2.domElement,0,0); sx.drawImage(potpis,0,0);
     };
-    kadar(0); rec.start(200);
-    const t0=performance.now();
-    await new Promise(ok=>{ (function k(){ const t=(performance.now()-t0)/T; kadar(Math.min(1,t)); if(t<1) requestAnimationFrame(k); else ok(); })(); });
-    await new Promise(ok=> setTimeout(ok, 150)); rec.stop(); await kraj;
-    tok.getTracks().forEach(x=>x.stop()); r2.dispose(); sc.remove(senka);
+    let blob=null, tip='video/mp4', greska=null;
+    try{
+      const kodek=await sKodek(W, FPS);
+      if(kodek && window.Mp4Muxer){
+        /* kadar po kadar: svaki je prosek 6 podkadrova u pola trajanja kadra (zamućenje pokreta) */
+        const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), video:{codec:'avc', width:W, height:W, frameRate:FPS}, fastStart:'in-memory'});
+        const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m), error:e=>{ greska=e; }});
+        enc.configure(kodek);
+        const N=Math.round(T/1000*FPS), K=6, ZATVARAC=.5;
+        for(let i=0;i<N && !greska;i++){
+          for(let k=0;k<K;k++){
+            kadar(Math.min(1,(i+ZATVARAC*(k/K-.5))/(N-1)));
+            px.globalAlpha=1; px.drawImage(pozadina,0,0); px.drawImage(r2.domElement,0,0);
+            sx.globalAlpha=1/(k+1); sx.drawImage(pod,0,0);
+          }
+          sx.globalAlpha=1; sx.drawImage(potpis,0,0);
+          const f=new VideoFrame(sklop,{timestamp:Math.round(i*1e6/FPS), duration:Math.round(1e6/FPS)});
+          enc.encode(f,{keyFrame:i%(FPS*2)===0}); f.close();
+          if(i%5===0){ nap.textContent='Pravim video '+Math.round(i/N*100)+' %'; await new Promise(ok=>setTimeout(ok,0)); }
+          while(enc.encodeQueueSize>8) await new Promise(ok=>setTimeout(ok,5));
+        }
+        await enc.flush(); enc.close();
+        if(greska) throw greska;
+        muxer.finalize();
+        blob=new Blob([muxer.target.buffer],{type:'video/mp4'});
+      } else {
+        /* rezerva: snimanje uživo, bez zamućenja */
+        const tipovi=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+        const t2=window.MediaRecorder && tipovi.find(t=> MediaRecorder.isTypeSupported(t));
+        if(!t2) throw new Error('Ovaj prozor ne može da pravi video.');
+        tip=t2.split(';')[0];
+        const tok=sklop.captureStream(FPS), rec=new MediaRecorder(tok,{mimeType:t2, videoBitsPerSecond:6e6}), delovi=[];
+        rec.ondataavailable=e=>{ if(e.data && e.data.size) delovi.push(e.data); };
+        const kraj=new Promise(ok=> rec.onstop=ok);
+        const crtaj=t=>{ kadar(t); sx.drawImage(pozadina,0,0); sx.drawImage(r2.domElement,0,0); sx.drawImage(potpis,0,0); };
+        crtaj(0); rec.start(200);
+        const t0=performance.now();
+        await new Promise(ok=>{ (function k(){ const t=(performance.now()-t0)/T; crtaj(Math.min(1,t)); nap.textContent='Snimam video '+Math.round(Math.min(1,t)*100)+' %';
+          if(t<1) requestAnimationFrame(k); else ok(); })(); });
+        await new Promise(ok=> setTimeout(ok, 150)); rec.stop(); await kraj;
+        tok.getTracks().forEach(x=>x.stop());
+        blob=new Blob(delovi,{type:tip});
+      }
+    }catch(e){ greska=e; }
+    r2.dispose(); sc.remove(senka);
     grupa.rotation.y=staro.y; grupa.rotation.x=staro.x; rotY=staro.y; rotX=staro.x;
-    S3.snima=false; b.classList.remove('snima'); b.disabled=false;
-    const blob=new Blob(delovi,{type:tip.split(';')[0]});
-    let r; try{ r=await (await fetch('/api/solja/video',{method:'POST', headers:{'Content-Type':tip.split(';')[0]}, body:blob})).json(); }catch(e){ r={poruka:String(e)}; }
-    if(r && r.ok){ window.open('/api/preuzmi/'+r.ime,'_blank');
-      poruka('Video je sačuvan u fasciklu izlaz aplikacije: '+r.ime+(tip.includes('mp4')?'':'\n(Ovaj prozor ne pravi MP4, pa je WebM.)')+'\nPreuzimanje je pokrenuto.','Video'); }
+    S3.snima=false; b.classList.remove('snima'); b.disabled=false; nap.hidden=true;
+    if(!blob){ poruka('Video nije napravljen: '+(greska&&greska.message||greska||''),'Video'); return; }
+    let r; try{ r=await (await fetch('/api/solja/video?k='+encodeURIComponent(kljuc),{method:'POST', headers:{'Content-Type':tip}, body:blob})).json(); }catch(e){ r={poruka:String(e)}; }
+    const mb=(blob.size/1048576).toFixed(1).replace('.',',')+' MB';
+    if(r && r.ok && r.put) poruka('Video je sačuvan ('+mb+'):\n'+r.put,'Video');
+    else if(r && r.ok){ window.open('/api/preuzmi/'+encodeURIComponent(r.ime),'_blank');
+      poruka('Video je sačuvan u fasciklu izlaz aplikacije ('+mb+'): '+r.ime+'\nPreuzimanje je pokrenuto.','Video'); }
     else poruka((r&&r.poruka)||'Video nije sačuvan.','Video');
   };
   $('#solja3d-video').onclick=()=> S3.video();
