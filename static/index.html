@@ -1493,7 +1493,7 @@ async function povuci(){
   $('#lenjir').checked = !!t.lenjir;
   $('#t-ivica').value = t.ivica;
   $('#t-razmak').value = t.razmak;
-  RED = (PODACI.slike||[]).map(s=>({id:s.id, ime:s.ime, pod:s.pod, priprema:s.priprema}));
+  RED = (PODACI.slike||[]).map(s=>({id:s.id, ime:s.ime, pod:s.pod, priprema:s.priprema, bez_pozadine:!!s.bez_pozadine}));
   if(!TEKUCA || !RED.some(s=>s.id===TEKUCA)) TEKUCA = RED.length ? RED[0].id : null;
   crtajRed();
   crtajPopune();
@@ -1750,9 +1750,13 @@ function meniSlike(e, s){        // desni klik na sliku u Nedavno, isti u svim d
     !ed && ['', 'Dodaj u korpu', ()=>{ TEKUCA=s.id; crtajRed(); osveziPresete(); KORPA.push({id:uid(), sid:s.id, naziv:s.ime, kom:1}); sacuvajKorpu(); }],
     '-', [ikona('i-x'), 'Ukloni iz Nedavno', ()=> ukloni(s.id), {danger:true}]]);
 }
+function nazivStavke(x){   // Prelom/Šolja: ime pripreme iz biblioteke, ne ime prve slike (sve stavke su se zvale „3.jpeg“)
+  return x.preimenovana ? (x.naziv||'') : ((x.dok && x.dok.ime) || x.naziv || '');
+}
 function meniKorpe(e, i, menja){
   const x=KORPA[i];
   appwin.menu(e, [
+    ['', 'Preimenuj…', async ()=>{ const n=await pitajNaziv(nazivStavke(x)); if(n){ x.naziv=n; x.preimenovana=true; sacuvajKorpu(); } }],
     ['', 'Otvori', ()=> otvoriIzKorpe(i), {disabled:menja>=0}],
     ['', 'Dupliraj stavku', ()=>{ KORPA.splice(i+1,0,{...JSON.parse(JSON.stringify(x)), id:uid()}); sacuvajKorpu(); }, {disabled:menja>=0}],
     ['', 'Jedan komad više', ()=>{ x.kom=(x.kom||1)+1; sacuvajKorpu(); }],
@@ -2597,7 +2601,7 @@ function crtajKorpu(){
     const r=document.createElement('div');
     r.className='korpa-red'+(i===menja?' izabrana':''); r.draggable=true;
     r.innerHTML='<span class="mono br">'+(i+1)+'</span>'
-      +'<span class="ime">'+(x.broj!=null?'<span class="mono">'+ucini(String(x.broj))+'</span> · ':'')+ucini(x.naziv||'')+'</span>'
+      +'<span class="ime">'+(x.broj!=null?'<span class="mono">'+ucini(String(x.broj))+'</span> · ':'')+ucini(nazivStavke(x))+'</span>'
       +(x.kom>1?'<span class="mono kom">× '+x.kom+'</span>':'')
       +'<button class="x" aria-label="Izbaci iz korpe">'+ikona('i-x')+'</button>';
     r.onclick=e=>{
@@ -3624,7 +3628,7 @@ function plTrakaIzmene(){   // menja se stavka iz korpe: traka iznad platna kaž
   if(PL.menja<0){ if(tr) tr.remove(); return; }
   const x=KORPA[PL.menja]; if(!x) return;
   if(!tr){ tr=document.createElement('div'); tr.id='pl-izmena'; tr.className='izmena'; $('#scena-prelom .alati').after(tr); }
-  tr.innerHTML='<span>Menjaš stavku iz korpe: <b>'+ucini((x.broj?x.broj+' · ':'')+(x.naziv||''))+'</b></span>'
+  tr.innerHTML='<span>Menjaš stavku iz korpe: <b>'+ucini((x.broj?x.broj+' · ':'')+nazivStavke(x))+'</b></span>'
     +'<button class="glavno" id="pl-m-da">Vrati u korpu</button><button class="sporedno" id="pl-m-ne">Odustani</button>';
   $('#pl-m-da').onclick=()=>plKrajIzmene(true); $('#pl-m-ne').onclick=()=>plKrajIzmene(false);
 }
@@ -3985,8 +3989,9 @@ async function plStampajPosao(p){
 /* ---------- korpa: dodaj, izmeni stavku ---------- */
 const plKlon=x=>JSON.parse(JSON.stringify(x));
 function plNazivStavke(){
+  if(PL.dok.ime) return PL.dok.ime;                 // priprema iz biblioteke: njeno ime
   const sl=plCv.getObjects().find(o=>o.type==='image' && o.ime);
-  return sl ? sl.ime : (PL.dok.ime || (plSol()?'Šolja':PL.dok.format.ime));
+  return sl ? sl.ime : (plSol()?'Šolja':PL.dok.format.ime);
 }
 $('#pl-korpa').onclick=()=>{
   if(PL.menja>=0) return;

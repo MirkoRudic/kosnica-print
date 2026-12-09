@@ -1814,6 +1814,8 @@ def korpa_cuvaj():
             n["dok"] = x["dok"]
         if isinstance(x.get("broj"), (int, str)):
             n["broj"] = x["broj"]
+        if x.get("preimenovana"):
+            n["preimenovana"] = True
         st.append(n)
     z = _korpe()
     z[_modul()] = st
