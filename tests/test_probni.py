@@ -16,8 +16,9 @@ class RasporedTest(unittest.TestCase):
         self.assertAlmostEqual(x + w / 2, 105, 3); self.assertAlmostEqual(y + h / 2, 148.5, 3)
         self.assertEqual(len(probni.raspored(95, 74, True)["mesta"]), 6)         # 2 × 3 (okrenuto 3 × 2 isto)
         self.assertGreaterEqual(len(probni.raspored(85, 55, True)["mesta"]), 8)   # vizitke
-        R = probni.raspored(210, 100, True)                                         # šolja: cela širina lista, 2 kom
-        self.assertFalse(R["umanjen"]); self.assertEqual(len(R["mesta"]), 2)
+        R = probni.raspored(210, 100, True)                                         # šolja: cela širina lista, 3 kom kao tabak Šolje
+        self.assertFalse(R["umanjen"]); self.assertEqual(len(R["mesta"]), 3)
+        self.assertEqual([m[1] for m in R["mesta"]], [0, 100, 200])
 
     def test_veci_od_lista_se_umanji(self):
         R = probni.raspored(400, 300, True)

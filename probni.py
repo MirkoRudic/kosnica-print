@@ -10,10 +10,14 @@ MARGINA = 7.0
 RAZMAK = 4.0
 
 
+DO_IVICE = 3.0     # komad širok kao list (šolja 210 × 100): bez margine i razmaka, sme da pređe list 3 mm (kao tabak Šolje: 3 kom)
+
+
 def _staje(w: float, h: float, margina: float = MARGINA) -> tuple[int, int]:
-    uw, uh = LIST[0] - 2 * margina, LIST[1] - 2 * margina
-    k = int((uw + RAZMAK) // (w + RAZMAK)) if w <= uw + 1e-6 else 0
-    r = int((uh + RAZMAK) // (h + RAZMAK)) if h <= uh + 1e-6 else 0
+    raz, tol = (RAZMAK, 0.0) if margina else (0.0, DO_IVICE)
+    uw, uh = LIST[0] - 2 * margina + tol, LIST[1] - 2 * margina + tol
+    k = int((uw + raz + 1e-6) // (w + raz)) if w <= uw + 1e-6 else 0
+    r = int((uh + raz + 1e-6) // (h + raz)) if h <= uh + 1e-6 else 0
     return k, r
 
 
@@ -40,10 +44,13 @@ def raspored(w: float, h: float, popuni: bool) -> dict:
     k, r = _staje(cw, ch, marg) if not umanjen else (1, 1)
     if not popuni:
         k, r = 1, 1
-    sirina = k * cw + (k - 1) * RAZMAK
-    visina = r * ch + (r - 1) * RAZMAK
+    raz = RAZMAK if marg else 0.0
+    sirina = k * cw + (k - 1) * raz
+    visina = r * ch + (r - 1) * raz
     x0, y0 = (LIST[0] - sirina) / 2, (LIST[1] - visina) / 2
-    mesta = [[x0 + i * (cw + RAZMAK), y0 + j * (ch + RAZMAK), cw, ch] for j in range(r) for i in range(k)]
+    if not marg:                                   # do ivice: od vrha lista, višak pada na dno (kao tabak Šolje)
+        x0, y0 = max(0.0, x0), max(0.0, y0)
+    mesta = [[x0 + i * (cw + raz), y0 + j * (ch + raz), cw, ch] for j in range(r) for i in range(k)]
     return {"mesta": mesta, "okrenut": okrenut, "umanjen": umanjen}
 
 
