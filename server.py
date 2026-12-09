@@ -99,7 +99,7 @@ def ucitaj_red() -> None:
         except OSError as e2:
             dnevnik.greska("red", e2, "pokvaren red.json nije sklonjen")
         return  # bez reda se ne zna šta je višak: ništa se ne briše
-    u_redu = {os.path.abspath(s["putanja"]) for s in SLIKE.values()}
+    u_redu = {os.path.abspath(s[k]) for s in SLIKE.values() for k in ("putanja", "original") if s.get(k)}
     for ime in os.listdir(RADNA):
         put = os.path.abspath(os.path.join(RADNA, ime))
         if os.path.isfile(put) and put not in u_redu:
@@ -191,7 +191,7 @@ def podaci():
         "preseti": [{"kljuc": k, "ime": v[0]} for k, v in PRESETI.items()],
         "raspored": tabak.raspored(r, d["tabak"], profili.faktor(d)),
         "slike": [{"id": i, "ime": SLIKE[i]["ime"], "pod": SLIKE[i]["pod"],
-                   "priprema": SLIKE[i].get("priprema")}
+                   "priprema": SLIKE[i].get("priprema"), "bez_pozadine": bool(SLIKE[i].get("original"))}
                   for i in _red()],
         "popune": [{"kljuc": k, "ime": v} for k, v in POPUNE.items()],
         "app": profili.app_iz(d),
@@ -411,12 +411,85 @@ def obrisi(sid):
         REDOSLED.remove(sid)
     if s:
         dnevnik.upisi("ukloni", s["ime"])
-    if s and os.path.exists(s["putanja"]) and RADNA in os.path.abspath(s["putanja"]):
-        try:
-            os.remove(s["putanja"])
-        except OSError:
-            pass
+    for k in ("putanja", "original"):
+        if s and s.get(k) and os.path.exists(s[k]) and RADNA in os.path.abspath(s[k]):
+            try:
+                os.remove(s[k])
+            except OSError:
+                pass
     return jsonify({"ok": True})
+
+
+# ------------------------------------------------------------- pozadina (1.18.0)
+MODELI = os.path.join(OVDE, "podaci", "modeli")
+REMBG_MODEL = "isnet-general-use"
+_REMBG: dict = {}
+_REMBG_BRAVA = threading.Lock()
+
+
+def ukloni_pozadinu(izvor: str, cilj: str) -> None:
+    """AI odvajanje predmeta od pozadine (rembg, lokalno); rezultat je PNG sa providnošću, iste mere."""
+    os.makedirs(MODELI, exist_ok=True)
+    os.environ.setdefault("U2NET_HOME", MODELI)
+    for ime in ("stdout", "stderr"):          # pythonw nema konzolu, a preuzimanje modela piše napredak
+        if getattr(sys, ime) is None:
+            setattr(sys, ime, open(os.devnull, "w", encoding="utf-8"))
+    from rembg import new_session, remove          # tek kad zatreba: onnxruntime je težak
+    with _REMBG_BRAVA:
+        if "s" not in _REMBG:
+            _REMBG["s"] = new_session(REMBG_MODEL)
+        out = remove(ucitaj(izvor), session=_REMBG["s"])
+    out.save(cilj, "PNG")
+
+
+def _zaboravi_kes(sid: str) -> None:
+    for k in list(_KES_IZVOR):
+        if k == sid or (isinstance(k, tuple) and k[0] == sid):
+            _KES_IZVOR.pop(k, None)
+    _KES_MALA.pop((sid, False), None); _KES_MALA.pop((sid, True), None)
+    _KES_SOLJA.pop(sid, None); _KES_OBOJENA.pop(sid, None)
+    for k in [k for k in _KES_PRESETA if k.startswith(sid + ":")]:
+        _KES_PRESETA.pop(k, None)               # sličice preseta i popune
+
+
+@app.post("/api/slika/<sid>/pozadina")
+def slika_pozadina(sid):
+    """Ukloni pozadinu (nova radna kopija PNG) ili vrati original."""
+    s = SLIKE.get(sid)
+    if not s:
+        return jsonify({"ok": False, "poruka": "Nema te slike."}), 404
+    ukloni = bool((request.get_json(force=True, silent=True) or {}).get("ukloni", True))
+    if ukloni and not s.get("original"):
+        cilj = os.path.join(RADNA, sid + "_bez_pozadine_" + uuid.uuid4().hex[:6] + ".png")
+        try:
+            ukloni_pozadinu(s["putanja"], cilj)
+        except ImportError as e:
+            dnevnik.greska("pozadina", e, "rembg nije instaliran")
+            return jsonify({"ok": False, "poruka": "Nedostaje paket za uklanjanje pozadine (rembg). "
+                            "Ažuriraj app iz Podešavanja → Verzija, pa probaj ponovo."})
+        except Exception as e:
+            dnevnik.greska("pozadina", e, "uklanjanje pozadine " + s["ime"])
+            try:
+                os.remove(cilj)
+            except OSError:
+                pass
+            prvi = not os.listdir(MODELI) if os.path.isdir(MODELI) else True
+            return jsonify({"ok": False, "poruka": ("Model za uklanjanje pozadine nije preuzet — proveri internet "
+                            "(prvi put se skida oko 170 MB)." if prvi else "Pozadina nije uklonjena: " + str(e))})
+        s["original"], s["putanja"] = s["putanja"], cilj
+        dnevnik.upisi("pozadina", "uklonjena " + s["ime"])
+    elif not ukloni and s.get("original"):
+        tek = s["putanja"]
+        s["putanja"] = s.pop("original")
+        if RADNA in os.path.abspath(tek):
+            try:
+                os.remove(tek)
+            except OSError:
+                pass
+        dnevnik.upisi("pozadina", "vraćena " + s["ime"])
+    _zaboravi_kes(sid)
+    _sacuvaj_red()
+    return jsonify({"ok": True, "bez_pozadine": bool(s.get("original"))})
 
 
 def otisak(sid, ram, dpi=150, izvor=None):
@@ -1888,15 +1961,24 @@ def solja_cuvaj():
 @app.get("/api/solja/slika/<sid>")
 def solja_slika(sid):
     """Slika za editor šolje: PNG sa providnošću, manja (pregledač samo pokazuje)."""
+    s = SLIKE.get(sid)
+    if not s:
+        return jsonify({"greska": "nema slike"}), 404
+    w = int(request.args.get("w", 900))
+    oznaka = uuid.uuid5(uuid.NAMESPACE_URL, repr((s["putanja"], w, sorted(
+        (k, s["pod"].get(k)) for k in ("crna", "bela", "zasicenje", "jasnoca", "preset", "jacina_preseta"))))).hex
+    if oznaka in request.if_none_match:
+        return "", 304                    # ista slika i boja: pregledač zadrži svoju (pozadina menja putanju)
     im = _obojena(sid)
     if im is None:
         return jsonify({"greska": "nema slike"}), 404
     sl = im.copy()
-    sl.thumbnail((int(request.args.get("w", 900)),) * 2, Image.LANCZOS)
+    sl.thumbnail((w,) * 2, Image.LANCZOS)
     b = io.BytesIO()
     sl.save(b, "PNG")
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/png")
-    odg.headers["Cache-Control"] = "max-age=3600"
+    odg.headers["Cache-Control"] = "no-cache"
+    odg.set_etag(oznaka)
     return odg
 
 

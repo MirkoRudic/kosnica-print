@@ -147,6 +147,13 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - „Skloni iz biblioteke“ (desni klik u drvetu, `meniFascikle`) upisuje punu putanju u `profili.json` → `app.sklonjene`; `/api/pregledaj` je preskače (`_sklonjene`, `_kljuc_puta` = normcase). Na disku se ništa ne dira. Vraćanje: Podešavanja → Biblioteka (`crtajSklonjene`, `/api/biblioteka/sklonjene` daje samo one ispod tekuće biblioteke, `/vrati`).
 
+## Ukloni pozadinu (1.18.0)
+
+- Kartica Boja se na ekranu zove **Slika** (iznutra i dalje `data-tab/data-pt="boja"`, `plBoja`).
+- `/api/slika/<sid>/pozadina` `{ukloni}`: `ukloni_pozadinu` (rembg, model `isnet-general-use`, `U2NET_HOME` = `podaci/modeli`, uvoz tek pri prvom kliku, jedna sesija pod bravom) pravi novu radnu kopiju `<sid>_bez_pozadine_*.png`; slika dobija `original` (stara putanja), `putanja` pokazuje na PNG. Ostatak app već zna PNG sa providnošću (Ramić/Printer na belo kroz `_pozadina`, editor providno). Vrati = briše PNG, vraća `original`. Čišćenje pri startu i brisanje slike čuvaju/brišu i `original`. `_zaboravi_kes` čisti sve keševe slike.
+- pythonw nema `sys.stderr`, a preuzimanje modela piše napredak → `ukloni_pozadinu` podmetne `os.devnull`.
+- `/api/solja/slika` više nema `max-age`: ETag iz putanje i boje (`no-cache` + 304), jer se putanja menja bez promene adrese.
+
 ## Još nije urađeno
 
 - Sadržaj dela **Magnet**.

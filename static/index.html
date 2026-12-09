@@ -716,7 +716,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <!-- ===================================================== desno -->
     <aside class="desno">
       <nav class="tabovi" id="tabovi">
-        <button data-tab="boja" class="aktivan">Boja</button>
+        <button data-tab="boja" class="aktivan">Slika</button>
         <button data-tab="preklop">Preklop</button>
         <button data-tab="tabak">Tabak</button>
         <button data-tab="list" hidden>Tabak</button>
@@ -735,6 +735,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           </div>
           <hr class="crta">
           <button class="glavno" id="auto-sve">Automatski sredi sliku</button>
+          <button class="sporedno" id="ukloni-pozadinu" data-savet="AI odvaja predmet od pozadine (prvi put preuzima model, oko 170 MB)">Ukloni pozadinu</button>
           <div><div class="red"><label for="b-crna">Crna tačka</label><span class="mono" id="v-crna">auto</span></div>
             <input type="range" id="b-crna" min="0" max="170" value="0"></div>
           <div><div class="red"><label for="b-bela">Bela tačka</label><span class="mono" id="v-bela">auto</span></div>
@@ -861,7 +862,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <!-- ===================================================== desno: editor (Prelom, Šolja) -->
     <aside class="desno desno-prelom" hidden>
       <nav class="tabovi" id="pl-tabovi">
-        <button data-pt="boja" disabled>Boja</button><button data-pt="element" disabled>Element</button><button data-pt="strana" class="aktivan">Strana</button>
+        <button data-pt="boja" disabled>Slika</button><button data-pt="element" disabled>Element</button><button data-pt="strana" class="aktivan">Strana</button>
         <button data-pt="tabak">Tabak</button></nav>
       <div class="telo" id="pl-telo"></div>
       <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>
@@ -1511,7 +1512,7 @@ function crtajRed(){
   RED.forEach(s=>{
     const b=document.createElement('button');
     b.className='stavka'+(s.id===TEKUCA?' izabrana':'');
-    b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320" alt="">'
+    b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320'+(s.bez_pozadine?'&bp=1':'')+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>'
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
     b.oncontextmenu=e=> meniSlike(e, s);
@@ -1733,7 +1734,7 @@ $('#platno').addEventListener('contextmenu', e=>{
     [ik('i-rot-desno'), 'Zarotiraj udesno', klikni('[data-rot="90"]'), {disabled:nema}],
     [ik('i-ogledalo'), 'Okreni levo-desno', klikni('#ogledalo'), {disabled:nema}], '-',
     ['', 'Automatski sredi sliku', klikni('#auto-sve'), {disabled:nema}],
-    ['', 'Boja slike…', klikni('[data-tab="boja"]'), {disabled:nema}],
+    ['', 'Slika (boja, pozadina)…', klikni('[data-tab="boja"]'), {disabled:nema}],
     mesto>=0 && '-',
     mesto>=0 && ['', 'Ista slika na sva mesta', ()=> posaljiPrinter({mesta:PR.ids.map(()=>t.id)}), {disabled:nema}],
     mesto>=0 && ['', 'Skini sliku sa mesta', ()=>{ const m=PR.ids.slice(); m[mesto]=null; posaljiPrinter({mesta:m}); }], '-',
@@ -1780,7 +1781,7 @@ let VID={x:0,y:0,w:0,h:0}, MM=1;
 
 function kljucIzvora(t){
   return [t.pod.crna,t.pod.bela,t.pod.zasicenje,t.pod.jasnoca,t.pod.preset,
-          t.pod.jacina_preseta,t.pod.obrezi_rub,t.pod.rotacija,t.pod.ogledalo].join(',');
+          t.pod.jacina_preseta,t.pod.obrezi_rub,t.pod.rotacija,t.pod.ogledalo,t.bez_pozadine].join(',');
 }
 function ucitajIzvor(){
   const t=tekuca(); if(!t) return;
@@ -2133,6 +2134,7 @@ function ucitajPod(){
   $('#v-jacina').textContent=p.jacina_preseta+' %';
   $('#grupa-jacine').hidden = (p.preset==='original');
   postaviZum(p.zum||1);
+  $('#ukloni-pozadinu').textContent = t.bez_pozadine ? 'Vrati pozadinu' : 'Ukloni pozadinu';
   $('#grupa-boje-popune').hidden=(p.popuna!=='boja');
   $('#boja-birac').value=p.boja_popune||'#FFFFFF';
   $('#boja-tekst').textContent=(p.boja_popune||'#FFFFFF').toUpperCase();
@@ -2218,6 +2220,20 @@ $('#auto-sve').onclick = async ()=>{
     if(r.ok){ t.pod=r.pod; ucitajPod(); IZVOR_ZA=null;
       if(['prelom','solja'].includes(MODUL)) plOsveziSliku(t.id); else { ucitajIzvor(); osveziPrsten(); } }
   } finally { b.disabled=false; b.textContent='Automatski sredi sliku'; }
+};
+
+$('#ukloni-pozadinu').onclick = async ()=>{
+  const t=tekuca(); if(!t) return;
+  const b=$('#ukloni-pozadinu'), ukloni=!t.bez_pozadine;
+  b.disabled=true; b.textContent = ukloni ? 'Uklanjam pozadinu…' : 'Vraćam pozadinu…';
+  let r;
+  try{ r=await JSONP('/api/slika/'+t.id+'/pozadina',{ukloni}); }catch(e){ r={ok:false, poruka:String(e)}; }
+  b.disabled=false;
+  if(!r.ok) poruka(r.poruka||'Pozadina nije uklonjena.');
+  else { t.bez_pozadine=r.bez_pozadine; IZVOR_ZA=null;
+    if(['prelom','solja'].includes(MODUL)) plOsveziSliku(t.id); else { ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); }
+    crtajRed(); osveziPresete(); }
+  ucitajPod();
 };
 
 /* ============================================ preseti */
@@ -3555,7 +3571,7 @@ function plBojice(kljuc, tekuca, bez){
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
     +'<input type="color" class="bojica" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></div>';
 }
-/* ---------- kartica Boja: ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
+/* ---------- kartica Slika (ranije Boja): ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
 const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
 function plBojaDugme(){   // Boja i Element su sive dok ništa nije izabrano (isto ponašanje)
   const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz();
@@ -3574,7 +3590,7 @@ function plBoja(t){
 }
 function plOsveziSliku(sid){
   const s=RED.find(x=>x.id===sid); if(!s) return;
-  const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta].join('_');
+  const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta,s.bez_pozadine?1:0].join('_');
   plCv.getObjects().filter(o=>o.type==='image' && o.sid===sid).forEach(o=>{
     o.setSrc('/api/solja/slika/'+sid+'?w=1600&v='+encodeURIComponent(v), ()=>{ o.setCoords(); plCv.requestRenderAll(); plZabelezi(); });
   });
@@ -3619,7 +3635,7 @@ function plPanel(){
       +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno'],['justify','Obostrano']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
       +'<span class="nalepnica">Boja</span>'+plBojice('fill', o.fill)
       +'<label class="cek"><input type="checkbox" id="pl-brojac" '+(o.brojac?'checked':'')+'> Brojač: broj raste za svaki komad u korpi</label></section>';
-  } else if(!vise && o.type==='image'){                    // boja slike je u kartici Boja (Python, kao Ramić)
+  } else if(!vise && o.type==='image'){                    // boja slike je u kartici Slika (Python, kao Ramić)
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Slika</span>'
       +'<div class="izbor"><button id="pl-popuni">Popuni stranu</button><button id="pl-uklopi">U sigurnu zonu</button></div></section>';
   } else if(!vise && ['rect','circle','line'].includes(o.type)){
@@ -4110,7 +4126,7 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
     slika && [ik('i-krop'), 'Iseci sliku', plKrop, {key:'C', disabled:z}],
     slika && ['', 'Popuni stranu', ()=>plPokrij(o,false)],
     slika && ['', 'Uklopi u sigurnu zonu', ()=>plPokrij(o,true)],
-    slika && ['', 'Boja slike…', ()=>plTab('boja')], '-',
+    slika && ['', 'Slika (boja, pozadina)…', ()=>plTab('boja')], '-',
     ['', 'Na vrh', ()=>plRed('vrh'), {key:'Ctrl+Shift+]'}],
     ['', 'Napred', ()=>plRed('napred'), {key:'Ctrl+]'}],
     ['', 'Nazad', ()=>plRed('nazad'), {key:'Ctrl+['}],

@@ -336,7 +336,7 @@ function crtajRed(){
   RED.forEach(s=>{
     const b=document.createElement('button');
     b.className='stavka'+(s.id===TEKUCA?' izabrana':'');
-    b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320" alt="">'
+    b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320'+(s.bez_pozadine?'&bp=1':'')+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>'
                +'<button class="x" aria-label="Ukloni">'+ikona('i-x')+'</button>';
     b.oncontextmenu=e=> meniSlike(e, s);
@@ -558,7 +558,7 @@ $('#platno').addEventListener('contextmenu', e=>{
     [ik('i-rot-desno'), 'Zarotiraj udesno', klikni('[data-rot="90"]'), {disabled:nema}],
     [ik('i-ogledalo'), 'Okreni levo-desno', klikni('#ogledalo'), {disabled:nema}], '-',
     ['', 'Automatski sredi sliku', klikni('#auto-sve'), {disabled:nema}],
-    ['', 'Boja slike…', klikni('[data-tab="boja"]'), {disabled:nema}],
+    ['', 'Slika (boja, pozadina)…', klikni('[data-tab="boja"]'), {disabled:nema}],
     mesto>=0 && '-',
     mesto>=0 && ['', 'Ista slika na sva mesta', ()=> posaljiPrinter({mesta:PR.ids.map(()=>t.id)}), {disabled:nema}],
     mesto>=0 && ['', 'Skini sliku sa mesta', ()=>{ const m=PR.ids.slice(); m[mesto]=null; posaljiPrinter({mesta:m}); }], '-',
@@ -605,7 +605,7 @@ let VID={x:0,y:0,w:0,h:0}, MM=1;
 
 function kljucIzvora(t){
   return [t.pod.crna,t.pod.bela,t.pod.zasicenje,t.pod.jasnoca,t.pod.preset,
-          t.pod.jacina_preseta,t.pod.obrezi_rub,t.pod.rotacija,t.pod.ogledalo].join(',');
+          t.pod.jacina_preseta,t.pod.obrezi_rub,t.pod.rotacija,t.pod.ogledalo,t.bez_pozadine].join(',');
 }
 function ucitajIzvor(){
   const t=tekuca(); if(!t) return;
@@ -958,6 +958,7 @@ function ucitajPod(){
   $('#v-jacina').textContent=p.jacina_preseta+' %';
   $('#grupa-jacine').hidden = (p.preset==='original');
   postaviZum(p.zum||1);
+  $('#ukloni-pozadinu').textContent = t.bez_pozadine ? 'Vrati pozadinu' : 'Ukloni pozadinu';
   $('#grupa-boje-popune').hidden=(p.popuna!=='boja');
   $('#boja-birac').value=p.boja_popune||'#FFFFFF';
   $('#boja-tekst').textContent=(p.boja_popune||'#FFFFFF').toUpperCase();
@@ -1043,6 +1044,20 @@ $('#auto-sve').onclick = async ()=>{
     if(r.ok){ t.pod=r.pod; ucitajPod(); IZVOR_ZA=null;
       if(['prelom','solja'].includes(MODUL)) plOsveziSliku(t.id); else { ucitajIzvor(); osveziPrsten(); } }
   } finally { b.disabled=false; b.textContent='Automatski sredi sliku'; }
+};
+
+$('#ukloni-pozadinu').onclick = async ()=>{
+  const t=tekuca(); if(!t) return;
+  const b=$('#ukloni-pozadinu'), ukloni=!t.bez_pozadine;
+  b.disabled=true; b.textContent = ukloni ? 'Uklanjam pozadinu…' : 'Vraćam pozadinu…';
+  let r;
+  try{ r=await JSONP('/api/slika/'+t.id+'/pozadina',{ukloni}); }catch(e){ r={ok:false, poruka:String(e)}; }
+  b.disabled=false;
+  if(!r.ok) poruka(r.poruka||'Pozadina nije uklonjena.');
+  else { t.bez_pozadine=r.bez_pozadine; IZVOR_ZA=null;
+    if(['prelom','solja'].includes(MODUL)) plOsveziSliku(t.id); else { ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); }
+    crtajRed(); osveziPresete(); }
+  ucitajPod();
 };
 
 /* ============================================ preseti */

@@ -21,7 +21,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
-- Kartice: **Boja** (auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; jasnoća (podrazumevano 30) se primenjuje uvek — do 1.5.0 baš 30 nije imala dejstvo, pa ranije sačuvane pripreme sada izlaze malo kontrastnije), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
+- Kartice: **Slika** (do 1.18.0 „Boja“; **Ukloni pozadinu** / Vrati pozadinu — AI model rembg radi lokalno i besplatno, prvi put preuzme model od oko 170 MB, pa traje nekoliko sekundi po slici; providni deo se u Ramiću i Printeru štampa kao beo papir, u Prelomu i Šolji ostaje providan; auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; jasnoća (podrazumevano 30) se primenjuje uvek — do 1.5.0 baš 30 nije imala dejstvo, pa ranije sačuvane pripreme sada izlaze malo kontrastnije), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
 - Zatamnjenje pokazuje deo slike koji ispada iz prozora rama (bez natpisa „odsečeno“).
 
 ## 3. Tabak i štampa
@@ -41,7 +41,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
 ## 5. Printer (od 1.6.0)
-Isto kao Ramić (uvoz, Nedavno, Biblioteka, Boja, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
+Isto kao Ramić (uvoz, Nedavno, Biblioteka, Slika, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
 - **Na listu: Jedna slika** → slika preko celog lista unutar margina. Točkić miša nad slikom je smanjuje ispod 100 % → slika na sredini, okolo papir.
 - **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Nedavno je samo izabere, a na mesto se **prevuče** iz Nedavno. Mesto bez dodeljene slike dobija tekuću.
 - **Sačuvaj pripremu** čuva ceo list: podešavanja, slike i koja je na kom mestu (`list.json`, slike, pregled). Klik u Biblioteci vraća list kakav je bio; slike koje su već u Nedavno se ne dupliraju.
@@ -76,7 +76,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
 - Desna kolona ima isti raspored u Prelomu i Šolji: kartice, pa „Sačuvaj pripremu“ i „Dodaj u korpu“, pa komada (− N +) i Štampaj.
 - **Element** (kartica, siva dok ništa nije izabrano; bez izbora je otvorena Strana): položaj, veličina i ugao samo mišem (strelice 1 mm, Shift 10 mm); poravnanje na komad (levo/sredina/desno, gore/sredina/dole); providnost; napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje.
-- **Boja** (prva kartica, siva dok slika na strani nije izabrana): isti preseti, „Automatski sredi sliku“ i klizači kao u Ramiću, za izabranu sliku; obradu radi Python, pa su ekran, PDF i štampa isti. Nova slika u Prelomu i Šolji počinje bez promene boje.
+- **Slika** (prva kartica, ranije Boja; siva dok slika na strani nije izabrana): isti preseti, „Automatski sredi sliku“, „Ukloni pozadinu“ i klizači kao u Ramiću, za izabranu sliku; obradu radi Python, pa su ekran, PDF i štampa isti. Nova slika u Prelomu i Šolji počinje bez promene boje.
 - **Fontovi:** Ožiljak (Special Elite, Saira Stencil One, IBM Plex Sans, Courier Prime, Ruslan Display, Inter) idu uz app; dodati (+ pored fonta, TTF) idu u `podaci/fontovi`; zatim Windows fontovi. Ispod fonta piše ako nema ČĆĐŠŽ ili ćirilicu. Pregled i PDF koriste isti TTF fajl.
 - **Tabak** (kartica): A4, A3 ili SRA3; komada, razmak, margina, marke za sečenje; app sama okreće tabak i komad da stane najviše i piše „Po tabaku“ i „Tabaka“. Ispod je provera: tekst van sigurne zone, slika ispod 200 dpi. SRA3 ide samo u PDF (za štampariju).
 - **Štampaj** → potvrda (broj tabaka, upozorenja) → lice na svim tabacima; ako ima poleđina, app kaže da se tabaci okrenu po dužoj ivici i vrate, pa štampa poleđinu (preslikanu levo-desno). Štampa na štampač i papir Printera, sa kalibracijom; ne štampa na L8050. A3 se traži od drajvera.
@@ -86,7 +86,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 ## Isto u svim delovima app (1.8.2)
 - **Nulti list:** platno uvek pokazuje prazan list ili komad u pravoj razmeri (Ramić: prazan ram sa linijom reza i prozora; Printer: A4 sa marginama i mestima; Prelom i Šolja: prazna strana sa vodicama). Nema poruke „Prevuci sliku ovde“; prevlačenje fajla radi na platnu svakog dela, u Prelomu i Šolji slika ide i na stranu (isto i Uvezi).
 - **Traka alata** je iznad platna u svim delovima (Ramić i Printer: rotacija i ogledalo; Prelom i Šolja: alati, Poništi/Ponovi, zum), dugmad su siva dok nema čega da se menja.
-- **Kartice:** Boja je uvek prva, Tabak uvek poslednji; između je ono što je posebno za taj deo (Ramić i Printer: Preklop; Prelom i Šolja: Element i Strana).
+- **Kartice:** Slika je uvek prva, Tabak uvek poslednji; između je ono što je posebno za taj deo (Ramić i Printer: Preklop; Prelom i Šolja: Element i Strana).
 - **Položaj, veličina i ugao** se nameštaju mišem u svim delovima (u Ramiću točkić menja veličinu u prozoru); nema polja za to.
 - **Lenjiri** u mm levo i gore u svim delovima; 0 je na ivici reza, traka je komad, naglašen deo je prozor rama, površina unutar margina ili sigurna zona.
 - **Sačuvaj pripremu** i **Štampaj** su sivi dok nema sadržaja.
@@ -100,8 +100,8 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Magnet na sredinu** (svi delovi, kao u Canvi): dok se element (Prelom, Šolja) ili slika u prozoru/mestu (Ramić, Printer) vuče mišem, blizu sredine strane/prozora/mesta (6 px na ekranu) zalepi se na sredinu i pojavi se tanka roze crta; crta nestane kad se pusti miš. Strelice na tastaturi ne lepe.
 - **Poravnanje sa drugim elementima** (Prelom, Šolja, kao u Canvi): dok se element vuče, lepi se i na levu ivicu, sredinu i desnu ivicu (i gornju, sredinu, donju) drugih elemenata; roze crta ide od jednog do drugog elementa. Redosled: sredina strane, drugi elementi, mreža.
 - **Desni klik** (svi delovi, kao u Canvi): sopstveni meni sa prečicama.
-  - Prelom/Šolja na elementu: Kopiraj, Nalepi, Dupliraj, Obriši · Uredi tekst (tekst) · Popuni stranu, Uklopi u sigurnu zonu, Boja slike (slika) · Na vrh, Napred, Nazad, Na dno · Okreni levo-desno, gore-dole, Na sredinu strane · Zaključaj/Otključaj (zaključan element se bira, ali ne pomera i ne menja). Na praznom: Nalepi, Izaberi sve, Poništi, Ponovi, Dodaj tekst, Uvezi sliku. Prečice: Ctrl+C/X/V/A/D, Del, Ctrl+] / Ctrl+[ (sa Shift: vrh/dno), Ctrl+L, Enter (uredi tekst).
-  - Ramić/Printer na platnu: Poništi, Ponovi · Zarotiraj, Okreni · Automatski sredi, Boja slike · (Printer, više slika: Ista slika na sva mesta, Skini sliku sa mesta) · Stvarna veličina pogleda · Dodaj u korpu, Sačuvaj pripremu, Ukloni iz Nedavno.
+  - Prelom/Šolja na elementu: Kopiraj, Nalepi, Dupliraj, Obriši · Uredi tekst (tekst) · Popuni stranu, Uklopi u sigurnu zonu, Slika (boja, pozadina) · Na vrh, Napred, Nazad, Na dno · Okreni levo-desno, gore-dole, Na sredinu strane · Zaključaj/Otključaj (zaključan element se bira, ali ne pomera i ne menja). Na praznom: Nalepi, Izaberi sve, Poništi, Ponovi, Dodaj tekst, Uvezi sliku. Prečice: Ctrl+C/X/V/A/D, Del, Ctrl+] / Ctrl+[ (sa Shift: vrh/dno), Ctrl+L, Enter (uredi tekst).
+  - Ramić/Printer na platnu: Poništi, Ponovi · Zarotiraj, Okreni · Automatski sredi, Slika (boja, pozadina) · (Printer, više slika: Ista slika na sva mesta, Skini sliku sa mesta) · Stvarna veličina pogleda · Dodaj u korpu, Sačuvaj pripremu, Ukloni iz Nedavno.
   - Nedavno: Otvori (u editoru: Stavi na stranu), Dodaj u korpu, Ukloni. Korpa: Otvori, Dupliraj stavku, komad više/manje, Na početak/kraj, Izbaci.
 - **Pre štampe:** isti prozor za sve (pregled, štampač, papir, šta se štampa, broj otisaka i listova, upozorenja). Prelom bira lice/poleđinu; Šolja pokazuje štampač za šolje, a papir ide iz zapamćenog preseta.
 - **Biblioteka:** sačuvana priprema svakog dela je jedna stavka sa sličicom; klik je otvara (ranije je Ramićeva bila fascikla koja se otvara strelicom).

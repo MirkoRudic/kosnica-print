@@ -245,3 +245,30 @@ class SklanjanjeTest(unittest.TestCase):
         self.assertEqual(c.post("/api/biblioteka/skloni", json={"put": "../x"}, headers=PR).status_code, 400)
         c.post("/api/biblioteka/vrati", json={"pun": sk[0]["pun"]}, headers=PR)
         self.assertIn("Greska", imena())
+
+
+class PozadinaTest(unittest.TestCase):
+    """Ukloni/vrati pozadinu: nova radna kopija PNG, original ostaje za vraćanje (1.18.0)."""
+    def test_ukloni_i_vrati(self):
+        s = fresh(); c = s.app.test_client()
+        b = io.BytesIO(); Image.new("RGB", (120, 80), "red").save(b, "JPEG"); b.seek(0)
+        sid = c.post("/api/uvoz", data={"fajl": (b, "a.jpg")}, headers=H,
+                     content_type="multipart/form-data").get_json()["dodate"][0]["id"]
+        orig = s.SLIKE[sid]["putanja"]
+
+        def lazna(izvor, cilj):
+            im = Image.open(izvor).convert("RGBA"); im.putalpha(Image.new("L", im.size, 0)); im.save(cilj)
+        stara = s.ukloni_pozadinu; s.ukloni_pozadinu = lazna
+        try:
+            r = c.post(f"/api/slika/{sid}/pozadina", json={"ukloni": True}, headers=H).get_json()
+        finally:
+            s.ukloni_pozadinu = stara
+        self.assertTrue(r["ok"] and r["bez_pozadine"])
+        nova = s.SLIKE[sid]["putanja"]
+        self.assertTrue(nova.endswith(".png") and os.path.isfile(nova) and os.path.isfile(orig))
+        e = c.get(f"/api/solja/slika/{sid}?w=100", headers=H)
+        self.assertEqual(Image.open(io.BytesIO(e.data)).getchannel("A").getextrema(), (0, 0))
+        self.assertEqual(c.get(f"/api/solja/slika/{sid}?w=100", headers=dict(H, **{"If-None-Match": e.headers["ETag"]})).status_code, 304)
+        r = c.post(f"/api/slika/{sid}/pozadina", json={"ukloni": False}, headers=H).get_json()
+        self.assertFalse(r["bez_pozadine"]); self.assertEqual(s.SLIKE[sid]["putanja"], orig)
+        self.assertFalse(os.path.exists(nova))

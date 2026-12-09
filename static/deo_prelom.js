@@ -369,7 +369,7 @@ function plBojice(kljuc, tekuca, bez){
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
     +'<input type="color" class="bojica" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></div>';
 }
-/* ---------- kartica Boja: ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
+/* ---------- kartica Slika (ranije Boja): ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
 const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
 function plBojaDugme(){   // Boja i Element su sive dok ništa nije izabrano (isto ponašanje)
   const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz();
@@ -388,7 +388,7 @@ function plBoja(t){
 }
 function plOsveziSliku(sid){
   const s=RED.find(x=>x.id===sid); if(!s) return;
-  const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta].join('_');
+  const p=s.pod, v=[p.crna,p.bela,p.zasicenje,p.jasnoca,p.preset,p.jacina_preseta,s.bez_pozadine?1:0].join('_');
   plCv.getObjects().filter(o=>o.type==='image' && o.sid===sid).forEach(o=>{
     o.setSrc('/api/solja/slika/'+sid+'?w=1600&v='+encodeURIComponent(v), ()=>{ o.setCoords(); plCv.requestRenderAll(); plZabelezi(); });
   });
@@ -433,7 +433,7 @@ function plPanel(){
       +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno'],['justify','Obostrano']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
       +'<span class="nalepnica">Boja</span>'+plBojice('fill', o.fill)
       +'<label class="cek"><input type="checkbox" id="pl-brojac" '+(o.brojac?'checked':'')+'> Brojač: broj raste za svaki komad u korpi</label></section>';
-  } else if(!vise && o.type==='image'){                    // boja slike je u kartici Boja (Python, kao Ramić)
+  } else if(!vise && o.type==='image'){                    // boja slike je u kartici Slika (Python, kao Ramić)
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Slika</span>'
       +'<div class="izbor"><button id="pl-popuni">Popuni stranu</button><button id="pl-uklopi">U sigurnu zonu</button></div></section>';
   } else if(!vise && ['rect','circle','line'].includes(o.type)){
@@ -924,7 +924,7 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
     slika && [ik('i-krop'), 'Iseci sliku', plKrop, {key:'C', disabled:z}],
     slika && ['', 'Popuni stranu', ()=>plPokrij(o,false)],
     slika && ['', 'Uklopi u sigurnu zonu', ()=>plPokrij(o,true)],
-    slika && ['', 'Boja slike…', ()=>plTab('boja')], '-',
+    slika && ['', 'Slika (boja, pozadina)…', ()=>plTab('boja')], '-',
     ['', 'Na vrh', ()=>plRed('vrh'), {key:'Ctrl+Shift+]'}],
     ['', 'Napred', ()=>plRed('napred'), {key:'Ctrl+]'}],
     ['', 'Nazad', ()=>plRed('nazad'), {key:'Ctrl+['}],
