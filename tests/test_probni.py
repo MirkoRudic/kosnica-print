@@ -20,11 +20,10 @@ class RasporedTest(unittest.TestCase):
         self.assertFalse(R["umanjen"]); self.assertEqual(len(R["mesta"]), 3)
         self.assertEqual([m[1] for m in R["mesta"]], [0, 100, 200])
 
-    def test_veci_od_lista_se_umanji(self):
-        R = probni.raspored(400, 300, True)
-        self.assertTrue(R["umanjen"]); self.assertEqual(len(R["mesta"]), 1)
-        x, y, w, h = R["mesta"][0]
-        self.assertLessEqual(x + w, 210); self.assertLessEqual(y + h, 297)
+    def test_vece_od_lista_ostaje_1_na_1(self):
+        R = probni.raspored(216, 303, True)                     # A4 sa napustom 3 mm
+        self.assertFalse(R["umanjen"]); self.assertTrue(R["vece"])
+        self.assertEqual(R["mesta"], [[-3.0, -3.0, 216, 303]])
 
 
 class PregledTest(unittest.TestCase):

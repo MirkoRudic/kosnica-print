@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.23.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.23.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 09.12 (1.23.2): probni otisak uvek 1 : 1 (veće od lista se više ne umanjuje, ivice ostaju van).
 - 09.12 (1.23.1): probni otisak šolje: 3 na list, do ivica, kao tabak Šolje.
 - 09.12 (1.23.0): probni otisak na običnom papiru (L18050) u svim delovima, sa „Popuni ceo list“; Napravi duplikat (Ramić/Printer); polja za broj bez bele ivice i sa padajućim spiskom celih brojeva. Na Windows-u nije probano: sama štampa probnog otiska.
 - 09.12 (1.22.4): traka u svim delovima: levo Nova · Sačuvaj · Poništi · Ponovi, crta, pa alati; Nova i Nalepi sliku (Ctrl+V) u Ramiću i Printeru; desni klik počinje sa Nova i Sačuvaj; „Zatvori sliku“ ne otvara sledeću zapamćenu sliku.

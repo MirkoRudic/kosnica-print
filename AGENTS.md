@@ -26,7 +26,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `static/fabric.min.js` | Fabric.js 5.3.0 (MIT, `fabric.LICENSE.txt`); učitava se tek kad se otvori Prelom |
 | `static/three.min.js` | three.js r128 (MIT, `three.LICENSE.txt`) za 3D šolju; učitava se tek kad se otvori Šolja |
 | `static/mp4-muxer.js` | mp4-muxer 5.2.2 (MIT, `mp4-muxer.LICENSE.txt`) za MP4 video šolje; učitava se tek pri pravljenju videa |
-| `probni.py` | probni otisak (1.23.0): raspored komada prave mere na uspravan A4 (`raspored`: 7 mm margina, 4 mm razmak, okretanje, umanjenje; bez margine samo za komade šire od 196 mm), `pregled` za prozor. Server `_probni_stavke` daje komad po delu (Ramić `pripremi` 300 dpi, Prelom/Šolja `pdf_komada`, Printer ceo list), `/api/probni/pregled`, `/api/probni` → `odstampaj_listove(medij=1)` na `_cilj` (L18050) |
+| `probni.py` | probni otisak (1.23.0): raspored komada prave mere na uspravan A4 (`raspored`: uvek 1 : 1; 7 mm margina, 4 mm razmak, okretanje; komad širi od 196 mm do ivica bez razmaka uz 3 mm preko lista; veći od lista na sredinu, `vece`), `pregled` za prozor. Server `_probni_stavke` daje komad po delu (Ramić `pripremi` 300 dpi, Prelom/Šolja `pdf_komada`, Printer ceo list), `/api/probni/pregled`, `/api/probni` → `odstampaj_listove(medij=1)` na `_cilj` (L18050) |
 | `stampa_win.py` | Windows štampa: win32print, DEVMODE, crtanje u milimetrima |
 | `profili.py` | ramovi, štampači, kalibracija — `podaci/profili.json` |
 | `biblioteka.py` | drvo fascikli i pripreme |

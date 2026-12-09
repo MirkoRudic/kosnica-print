@@ -488,7 +488,7 @@ def probni_pregled():
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/png")
     odg.headers["Cache-Control"] = "no-store"
     odg.headers["X-Komada"] = str(len(stavke))
-    odg.headers["X-Umanjen"] = "1" if R.get("umanjen") else "0"
+    odg.headers["X-Vece"] = "1" if R.get("vece") else "0"
     return odg
 
 

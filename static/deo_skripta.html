@@ -630,9 +630,9 @@ async function probniPregled(){
   try{
     const r=await fetch('/api/probni/pregled?popuni='+pop+'&sid='+(TEKUCA||''));
     if(!r.ok){ const j=await r.json().catch(()=>({})); $('#dij-probni').close(); poruka(j.poruka||'Nema šta da se odštampa.'); return; }
-    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Umanjen')==='1';
+    const n=+r.headers.get('X-Komada')||1, um=r.headers.get('X-Vece')==='1';
     $('#probni-slika').src=URL.createObjectURL(await r.blob());
-    $('#probni-kom').textContent=n+' kom na listu'+(um?' · umanjeno, ne staje u pravoj veličini':'');
+    $('#probni-kom').textContent=n+' kom na listu'+' · 1 : 1'+(um?' · veće od lista, ivice ostaju van':'');
   }catch(e){}
 }
 async function otvoriProbni(){

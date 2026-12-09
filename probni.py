@@ -23,7 +23,8 @@ def _staje(w: float, h: float, margina: float = MARGINA) -> tuple[int, int]:
 
 def raspored(w: float, h: float, popuni: bool) -> dict:
     """Mesta komada na uspravnom A4: {"mesta": [[x, y, w, h], ...], "okrenut": bool, "umanjen": bool}.
-    Ceo list = najviše komada (uspravno ili okrenuto); inače jedan na sredini. Komad veći od lista se umanji."""
+    Ceo list = najviše komada (uspravno ili okrenuto); inače jedan na sredini. Uvek 1 : 1: komad veći od lista
+    ide na sredinu u pravoj veličini, a ivice (napust) padaju van lista."""
     if w >= LIST[0] - 0.5 and h >= LIST[1] - 0.5 and abs(w - LIST[0]) < 1 and abs(h - LIST[1]) < 1:
         return {"mesta": [[0.0, 0.0, LIST[0], LIST[1]]], "okrenut": False, "umanjen": False}   # ceo A4 (Printer)
     # sa marginom, osim kad bez nje staje više (šolja 210 mm je široka kao list: rub štampača odseče malo)
@@ -32,16 +33,13 @@ def raspored(w: float, h: float, popuni: bool) -> dict:
     n_u, n_o = uspr[0] * uspr[1], okr[0] * okr[1]
     okrenut = n_o > n_u or (n_u == 0 and n_o > 0)
     cw, ch = (h, w) if okrenut else (w, h)
-    umanjen = False
-    if max(n_u, n_o) == 0:                       # ne staje ni okrenut: umanji da stane uspravno ili okrenuto
-        uw, uh = LIST[0] - 2 * MARGINA, LIST[1] - 2 * MARGINA
-        ku, ko = min(uw / w, uh / h), min(uw / h, uh / w)
-        okrenut = ko > ku
-        k = max(ku, ko)
-        cw, ch = ((h, w) if okrenut else (w, h))
-        cw, ch = cw * k, ch * k
-        umanjen = True
-    k, r = _staje(cw, ch, marg) if not umanjen else (1, 1)
+    umanjen = False                              # uvek 1 : 1, nikad se ne umanjuje
+    if max(n_u, n_o) == 0:                       # veće od lista (npr. A4 sa napustom): jedan, na sredini, ivice padaju van lista
+        okrenut = (w > h) != (LIST[0] > LIST[1]) and h <= LIST[0] + 2 * DO_IVICE
+        cw, ch = (h, w) if okrenut else (w, h)
+        return {"mesta": [[(LIST[0] - cw) / 2, (LIST[1] - ch) / 2, cw, ch]], "okrenut": okrenut, "umanjen": False,
+                "vece": True}
+    k, r = _staje(cw, ch, marg)
     if not popuni:
         k, r = 1, 1
     raz = RAZMAK if marg else 0.0
