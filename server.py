@@ -1049,6 +1049,65 @@ def _unutar(koren: str, rel: str) -> str:
     return pun
 
 
+def _kljuc_puta(p: str) -> str:
+    return os.path.normcase(os.path.normpath(os.path.abspath(p)))
+
+
+def _sklonjene() -> set:
+    """Fascikle sklonjene iz prikaza biblioteke (na disku ostaju)."""
+    return {_kljuc_puta(p) for p in (profili.app_iz(profili.ucitaj()).get("sklonjene") or [])}
+
+
+@app.post("/api/biblioteka/skloni")
+@profili.menja
+def biblioteka_skloni():
+    """Skloni fasciklu iz prikaza biblioteke; ništa se ne briše."""
+    t = request.get_json(force=True, silent=True) or {}
+    rel = (t.get("put") or "").strip("/\\")
+    if not rel:
+        return jsonify({"ok": False, "poruka": "Koren biblioteke se ne sklanja."}), 400
+    try:
+        pun = _unutar(_koren(), rel)
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    d = profili.ucitaj()
+    a = profili.app_iz(d)
+    lista = [p for p in (a.get("sklonjene") or []) if _kljuc_puta(p) != _kljuc_puta(pun)]
+    a["sklonjene"] = lista + [pun]
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "sklonjena iz prikaza " + rel)
+    return jsonify({"ok": True})
+
+
+@app.get("/api/biblioteka/sklonjene")
+def biblioteka_sklonjene():
+    """Sklonjene fascikle tekuće biblioteke (dela app)."""
+    k = os.path.abspath(_koren())
+    out = []
+    for p in profili.app_iz(profili.ucitaj()).get("sklonjene") or []:
+        try:
+            if os.path.commonpath([_kljuc_puta(k), _kljuc_puta(p)]) != _kljuc_puta(k):
+                continue
+        except ValueError:          # drugi disk
+            continue
+        out.append({"pun": p, "put": os.path.relpath(p, k).replace("\\", "/"),
+                    "postoji": os.path.isdir(p)})
+    return jsonify({"ok": True, "sklonjene": out})
+
+
+@app.post("/api/biblioteka/vrati")
+@profili.menja
+def biblioteka_vrati():
+    t = request.get_json(force=True, silent=True) or {}
+    pun = t.get("pun") or ""
+    d = profili.ucitaj()
+    a = profili.app_iz(d)
+    a["sklonjene"] = [p for p in (a.get("sklonjene") or []) if _kljuc_puta(p) != _kljuc_puta(pun)]
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "vraćena u prikaz " + pun)
+    return jsonify({"ok": True})
+
+
 @app.get("/api/pregledaj")
 def pregledaj():
     """Sadržaj fascikle u biblioteci: podfascikle i slike."""
@@ -1062,6 +1121,7 @@ def pregledaj():
         return jsonify({"ok": True, "koren": koren, "put": "", "fascikle": [],
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
+    sklonjene = _sklonjene()
     priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
                 or os.path.isfile(os.path.join(pun, "solja.json"))     # sačuvana šolja se otvara cela
                 or os.path.isfile(os.path.join(pun, "prelom.json"))    # i prelom
@@ -1072,6 +1132,8 @@ def pregledaj():
                 continue  # pregled.jpg je već obrađena sličica: otvorena kao slika bi se obradila dvaput
             p = os.path.join(pun, ime)
             if os.path.isdir(p):
+                if _kljuc_puta(p) in sklonjene:
+                    continue  # sklonjena iz prikaza (fascikla ostaje na disku)
                 fascikle.append({"ime": ime,
                                  "put": os.path.join(rel, ime).replace("\\", "/"),
                                  "priprema": os.path.isfile(os.path.join(p, "priprema.json")),

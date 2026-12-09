@@ -428,9 +428,11 @@ async function napuniGranu(gde, put, nivo){
         if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu pripremu.'); return; }
         await povuci(); TEKUCA=r.slika.id; crtajRed(); osveziPresete();
       };
+      b.oncontextmenu=e=> meniFascikle(e, f, b.onclick);
       gde.appendChild(b); return;
     }
-    const {omot}=granaZa(f.ime, f.put, nivo);
+    const {omot, g}=granaZa(f.ime, f.put, nivo);
+    g.oncontextmenu=e=> meniFascikle(e, f, ()=> g.click());
     gde.appendChild(omot);
   });
   (d.slike||[]).forEach(s=>{
@@ -451,6 +453,31 @@ async function napuniGranu(gde, put, nivo){
     p.className='poruka'; p.style.padding='3px 6px'; p.textContent='prazno';
     gde.appendChild(p);
   }
+}
+function meniFascikle(e, f, otvori){   // desni klik na fasciklu ili pripremu u Biblioteci
+  e.stopPropagation();
+  appwin.menu(e, [
+    ['', 'Otvori', otvori], '-',
+    [ikona('i-x'), 'Skloni iz biblioteke', async ()=>{
+      const r=await JSONP('/api/biblioteka/skloni',{put:f.put});
+      if(!r.ok){ poruka(r.poruka||'Nije sklonjena.'); return; }
+      await crtajDrvo();
+      poruka('„'+f.ime+'“ se više ne vidi u biblioteci. Fascikla na disku je ostala; vraća se u Podešavanja → Biblioteka.');
+    }, {danger:true}]]);
+}
+async function crtajSklonjene(){
+  const l=$('#p-sklonjene'); if(!l) return;
+  let r; try{ r=await (await fetch('/api/biblioteka/sklonjene')).json(); }catch(e){ r={ok:false}; }
+  l.innerHTML='';
+  const sp=(r.ok && r.sklonjene)||[];
+  $('#p-sklonjene-polje').hidden = !sp.length;
+  sp.forEach(x=>{
+    const red=document.createElement('div'); red.className='red'; red.style.gap='6px';
+    red.innerHTML='<span style="flex:1">'+ucini(x.put)+(x.postoji?'':' <i>(nema je na disku)</i>')+'</span>';
+    const b=document.createElement('button'); b.className='sporedno'; b.textContent='Vrati';
+    b.onclick=async ()=>{ await JSONP('/api/biblioteka/vrati',{pun:x.pun}); await crtajSklonjene(); await crtajDrvo(); };
+    red.appendChild(b); l.appendChild(red);
+  });
 }
 async function crtajDrvo(){
   const d=await sadrzaj('');
@@ -1712,6 +1739,7 @@ function napuniPodesavanja(){
   $('#p-biblioteka-printer').value=a.biblioteka_printer||'';
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
+  crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
   $('#p-lenjir').checked=!!d.tabak.lenjir;

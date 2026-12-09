@@ -220,3 +220,28 @@ class PrinterBibliotekaTest(unittest.TestCase):
         self.assertEqual(len(sad["fascikle"]), 1)
         bad = self.c.post("/api/printer/sacuvaj", json={"sid": a, "prepisi": "../x"}, headers=self.PR)
         self.assertEqual(bad.status_code, 400)
+
+
+class SklanjanjeTest(unittest.TestCase):
+    """Skloni iz biblioteke: fascikla nestaje iz prikaza, na disku ostaje (1.16.0)."""
+    def test_skloni_i_vrati(self):
+        from tests.helpers import D
+        s = fresh(); c = s.app.test_client()
+        PR = dict(H, **{"X-Modul": "printer"})
+        koren = D / "bib_skloni"; (koren / "Greska" / "pod").mkdir(parents=True, exist_ok=True)
+        (koren / "Dobra").mkdir(exist_ok=True)
+        d = s.profili.ucitaj(); d["app"]["biblioteka_printer"] = str(koren); d["app"]["sklonjene"] = []
+        s.profili.sacuvaj(d)
+        imena = lambda: [x["ime"] for x in c.get("/api/pregledaj?put=", headers=PR).get_json()["fascikle"]]
+        self.assertIn("Greska", imena())
+        self.assertTrue(c.post("/api/biblioteka/skloni", json={"put": "Greska"}, headers=PR).get_json()["ok"])
+        self.assertEqual(imena(), ["Dobra"])
+        self.assertTrue((koren / "Greska" / "pod").is_dir())                 # ništa nije obrisano
+        sk = c.get("/api/biblioteka/sklonjene", headers=PR).get_json()["sklonjene"]
+        self.assertEqual([x["put"] for x in sk], ["Greska"])
+        # Ramić ima svoju biblioteku: tamo se ne vidi
+        self.assertEqual(c.get("/api/biblioteka/sklonjene", headers=H).get_json()["sklonjene"], [])
+        self.assertEqual(c.post("/api/biblioteka/skloni", json={"put": ""}, headers=PR).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/skloni", json={"put": "../x"}, headers=PR).status_code, 400)
+        c.post("/api/biblioteka/vrati", json={"pun": sk[0]["pun"]}, headers=PR)
+        self.assertIn("Greska", imena())

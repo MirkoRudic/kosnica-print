@@ -61,6 +61,7 @@ PODRAZUMEVANO = {
         "svi_papiri": False,         # prikazi ceo spisak iz drajvera
         "obrezi_rub": False,         # skidanje belog ruba skenera
         "skupljanje": 0.7,           # procenat, za predlog mere iz STL-a
+        "sklonjene": [],             # pune putanje fascikli sklonjenih iz prikaza biblioteke (1.16.0)
     },
 }
 

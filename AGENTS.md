@@ -142,6 +142,10 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju. Dokument nosi `ime` (fascikla iz koje je otvoren / u koju je sačuvan); `prepisi` menja tu fasciklu. Pre zamene dokumenta (`plPreZamene`) `clearTimeout(tPrelom)`, inače zakazano slanje vrati stari dokument na server. Otvaranje ne duplira slike koje su već u Nedavno (`_ista_u_redu`: isto ime, sadržaj i boja).
 - Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 
+## Biblioteka — sklanjanje (1.16.0)
+
+- „Skloni iz biblioteke“ (desni klik u drvetu, `meniFascikle`) upisuje punu putanju u `profili.json` → `app.sklonjene`; `/api/pregledaj` je preskače (`_sklonjene`, `_kljuc_puta` = normcase). Na disku se ništa ne dira. Vraćanje: Podešavanja → Biblioteka (`crtajSklonjene`, `/api/biblioteka/sklonjene` daje samo one ispod tekuće biblioteke, `/vrati`).
+
 ## Još nije urađeno
 
 - Sadržaj dela **Magnet**.

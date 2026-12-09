@@ -34,6 +34,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 
 ## 4. Biblioteka i podešavanja
 - **+** pored naslova Biblioteka → sistemski izbor fascikle; njene slike (i iz podfascikli, isti raspored) se **kopiraju** u biblioteku pod istim imenom, original se ne dira. Ime koje već postoji dobija „ (2)“. Fascikla koja je već deo biblioteke se odbija.
+- **Skloni iz biblioteke** (desni klik na fasciklu ili sačuvanu pripremu u drvetu): stavka se više ne vidi u app, fascikla na disku ostaje netaknuta. Sklonjene se vide u Podešavanja → Biblioteka → „Sklonjene fascikle“, gde ih „Vrati“ ponovo prikazuje. Pamti se po delu app (svaki ima svoju biblioteku).
 - Sačuvana priprema = obična fascikla (`priprema.json` + izvor + pregled), vidljiva i bez app; drvo fascikli levo. U fascikli pripreme drvo nudi samo izvor (pregled.jpg je sličica); otvara se pod imenom pripreme.
 - **Sačuvaj pripremu** (svi delovi): kad je tekuća priprema otvorena iz biblioteke ili već sačuvana, prozor nudi „Sačuvaj“ (menja tu pripremu, ime ostaje) i „Sačuvaj kao novu“; inače pravi novu (zauzeto ime dobija „ (2)“). Sačuvana stavka se u Biblioteci odmah vidi i kratko je naglašena.
 - Podešavanja (zupčanik) se čuvaju odmah, bez dugmeta „Sačuvaj“: Izgled (tema svetla/tamna/sepija), Ramovi (i „Izmeri iz STL-a“), Štampač (i „Prikaži sve tipove papira“), Kalibracija (kontrolni list → šubler → upis mere; „Lenjir i na listovima sa slikama“), Biblioteka (fascikla, beli rub), Dnevnik, Verzija i ažuriranje.
