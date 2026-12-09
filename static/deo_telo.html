@@ -32,21 +32,17 @@ __SPRAJT__
              accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.webp">
 
       <div class="biblio">
-        <div class="odsek">
-          <div class="pod-naslov"><span>Nedavno</span></div>
-          <div class="spisak" id="red"></div>
+        <div class="odsek odsek-biblio">
+          <div class="pod-naslov"><span>Biblioteka</span>
+            <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu" aria-label="Uvezi fasciklu">
+              <svg class="ik"><use href="#i-plus"/></svg></button></div>
+          <div class="spisak" id="drvo"></div>
         </div>
         <div class="odsek odsek-korpa">
           <div class="pod-naslov"><span>Korpa</span>
             <button class="mini" id="korpa-isprazni" data-savet="Isprazni korpu" aria-label="Isprazni korpu" hidden>
               <svg class="ik"><use href="#i-kanta"/></svg></button></div>
           <div class="spisak korpa" id="korpa"></div>
-        </div>
-        <div class="odsek">
-          <div class="pod-naslov"><span>Biblioteka</span>
-            <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu" aria-label="Uvezi fasciklu">
-              <svg class="ik"><use href="#i-plus"/></svg></button></div>
-          <div class="spisak" id="drvo"></div>
         </div>
       </div>
 
@@ -269,6 +265,7 @@ __SPRAJT__
         <button data-pt="tabak">Tabak</button></nav>
       <div class="telo" id="pl-telo"></div>
       <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>
+        <button class="mini video-dugme" id="solja3d-video" data-savet="Video za pregled (6 s, MP4)" aria-label="Video za pregled"><svg class="ik"><use href="#i-video"/></svg></button>
         <button class="mini ceo-dugme" id="solja3d-ceo" data-savet="Ceo ekran (Esc zatvara)" aria-label="Ceo ekran"><svg class="ik"><use href="#i-ceo"/></svg></button>
         <div class="pogledi"><button data-u="0">Spreda</button><button data-u="1">Sleva</button><button data-u="-1">Zdesna</button></div></div>
       <div class="dno">
@@ -485,6 +482,11 @@ __SPRAJT__
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-printer" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
+          </div></div>
+        <div class="polje"><span>Fascikla sa finalima (na vrhu Biblioteke u svim delovima)</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-finali" style="flex:1" placeholder="nije podešena">
+            <button class="sporedno" id="izaberi-finali">Izaberi…</button>
           </div></div>
         <div class="polje" id="p-sklonjene-polje" hidden><span>Sklonjene fascikle</span>
           <div id="p-sklonjene" style="display:flex;flex-direction:column;gap:4px"></div></div>

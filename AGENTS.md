@@ -159,6 +159,17 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Editor: `o.senka` = {boja, prov, x, y, zam} u mm (u `PL_PROPS`); `plPrimeniSenku` pravi `fabric.Shadow` sa `nonScaling` i `affectStroke` (pomak po platnu, ne okreće se sa elementom; blur = zam·PL_K). Posle `loadFromJSON` se ponovo primeni (`plPrimeniZakljucano`). `plIzvoz` šalje `senka`.
 - Server: `prelom._senka` iscrta sam element (reportlab → pymupdf 150 dpi, providno), alfa → GaussianBlur(σ = zam/2) → boja·jačina·providnost elementa, spusti ispod elementa pomereno za x/y. Greška u senci ne kvari stranu.
 
+## Leva kolona bez Nedavno (1.20.0)
+
+- Nema spiska Nedavno: `RED`/`REDOSLED` ostaju kao pamćenje slika radnog stola (podešavanja, korpa i mesta Printera ih koriste po sid-u). `#red` ne postoji; `crtajRed` i dalje osvežava radni sto.
+- Biblioteka → radni sto: `naStoIzBiblioteke(put, e?)` (klik ili prevlačenje `text/kosnica-put`) → `slikaIzBiblioteke` (`/api/otvori_iz_biblioteke`, ista putanja = isti sid sa svojim podešavanjima) → Ramić TEKUCA, Printer izabrano mesto (`SEL`), editor `plDodajSliku` / `spustiIzNedavno`.
+- Red se pri startu potkresuje (`_potkresi_red`, `CUVAJ_U_REDU` = 80 po delu): najstarije slike koje se ne pominju u korpi, `solja.json`, `prelom.json` ni `profili.json`.
+- Finali: `app.finali` (jedna fascikla, svi delovi); putanja u biblioteci `@finali/...` — `_unutar` je preusmeri, pa sve rute biblioteke (pregledaj, sličica, otvaranje, sklanjanje) rade bez izmena. Sklanjanje radi i za slike.
+
+## Video šolje (1.20.0)
+
+- `S3.video` u `sSolja3d`: posebno `WebGLRenderer` 1080×1080 (`preserveDrawingBuffer`), `captureStream(30)` + `MediaRecorder` (MP4 avc1, inače WebM), 6 s: prilaz 0–30 %, pa 2 kruga sa ubrzanjem (kvadratno), završi spreda. Glavna petlja ne crta dok `S3.snima`. Server `/api/solja/video` čuva u `izlaz/`, pregledač otvara `/api/preuzmi`.
+
 ## Još nije urađeno
 
 - Sadržaj dela **Magnet**.

@@ -18,7 +18,7 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 ## 2. Slike
 - Opcija „Skini beli rub“ skida samo prazan rub (red ili kolona sa manje od 2 % sadržaja), ne i deo crteža ispod linije okvira.
 - Uvezi ili prevuci sliku (JPEG, PNG, HEIC, TIFF, WebP, BMP, PDF — prva strana 400 dpi, najviše 7000 px po dužoj strani) → slika postaje tekuća i ide na vrh liste. Beli rub PDF skena se skida uvek; kod slika uz Podešavanja → Biblioteka → „Skini beli rub i kod skeniranih slika“.
-- Red slika (Nedavno) i podešavanja svake slike ostaju posle gašenja, restarta i ažuriranja; radne kopije koje nisu u redu brišu se pri startu.
+- Slike koje su bile na radnom stolu i njihova podešavanja ostaju posle gašenja, restarta i ažuriranja (app ih pamti iznutra; spiska Nedavno nema od 1.20.0). Ista slika iz biblioteke, otvorena ponovo, dolazi sa svojim podešavanjima. Radne kopije koje više nigde ne trebaju brišu se pri startu.
 - App **nikad ne kadrira umesto mene**: slika se postavi od ivice do ivice; kadriranje mišem kao u Canvi.
 - Rotacija i ogledalo vide se odmah i u pregledu i u izvozu.
 - Kartice: **Slika** (do 1.18.0 „Boja“; **Ukloni pozadinu** / Vrati pozadinu — AI model rembg radi lokalno i besplatno, prvi put preuzme model od oko 170 MB, pa traje nekoliko sekundi po slici; providni deo se u Ramiću i Printeru štampa kao beo papir, u Prelomu i Šolji ostaje providan; auto nivoi, preseti sa klizačem jačine 0–100; sličice preseta na izabranoj slici; pregled preseta i otisak izgledaju isto i kod Rastera i Plakata; jasnoća (podrazumevano 30) se primenjuje uvek — do 1.5.0 baš 30 nije imala dejstvo, pa ranije sačuvane pripreme sada izlaze malo kontrastnije), **Preklop** (puna boja ili zamućena kopija, paleta + pipeta), **Tabak**.
@@ -41,16 +41,16 @@ Ranije „Foto Ramići“. Radi potpuno odvojeno od Košnice 3D.
 - Uzak prozor (< 860 px): kolone jedna ispod druge, editor gore, bez bočnog skrola.
 
 ## 5. Printer (od 1.6.0)
-Isto kao Ramić (uvoz, Nedavno, Biblioteka, Slika, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
+Isto kao Ramić (uvoz, Biblioteka, Slika, rotacija i ogledalo, kalibracija, dijalog pre štampe), ali bez profila rama: slike idu na A4. Kartica je **Tabak**, kao u ostalim delovima (do 1.8.4 se zvala List).
 - **Na listu: Jedna slika** → slika preko celog lista unutar margina. Točkić miša nad slikom je smanjuje ispod 100 % → slika na sredini, okolo papir.
-- **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Nedavno je samo izabere, a na mesto se **prevuče** iz Nedavno. Mesto bez dodeljene slike dobija tekuću.
-- **Sačuvaj pripremu** čuva ceo list: podešavanja, slike i koja je na kom mestu (`list.json`, slike, pregled). Klik u Biblioteci vraća list kakav je bio; slike koje su već u Nedavno se ne dupliraju.
+- **Više slika** → format 9×13, 10×15, 13×18, A6, A5 ili svoj (š × v mm) i razmak; app sama okreće mesta i list tako da stane najviše i piše „Staje N na list“. Klik na mesto na listu ga izabere (i ta slika postaje tekuća); klik na sliku u Biblioteci je stavlja na izabrano mesto, a može se i **prevući** iz Biblioteke na bilo koje mesto. Mesto bez dodeljene slike dobija tekuću.
+- **Sačuvaj pripremu** čuva ceo list: podešavanja, slike i koja je na kom mestu (`list.json`, slike, pregled). Klik u Biblioteci vraća list kakav je bio; slike se ne dupliraju.
 - **Orijentacija tabaka:** po slici (široka → položeno), uspravno, položeno.
 - **Uklapanje: Popuni** → slika pokriva mesto, višak se pomera mišem (dvoklik vraća na sredinu). **Cela slika** → vidi se cela, ostatak mesta je ono iz kartice Preklop: papir, boja ili zamućena slika.
 - **Margina** po stranama (gore, dole, levo, desno) ili „sve iste“ sa klizačem. **0 mm** → štampa bez ivica: app traži A4 bez ivica u drajveru; ako ga nema, štampa običan A4 i javlja da je ostao rub štampača.
 - **Komada** (− broj +) je pored dugmeta Štampaj. Komad = ceo list još jednom.
 - Štampaj → isti prozor „Pre štampe“ kao svuda (vidi „Korpa“); PDF je u tom prozoru („Sačuvaj kao PDF“, `izlaz/printer_YYYYMMDD_HHMMSS.pdf`).
-- **Odvojeno od Ramića:** Printer ima svoj Nedavno i svoju biblioteku (podrazumevano `Documents\Košnica Printer`, menja se u Podešavanja → Biblioteka → Printer). Slika uvezena u Printeru se ne vidi u Ramiću i obrnuto; slike uvezene pre 1.6.6 su u Ramiću.
+- **Odvojeno od Ramića:** Printer ima svoju biblioteku (podrazumevano `Documents\Košnica Printer`, menja se u Podešavanja → Biblioteka → Printer). Slika uvezena u Printeru se ne vidi u Ramiću i obrnuto; slike uvezene pre 1.6.6 su u Ramiću.
 - Papir: Printer pamti svoj, odvojeno od Ramića; podrazumevano **običan papir**. Promena papira u prozoru pre štampe u Printeru ne menja papir Ramića.
 - Printer **nikad ne seče sam**: ni „Skini beli rub“ iz Podešavanja ni prazan rub PDF-a ne važe ovde — slika ide na list cela (to važi samo za Ramić).
 - Položen list ide u štampač kao uspravan A4 okrenut za 90°; kalibracija skalira ceo list oko sredine.
@@ -62,18 +62,19 @@ Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje).
 - Ispod kartica je **3D šolja** sa dizajnom; vrti se mišem u svim pravcima, dugmad Spreda / Levo / Desno. Dugme gore desno (ili dupli klik) otvara je **preko celog prozora**, gde točkić približava/udaljava; isto dugme ili Esc vraća. Ispod nje „Sačuvaj pripremu“ i „Dodaj u korpu“, pa komada (− N +) i Štampaj.
 - PNG sa providnom pozadinom ostaje providan (nema belog kvadrata).
 - **Štampa samo na Epson L8050** (Podešavanja → Šolja → Štampač za šolje; podrazumevano prvi štampač sa „L8050“ u imenu), i to sa **zapamćenim podešavanjima drajvera**: „Zapamti podešavanja drajvera…“ otvara Epsonov prozor, Mirko izabere preset „Šolja A4“ (ogledalo, High, bez korekcije boja), app pamti ceo DEVMODE. Ogledalo radi drajver, ne app. **Ramić, Printer i Prelom ne štampaju na L8050.**
-- „Sačuvaj pripremu“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju (slike idu u Nedavno). Šolja iz 1.7.0 se otvara i prebaci u nove elemente.
+- „Sačuvaj pripremu“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju. Šolja iz 1.7.0 se otvara i prebaci u nove elemente.
 - **Kalibracija** (Podešavanja → Šolja): „Odštampaj kontrolni list“ šalje tri prazne šolje sa linijama za sečenje; izmeri se razmak između linija (treba 100 mm) i upiše.
-- Šolja ima svoj Nedavno i svoju biblioteku, kao Printer.
+- Šolja ima svoju biblioteku, kao Printer.
+- **Video za pregled** (dugme sa kamerom na 3D šolji): 6 s, 1080 × 1080, MP4 — kamera priđe šolji, pa je obiđe, prvo polako, pa sve brže. Snima se iz 3D pogleda i čuva u fasciklu izlaz (pokrene se i preuzimanje), za slanje mušteriji pre štampe.
 
 ## 7. Prelom (od 1.8.0)
 Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen na **tabak**. Tab je između Printera i Šolje.
 - **Strana** (kartica): format A6, A5, DL, A4, Vizitka 85×55, Razglednica 148×105, Kvadrat 148×148 ili svoj (š × v mm), uspravno/položeno; boja pozadine (prvo polje „bez boje“ vraća čist papir); **napust** (podrazumevano 3 mm) i **sigurna zona** (4 mm); vodice (rez crveno, sigurna zona isprekidano, napust posvetljen). Format se bira u svojoj orijentaciji (vizitka i razglednica položeno, letak uspravno), pa se po želji okrene. Promena formata ne pomera elemente (ostaju od gornjeg levog ugla); promena napusta pomera sve elemente obe strane zajedno.
 - **Nova** (levo u traci iznad platna) → prazna priprema istog formata, komada 1. Pre nego što se tekuća zameni (Nova, klik na pripremu u Biblioteci), ako ima nesačuvanih izmena, app pita: Sačuvaj / Ne čuvaj / Odustani.
 - **Komada** je deo pripreme (čuva se i otvara sa njom); nova priprema počinje sa 1.
-- Slika iz Nedavno **prevučena na sliku** na strani je menja (isto mesto, veličina i ugao); prevučena na prazno ide kao nova.
+- Slika iz Biblioteke **prevučena na sliku** na strani je menja (isto mesto, veličina i ugao); prevučena na prazno ide kao nova.
 - **Lice / Poleđina** iznad platna; svaka strana ima svoje elemente i svoje Poništi/Ponovi (Ctrl+Z / Ctrl+Y). Poleđina bez elemenata = jednostrano.
-- **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Nedavno je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
+- **Alati:** tekst, pravougaonik, krug, linija; klik na sliku u Biblioteci je stavlja na stranu (uklopljenu u sigurnu zonu). Element se vuče, menja veličinu i rotira mišem; strelice pomeraju 1 mm (Shift 10 mm), Ctrl+D duplira, Delete briše, Ctrl+točkić i Ctrl+0 zumiraju.
 - Desna kolona ima isti raspored u Prelomu i Šolji: kartice, pa „Sačuvaj pripremu“ i „Dodaj u korpu“, pa komada (− N +) i Štampaj.
 - **Element** (kartica, siva dok ništa nije izabrano; bez izbora je otvorena Strana): položaj, veličina i ugao samo mišem (strelice 1 mm, Shift 10 mm); poravnanje na komad (levo/sredina/desno, gore/sredina/dole); providnost; napred/nazad, dupliraj, obriši. Tekst: font, veličina u pt, prored, razmak slova, B / I, poravnanje, boja (paleta Ožiljka + bilo koja). Slika: „Popuni stranu“ (preko napusta), „U sigurnu zonu“. Oblik: ispuna, ivica, debljina, zaobljenje. **Senka** (svaki element; 1.19.0): uključi/isključi, boja, pomak levo-desno i gore-dole (mm), zamućenje (mm), jačina (%); pomak ide po strani, ne okreće se sa elementom. U PDF-u i štampi je ista senka (Python je iscrta kao sliku 150 dpi ispod elementa).
 - **Slika** (prva kartica, ranije Boja; siva dok slika na strani nije izabrana): isti preseti, „Automatski sredi sliku“, „Ukloni pozadinu“ i klizači kao u Ramiću, za izabranu sliku; obradu radi Python, pa su ekran, PDF i štampa isti. Nova slika u Prelomu i Šolji počinje bez promene boje.
@@ -81,7 +82,7 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Tabak** (kartica): A4, A3 ili SRA3; komada, razmak, margina, marke za sečenje; app sama okreće tabak i komad da stane najviše i piše „Po tabaku“ i „Tabaka“. Ispod je provera: tekst van sigurne zone, slika ispod 200 dpi. SRA3 ide samo u PDF (za štampariju).
 - **Štampaj** → potvrda (broj tabaka, upozorenja) → lice na svim tabacima; ako ima poleđina, app kaže da se tabaci okrenu po dužoj ivici i vrate, pa štampa poleđinu (preslikanu levo-desno). Štampa na štampač i papir Printera, sa kalibracijom; ne štampa na L8050. A3 se traži od drajvera.
 - **Sačuvaj kao PDF** (prozor Pre štampe) → ceo tabak (lice, poleđina naizmenično) u `izlaz/prelom_YYYYMMDD_HHMMSS.pdf`, fontovi ugrađeni, slike iz originala (najviše 400 dpi za svoju meru).
-- **Sačuvaj pripremu** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara (slike idu u Nedavno). Prelom ima svoj Nedavno i biblioteku.
+- **Sačuvaj pripremu** → fascikla u biblioteci Preloma (`Documents\Košnica Prelom`) sa `prelom.json`, slikama i pregledom lica; klik u Biblioteci je otvara. Prelom ima svoju biblioteku.
 
 ## Isto u svim delovima app (1.8.2)
 - **Nulti list:** platno uvek pokazuje prazan list ili komad u pravoj razmeri (Ramić: prazan ram sa linijom reza i prozora; Printer: A4 sa marginama i mestima; Prelom i Šolja: prazna strana sa vodicama). Nema poruke „Prevuci sliku ovde“; prevlačenje fajla radi na platnu svakog dela, u Prelomu i Šolji slika ide i na stranu (isto i Uvezi).
@@ -101,14 +102,14 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Poravnanje sa drugim elementima** (Prelom, Šolja, kao u Canvi): dok se element vuče, lepi se i na levu ivicu, sredinu i desnu ivicu (i gornju, sredinu, donju) drugih elemenata; roze crta ide od jednog do drugog elementa. Redosled: sredina strane, drugi elementi, mreža.
 - **Desni klik** (svi delovi, kao u Canvi): sopstveni meni sa prečicama.
   - Prelom/Šolja na elementu: Kopiraj, Nalepi, Dupliraj, Obriši · Uredi tekst (tekst) · Popuni stranu, Uklopi u sigurnu zonu, Slika (boja, pozadina) · Na vrh, Napred, Nazad, Na dno · Okreni levo-desno, gore-dole, Na sredinu strane · Zaključaj/Otključaj (zaključan element se bira, ali ne pomera i ne menja). Na praznom: Nalepi, Izaberi sve, Poništi, Ponovi, Dodaj tekst, Uvezi sliku. Prečice: Ctrl+C/X/V/A/D, Del, Ctrl+] / Ctrl+[ (sa Shift: vrh/dno), Ctrl+L, Enter (uredi tekst).
-  - Ramić/Printer na platnu: Poništi, Ponovi · Zarotiraj, Okreni · Automatski sredi, Slika (boja, pozadina) · (Printer, više slika: Ista slika na sva mesta, Skini sliku sa mesta) · Stvarna veličina pogleda · Dodaj u korpu, Sačuvaj pripremu, Ukloni iz Nedavno.
-  - Nedavno: Otvori (u editoru: Stavi na stranu), Dodaj u korpu, Ukloni. Korpa: Otvori, Dupliraj stavku, komad više/manje, Na početak/kraj, Izbaci.
+  - Ramić/Printer na platnu: Poništi, Ponovi · Zarotiraj, Okreni · Automatski sredi, Slika (boja, pozadina) · (Printer, više slika: Ista slika na sva mesta, Skini sliku sa mesta) · Stvarna veličina pogleda · Dodaj u korpu, Sačuvaj pripremu, Zatvori sliku.
+  - Biblioteka: Otvori (u editoru: Stavi na stranu), Skloni iz biblioteke. Korpa: Otvori, Dupliraj stavku, komad više/manje, Na početak/kraj, Izbaci.
 - **Pre štampe:** isti prozor za sve (pregled, štampač, papir, šta se štampa, broj otisaka i listova, upozorenja). Prelom bira lice/poleđinu; Šolja pokazuje štampač za šolje, a papir ide iz zapamćenog preseta.
 - **Biblioteka:** sačuvana priprema svakog dela je jedna stavka sa sličicom; klik je otvara (ranije je Ramićeva bila fascikla koja se otvara strelicom).
 
 ## Korpa i štampa (1.9.0, isto u svim delovima)
 - **Dole desno:** „Sačuvaj pripremu“ i „Dodaj u korpu“, ispod komada (− N +, do 999) i Štampaj. Nema posebnog dugmeta za PDF.
-- **Korpa** je u levoj koloni, između Nedavno i Biblioteke: spisak (redni broj · broj sa brojača, ako ga ima · ime · × N kad je više od 1; u Prelomu i Šolji ime je ime pripreme iz biblioteke, a desni klik → Preimenuj daje svoje), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu za izmenu (traka „Vrati u korpu“ / „Odustani“). Korpa je posebna za svaki deo app i ostaje posle gašenja.
+- **Korpa** je na dnu leve kolone, ispod Biblioteke: spisak (redni broj · broj sa brojača, ako ga ima · ime · × N kad je više od 1; u Prelomu i Šolji ime je ime pripreme iz biblioteke, a desni klik → Preimenuj daje svoje), prevlačenjem se menja redosled, × na redu ga briše, kanta prazni korpu. Klik na red otvara tu pripremu za izmenu (traka „Vrati u korpu“ / „Odustani“). Korpa je posebna za svaki deo app i ostaje posle gašenja.
 - **Dodaj u korpu** ubacuje tekuću pripremu sa brojem komada. U Prelomu i Šolji tekst označen kao **Brojač** (kartica Element) dobija redom brojeve: N komada = N različitih stavki (037, 038, 039…), a brojač na strani ide dalje.
 - **Pre štampe → Šta se štampa:** uvek počinje sa „Ova priprema“; natpis kaže i dopunu („2 kom + 7 do punog tabaka“), jer se tabak popunjava do kraja; Cela korpa (stavke redom, pakovane na tabake), Deo korpe (od–do). Prozor piše komada i listova; „Sačuvaj kao PDF“ pravi isti posao u PDF.
 - **Nova slika je netaknuta** u svim delovima (preset Original, bez auto nivoa); „Automatski sredi sliku“ je dugme.
@@ -116,10 +117,14 @@ Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen
 - **Miš:** točkić u Ramiću menja veličinu slike u prozoru, u Printeru (jedna slika) veličinu slike; Ctrl + točkić zumira pogled u svim delovima, Ctrl+0 vraća. Ramić i Printer imaju Poništi/Ponovi za podešavanja slike (Ctrl+Z / Ctrl+Y) i zum u traci. Editor ima i ogledalo za izabrani element.
 - Ramić uvek štampa marke za rez; Printer sa više slika nema marke.
 
-## Nedavno i Biblioteka
+## Leva kolona i Biblioteka
+- **Leva kolona (1.20.0):** Uvezi, pa **Biblioteka** koja se pruža do korpe, pa **Korpa** na dnu. Spiska Nedavno nema: klik na sliku u Biblioteci je odmah stavlja na radni sto (Ramić: tekuća slika; Printer: izabrano mesto; Prelom i Šolja: na stranu), a slika se može i prevući na radni sto.
+- **Biblioteka je kao Windows Explorer:** pokazuje prave fascikle i fajlove na disku (svaki deo app svoju). Šta se ne želi videti sklanja se desnim klikom → „Skloni iz biblioteke“ (fascikla ili slika; na disku ostaje).
+- **Finali** su zakucani na vrhu Biblioteke u svim delovima: jedna fascikla sa finalima svih dizajnova; putanja se upisuje u Podešavanja → Biblioteka → „Fascikla sa finalima“. Bez putanje se ne prikazuje.
+- **Uvezi** (i prevlačenje fajla u app) stavlja sliku samo na radni sto; u biblioteku ulazi tek kad se sačuva priprema.
 - Traka iznad platna je ista u svim delovima: levo ime pripreme ili slike (prazno kad je nema), desno mera (Printer: list i slika; Prelom: format i napust; Šolja: 210 × 100 mm).
 - Interfejs se ne obeležava mišem ni sa Ctrl+A (UI27); obeležava se samo tekst u poljima, dnevniku i porukama.
-- **Ctrl + točkić** iznad Nedavno ili Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
+- **Ctrl + točkić** iznad Biblioteke menja veličinu sličica (24–160 px, pamti se); od 70 px ime ide ispod sličice.
 
 ## Tipični zadaci (za korisnički pregled, R20)
 Stvarni poslovi u radionici, od početka do štampe ili PDF-a:

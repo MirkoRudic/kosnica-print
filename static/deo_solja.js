@@ -86,7 +86,45 @@ function sSolja3d(){
     dalj=Math.max(16,Math.min(60,dalj*(e.deltaY>0?1.1:1/1.1))); }, {passive:false});
   S3.velicina=()=>{ const w=mesto.clientWidth,h=mesto.clientHeight; if(!w||!h) return; rend.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); };
   new ResizeObserver(S3.velicina).observe(mesto); S3.velicina();
-  (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja') return;
+  S3.video=async ()=>{
+    /* 6 s: kamera priđe šoljom, pa je obiđe — prvo polako, pa sve brže. Snima se posebno platno 1080×1080. */
+    if(S3.snima) return;
+    const W=1080, T=6000, b=$('#solja3d-video');
+    const tipovi=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+    const tip=window.MediaRecorder && tipovi.find(t=> MediaRecorder.isTypeSupported(t));
+    if(!tip){ poruka('Ovaj prozor ne može da snima video.','Video'); return; }
+    S3.osvezi();
+    const r2=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r2.setPixelRatio(1); r2.setSize(W,W,false);
+    r2.setClearColor(0xEFE8DC, 1);
+    const c2=new THREE.PerspectiveCamera(30,1,.1,100);
+    const tok=r2.domElement.captureStream(30), rec=new MediaRecorder(tok,{mimeType:tip, videoBitsPerSecond:8e6}), delovi=[];
+    rec.ondataavailable=e=>{ if(e.data && e.data.size) delovi.push(e.data); };
+    const kraj=new Promise(ok=> rec.onstop=ok);
+    const staro={y:grupa.rotation.y, x:grupa.rotation.x};
+    S3.snima=true; b.classList.add('snima'); b.disabled=true;
+    const glatko=x=> x<0?0:x>1?1:x*x*(3-2*x);
+    const kadar=t=>{             // t 0..1
+      const pri=glatko(t/0.3), d=52-(52-30)*pri;                       // prilaz
+      const o=t<0.2 ? 0 : (t-0.2)/0.8, ugao=Math.PI + 4*Math.PI*o*o;  // obilazak, sve brži (2 kruga, završi spreda)
+      c2.position.set(0, 4*d/33+1.2*(1-pri), d); c2.lookAt(0,-.3,0);
+      grupa.rotation.y=ugao; grupa.rotation.x=.12*(1-o)+.05*o;
+      r2.render(sc,c2);
+    };
+    kadar(0); rec.start(200);
+    const t0=performance.now();
+    await new Promise(ok=>{ (function k(){ const t=(performance.now()-t0)/T; kadar(Math.min(1,t)); if(t<1) requestAnimationFrame(k); else ok(); })(); });
+    await new Promise(ok=> setTimeout(ok, 150)); rec.stop(); await kraj;
+    tok.getTracks().forEach(x=>x.stop()); r2.dispose();
+    grupa.rotation.y=staro.y; grupa.rotation.x=staro.x; rotY=staro.y; rotX=staro.x;
+    S3.snima=false; b.classList.remove('snima'); b.disabled=false;
+    const blob=new Blob(delovi,{type:tip.split(';')[0]});
+    let r; try{ r=await (await fetch('/api/solja/video',{method:'POST', headers:{'Content-Type':tip.split(';')[0]}, body:blob})).json(); }catch(e){ r={poruka:String(e)}; }
+    if(r && r.ok){ window.open('/api/preuzmi/'+r.ime,'_blank');
+      poruka('Video je sačuvan u fasciklu izlaz aplikacije: '+r.ime+(tip.includes('mp4')?'':'\n(Ovaj prozor ne pravi MP4, pa je WebM.)')+'\nPreuzimanje je pokrenuto.','Video'); }
+    else poruka((r&&r.poruka)||'Video nije sačuvan.','Video');
+  };
+  $('#solja3d-video').onclick=()=> S3.video();
+  (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja' || S3.snima) return;
     if(cilj!==null){ rotY+=(cilj-rotY)*.12; if(Math.abs(cilj-rotY)<.002) cilj=null; }
     cam.position.set(0,4*dalj/33,dalj); cam.lookAt(0,-.3,0);
     grupa.rotation.y=rotY; grupa.rotation.x=rotX; rend.render(sc,cam); })();

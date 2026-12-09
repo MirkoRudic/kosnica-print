@@ -87,7 +87,10 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(--ivica);background:none}
 #poruka-tekst,#potvrda-tekst{white-space:pre-line}
 /* ---- korpa (leva kolona, svi delovi) ---- */
-.odsek-korpa{flex:0 1 auto;max-height:34%}
+.odsek.odsek-korpa{flex:0 1 auto;max-height:34%}
+.odsek.odsek-biblio{flex:1 1 0}
+.odsek-korpa .spisak{flex:0 1 auto}
+.grana.finali b{color:var(--naglasak)}
 .spisak.korpa{min-height:30px;gap:1px}
 /* desni klik: sopstveni meni (appwindow.js 1.1, kao base.css .aw-menu) */
 .aw-menu{position:fixed;z-index:1100;min-width:220px;padding:5px;display:flex;flex-direction:column;gap:1px;
@@ -144,6 +147,9 @@ input[type=color].bojica{width:100%;height:auto;padding:0;border:1px solid var(-
 .solja3d .pogledi button{border:1px solid var(--ivica);background:var(--ploca);color:var(--prigusen);font-size:11px;padding:3px 8px;border-radius:7px;cursor:pointer}
 .solja3d .pogledi button:hover{color:var(--tekst)}
 .solja3d .ceo-dugme{position:absolute;right:8px;top:6px;z-index:1;background:var(--ploca);border:1px solid var(--ivica);border-radius:7px}
+.solja3d .video-dugme{position:absolute;right:40px;top:6px;z-index:1;background:var(--ploca);border:1px solid var(--ivica);border-radius:7px}
+.solja3d .video-dugme.snima{color:#C10E1A}
+.solja3d.ceo .video-dugme{right:48px;top:14px}
 .solja3d.ceo{position:fixed;inset:0;z-index:900;height:auto;border-radius:0;border:none}
 .solja3d.ceo .nalepnica{font-size:13px;left:18px;top:14px}
 .solja3d.ceo .ceo-dugme{right:16px;top:14px}
@@ -596,6 +602,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   <!-- tabler: arrows-minimize -->
   <path d="M5 9h4v-4"/><path d="M3 3l6 6"/><path d="M5 15h4v4"/><path d="M3 21l6 -6"/><path d="M19 9h-4v-4"/><path d="M15 9l6 -6"/><path d="M19 15h-4v4"/><path d="M15 15l6 6"/>
 </symbol>
+<symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: video -->
+  <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z"/><path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z"/>
+</symbol>
 </svg>
 <div class="ljuska">
   <header class="zaglavlje">
@@ -629,21 +639,17 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
              accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.webp">
 
       <div class="biblio">
-        <div class="odsek">
-          <div class="pod-naslov"><span>Nedavno</span></div>
-          <div class="spisak" id="red"></div>
+        <div class="odsek odsek-biblio">
+          <div class="pod-naslov"><span>Biblioteka</span>
+            <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu" aria-label="Uvezi fasciklu">
+              <svg class="ik"><use href="#i-plus"/></svg></button></div>
+          <div class="spisak" id="drvo"></div>
         </div>
         <div class="odsek odsek-korpa">
           <div class="pod-naslov"><span>Korpa</span>
             <button class="mini" id="korpa-isprazni" data-savet="Isprazni korpu" aria-label="Isprazni korpu" hidden>
               <svg class="ik"><use href="#i-kanta"/></svg></button></div>
           <div class="spisak korpa" id="korpa"></div>
-        </div>
-        <div class="odsek">
-          <div class="pod-naslov"><span>Biblioteka</span>
-            <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu" aria-label="Uvezi fasciklu">
-              <svg class="ik"><use href="#i-plus"/></svg></button></div>
-          <div class="spisak" id="drvo"></div>
         </div>
       </div>
 
@@ -866,6 +872,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         <button data-pt="tabak">Tabak</button></nav>
       <div class="telo" id="pl-telo"></div>
       <div class="solja3d" id="solja3d" hidden><span class="nalepnica">Šolja</span>
+        <button class="mini video-dugme" id="solja3d-video" data-savet="Video za pregled (6 s, MP4)" aria-label="Video za pregled"><svg class="ik"><use href="#i-video"/></svg></button>
         <button class="mini ceo-dugme" id="solja3d-ceo" data-savet="Ceo ekran (Esc zatvara)" aria-label="Ceo ekran"><svg class="ik"><use href="#i-ceo"/></svg></button>
         <div class="pogledi"><button data-u="0">Spreda</button><button data-u="1">Sleva</button><button data-u="-1">Zdesna</button></div></div>
       <div class="dno">
@@ -1082,6 +1089,11 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka-printer" style="flex:1">
             <button class="sporedno" id="izaberi-fasciklu-printer">Izaberi…</button>
+          </div></div>
+        <div class="polje"><span>Fascikla sa finalima (na vrhu Biblioteke u svim delovima)</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-finali" style="flex:1" placeholder="nije podešena">
+            <button class="sporedno" id="izaberi-finali">Izaberi…</button>
           </div></div>
         <div class="polje" id="p-sklonjene-polje" hidden><span>Sklonjene fascikle</span>
           <div id="p-sklonjene" style="display:flex;flex-direction:column;gap:4px"></div></div>
@@ -1508,8 +1520,9 @@ $('#t-ram').onchange=async ()=>{     // ram se bira tu gde se radi; mere i nov r
 
 /* ============================================ red */
 function crtajRed(){
-  const l=$('#red'); l.innerHTML='';
-  RED.forEach(s=>{
+  const l=$('#red');                      // spiska Nedavno nema od 1.20.0: RED je samo pamćenje slika radnog stola
+  if(l) l.innerHTML='';
+  if(l) RED.forEach(s=>{
     const b=document.createElement('button');
     b.className='stavka'+(s.id===TEKUCA?' izabrana':'');
     b.innerHTML='<img src="/api/izvor/'+s.id+'?w=320'+(s.bez_pozadine?'&bp=1':'')+'" alt="">'
@@ -1545,8 +1558,8 @@ async function ukloni(id){
   crtajRed(); osveziPresete(); osveziTabak();
 }
 
-/* Ctrl + točkić nad Nedavno ili Bibliotekom: veće sličice, da se slične slike razlikuju (24-160 px) */
-['#red','#drvo'].forEach(id=>{
+/* Ctrl + točkić nad Bibliotekom: veće sličice, da se slične slike razlikuju (24-160 px) */
+['#drvo'].forEach(id=>{
   const el=$(id), kljuc='kp-sl'+id.slice(1);
   try{ const v=+localStorage.getItem(kljuc); if(v){ el.style.setProperty('--sl',v+'px'); el.classList.toggle('velike',v>=70); } }catch(e){}
   el.addEventListener('wheel',e=>{
@@ -1616,12 +1629,12 @@ async function napuniGranu(gde, put, nivo){
     b.className='list';
     b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(s.put)+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>';
-    b.onclick=async ()=>{
-      const r=await (await fetch('/api/otvori_iz_biblioteke',{method:'POST',
-        headers:{'Content-Type':'application/json'}, body:JSON.stringify({put:s.put})})).json();
-      if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu sliku.'); return; }
-      await povuci(); TEKUCA=r.slika.id; crtajRed(); osveziPresete();
-    };
+    b.draggable=true;    // prevuci na radni sto (Printer: na mesto; Prelom/Šolja: na sliku = zamena)
+    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); e.dataTransfer.effectAllowed='copy'; };
+    b.onclick=()=> naStoIzBiblioteke(s.put);
+    b.oncontextmenu=e=>{ e.stopPropagation();
+      appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)], '-',
+        [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s), {danger:true}]]); };
     gde.appendChild(b);
   });
   if(!gde.children.length){
@@ -1634,12 +1647,34 @@ function meniFascikle(e, f, otvori){   // desni klik na fasciklu ili pripremu u 
   e.stopPropagation();
   appwin.menu(e, [
     ['', 'Otvori', otvori], '-',
-    [ikona('i-x'), 'Skloni iz biblioteke', async ()=>{
-      const r=await JSONP('/api/biblioteka/skloni',{put:f.put});
-      if(!r.ok){ poruka(r.poruka||'Nije sklonjena.'); return; }
-      await crtajDrvo();
-      poruka('„'+f.ime+'“ se više ne vidi u biblioteci. Fascikla na disku je ostala; vraća se u Podešavanja → Biblioteka.');
-    }, {danger:true}]]);
+    [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f), {danger:true}]]);
+}
+async function skloniIzBiblioteke(f){
+  const r=await JSONP('/api/biblioteka/skloni',{put:f.put});
+  if(!r.ok){ poruka(r.poruka||'Nije sklonjena.'); return; }
+  await crtajDrvo();
+  poruka('„'+f.ime+'“ se više ne vidi u biblioteci. Na disku je ostala; vraća se u Podešavanja → Biblioteka.');
+}
+async function slikaIzBiblioteke(put){   // slika iz biblioteke u pamćenje radnog stola (ista slika se ne duplira)
+  const r=await JSONP('/api/otvori_iz_biblioteke',{put});
+  if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu sliku.'); return null; }
+  const x=r.slika;
+  let s=RED.find(q=>q.id===x.id);
+  if(!s) s={id:x.id, ime:x.ime, pod:x.pod, priprema:x.priprema, bez_pozadine:!!x.bez_pozadine};
+  RED=[s, ...RED.filter(q=>q.id!==s.id)];
+  return s;
+}
+async function naStoIzBiblioteke(put, e){
+  /* klik (ili prevlačenje) iz biblioteke ide pravo na radni sto: Ramić tekuća slika, Printer izabrano mesto,
+     Prelom/Šolja na stranu (prevučena na sliku je menja) */
+  const s=await slikaIzBiblioteke(put); if(!s) return;
+  if(e) return spustiIzNedavno(s.id, e);
+  if(ED()){ TEKUCA=s.id; plDodajSliku(s.id, s.ime); return; }
+  if(MODUL==='printer' && PR && !PR.podesavanja.jedna && PR.ids.length){
+    const m=PR.ids.slice(), i=(SEL>=0 && SEL<m.length) ? SEL : 0; m[i]=s.id; SEL=i;
+    TEKUCA=s.id; crtajRed(); osveziPresete(); posaljiPrinter({mesta:m}); return;
+  }
+  TEKUCA=s.id; crtajRed(); osveziPresete();
 }
 async function crtajSklonjene(){
   const l=$('#p-sklonjene'); if(!l) return;
@@ -1659,6 +1694,11 @@ async function crtajDrvo(){
   const d=await sadrzaj('');
   KOREN_BIBL = d.koren || '';
   const l=$('#drvo'); l.innerHTML='';
+  if(PODACI && PODACI.app && PODACI.app.finali){      // zakucano na vrhu u svim delovima
+    const {omot, g}=granaZa('Finali', '@finali', 0);
+    g.classList.add('finali'); g.dataset.savet=PODACI.app.finali;
+    l.appendChild(omot);
+  }
   const ime = (KOREN_BIBL.split(/[\\/]/).filter(Boolean).pop()) || 'Biblioteka';
   const {omot, deca, g} = granaZa(ime, '', 0);
   g.title = KOREN_BIBL;
@@ -1711,10 +1751,12 @@ const scena=$('#scena');
     e.preventDefault(); sc.classList.remove('pada');
     const sid=e.dataTransfer && e.dataTransfer.getData('text/kosnica-sid');
     if(sid) return spustiIzNedavno(sid, e);
+    const put=e.dataTransfer && e.dataTransfer.getData('text/kosnica-put');
+    if(put) return naStoIzBiblioteke(put, e);
     if(e.dataTransfer && e.dataTransfer.files.length) posaljiFajlove(e.dataTransfer.files);
   });
 });
-/* ---------- desni klik: Ramić i Printer (platno), Nedavno, korpa ---------- */
+/* ---------- desni klik: Ramić i Printer (platno), Biblioteka, korpa ---------- */
 const klikni = sel => ()=>{ const b=$(sel); if(b && !b.disabled) b.click(); };
 $('#platno').addEventListener('contextmenu', e=>{
   if(ED()) return;
@@ -1741,7 +1783,7 @@ $('#platno').addEventListener('contextmenu', e=>{
     ['', 'Uklopi', ()=> zumPogleda(1), {key:'Ctrl+0'}], '-',
     [ik('i-plus'), 'Dodaj u korpu', klikni('#dugme-korpa'), {disabled:nema}],
     ['', 'Sačuvaj pripremu…', klikni('#dugme-sacuvaj'), {disabled:nema}],
-    [ik('i-x'), 'Ukloni iz Nedavno', ()=> ukloni(t.id), {danger:true, disabled:nema}]]);
+    [ik('i-x'), 'Zatvori sliku', ()=> ukloni(t.id), {danger:true, disabled:nema}]]);
 });
 function meniSlike(e, s){        // desni klik na sliku u Nedavno, isti u svim delovima
   const ed=ED();
@@ -2433,7 +2475,7 @@ function napuniList(){
   $('#p-bez-ivica').hidden=!PR.bez_ivica;
   const n=R.mesta.length;
   $('#p-vise-savet').textContent = n
-    ? 'Staje '+n+' na list. Klikni mesto na listu, pa sliku iz Nedavno da je tu staviš.' : '';
+    ? 'Staje '+n+' na list. Klikni mesto na listu, pa sliku u Biblioteci da je tu staviš.' : '';
   $('#p-upozorenje').hidden=!R.upozorenje; $('#p-upozorenje').textContent=R.upozorenje||'';
   $('#opis-lista').textContent='A4 · '+(R.polozeno?'položeno':'uspravno')
     +(R.format ? ' · '+(p.jedna?'slika ':n+' × ')+fmtMm(R.format[0])+' × '+fmtMm(R.format[1])+' mm' : '');
@@ -2628,7 +2670,7 @@ $('#korpa-isprazni').onclick=async ()=>{
 function otvoriIzKorpe(i){
   const x=KORPA[i];
   if(x.dok){ plIzKorpe(i); return; }
-  if(!RED.find(s=>s.id===x.sid)){ poruka('Ta slika više nije u Nedavno.'); return; }
+  if(!RED.find(s=>s.id===x.sid)){ poruka('Ta slika više nije dostupna; otvori je ponovo iz Biblioteke.'); return; }
   TEKUCA=x.sid; crtajRed(); osveziPresete();
 }
 $('#dugme-korpa').onclick=()=>{
@@ -2934,6 +2976,7 @@ function napuniPodesavanja(){
   $('#p-biblioteka-printer').value=a.biblioteka_printer||'';
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
+  $('#p-finali').value=a.finali||'';
   crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
@@ -3038,6 +3081,7 @@ async function izaberiFasciklu(dugme, polje, za){
 $('#izaberi-fasciklu').onclick=()=> izaberiFasciklu('#izaberi-fasciklu','#p-biblioteka','ramic');
 $('#izaberi-fasciklu-printer').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-printer','#p-biblioteka-printer','printer');
 $('#izaberi-fasciklu-prelom').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-prelom','#p-biblioteka-prelom','prelom');
+$('#izaberi-finali').onclick=()=> izaberiFasciklu('#izaberi-finali','#p-finali','finali');
 $('#izaberi-fasciklu-solja').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-solja','#p-biblioteka-solja','solja');
 $('#kal-stampaj').onclick = async ()=>{
   const b=$('#kal-stampaj'); b.disabled=true; b.textContent='Šaljem…';
@@ -3066,12 +3110,13 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       biblioteka_printer:$('#p-biblioteka-printer').value.trim()||null,
       biblioteka_solja:$('#p-biblioteka-solja').value.trim()||null,
       biblioteka_prelom:$('#p-biblioteka-prelom').value.trim()||null,
+      finali:$('#p-finali').value.trim()||null,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
 };
-['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja']
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-finali']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 /* ============================================ Šolja: papir za sublimaciju jedne šolje (SPEC §6)
@@ -3162,7 +3207,45 @@ function sSolja3d(){
     dalj=Math.max(16,Math.min(60,dalj*(e.deltaY>0?1.1:1/1.1))); }, {passive:false});
   S3.velicina=()=>{ const w=mesto.clientWidth,h=mesto.clientHeight; if(!w||!h) return; rend.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); };
   new ResizeObserver(S3.velicina).observe(mesto); S3.velicina();
-  (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja') return;
+  S3.video=async ()=>{
+    /* 6 s: kamera priđe šoljom, pa je obiđe — prvo polako, pa sve brže. Snima se posebno platno 1080×1080. */
+    if(S3.snima) return;
+    const W=1080, T=6000, b=$('#solja3d-video');
+    const tipovi=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+    const tip=window.MediaRecorder && tipovi.find(t=> MediaRecorder.isTypeSupported(t));
+    if(!tip){ poruka('Ovaj prozor ne može da snima video.','Video'); return; }
+    S3.osvezi();
+    const r2=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r2.setPixelRatio(1); r2.setSize(W,W,false);
+    r2.setClearColor(0xEFE8DC, 1);
+    const c2=new THREE.PerspectiveCamera(30,1,.1,100);
+    const tok=r2.domElement.captureStream(30), rec=new MediaRecorder(tok,{mimeType:tip, videoBitsPerSecond:8e6}), delovi=[];
+    rec.ondataavailable=e=>{ if(e.data && e.data.size) delovi.push(e.data); };
+    const kraj=new Promise(ok=> rec.onstop=ok);
+    const staro={y:grupa.rotation.y, x:grupa.rotation.x};
+    S3.snima=true; b.classList.add('snima'); b.disabled=true;
+    const glatko=x=> x<0?0:x>1?1:x*x*(3-2*x);
+    const kadar=t=>{             // t 0..1
+      const pri=glatko(t/0.3), d=52-(52-30)*pri;                       // prilaz
+      const o=t<0.2 ? 0 : (t-0.2)/0.8, ugao=Math.PI + 4*Math.PI*o*o;  // obilazak, sve brži (2 kruga, završi spreda)
+      c2.position.set(0, 4*d/33+1.2*(1-pri), d); c2.lookAt(0,-.3,0);
+      grupa.rotation.y=ugao; grupa.rotation.x=.12*(1-o)+.05*o;
+      r2.render(sc,c2);
+    };
+    kadar(0); rec.start(200);
+    const t0=performance.now();
+    await new Promise(ok=>{ (function k(){ const t=(performance.now()-t0)/T; kadar(Math.min(1,t)); if(t<1) requestAnimationFrame(k); else ok(); })(); });
+    await new Promise(ok=> setTimeout(ok, 150)); rec.stop(); await kraj;
+    tok.getTracks().forEach(x=>x.stop()); r2.dispose();
+    grupa.rotation.y=staro.y; grupa.rotation.x=staro.x; rotY=staro.y; rotX=staro.x;
+    S3.snima=false; b.classList.remove('snima'); b.disabled=false;
+    const blob=new Blob(delovi,{type:tip.split(';')[0]});
+    let r; try{ r=await (await fetch('/api/solja/video',{method:'POST', headers:{'Content-Type':tip.split(';')[0]}, body:blob})).json(); }catch(e){ r={poruka:String(e)}; }
+    if(r && r.ok){ window.open('/api/preuzmi/'+r.ime,'_blank');
+      poruka('Video je sačuvan u fasciklu izlaz aplikacije: '+r.ime+(tip.includes('mp4')?'':'\n(Ovaj prozor ne pravi MP4, pa je WebM.)')+'\nPreuzimanje je pokrenuto.','Video'); }
+    else poruka((r&&r.poruka)||'Video nije sačuvan.','Video');
+  };
+  $('#solja3d-video').onclick=()=> S3.video();
+  (function petlja(){ requestAnimationFrame(petlja); if(MODUL!=='solja' || S3.snima) return;
     if(cilj!==null){ rotY+=(cilj-rotY)*.12; if(Math.abs(cilj-rotY)<.002) cilj=null; }
     cam.position.set(0,4*dalj/33,dalj); cam.lookAt(0,-.3,0);
     grupa.rotation.y=rotY; grupa.rotation.x=rotX; rend.render(sc,cam); })();
@@ -3549,7 +3632,7 @@ async function plAlat(a){
   else if(a==='linija') plUbaci(new fabric.Line([c.x-25*mm, c.y, c.x+25*mm, c.y],{stroke:'#222221', strokeWidth:0.5*mm, strokeLineCap:'round'}));
 }
 function plSpustiSliku(s, e){
-  /* slika iz Nedavno prevučena na stranu: na sliku = zamena (isto mesto, veličina, ugao), inače nova slika */
+  /* slika iz Biblioteke prevučena na stranu: na sliku = zamena (isto mesto, veličina, ugao), inače nova slika */
   const t=plCv.findTarget(e, false);
   if(!t || t.type!=='image') return plDodajSliku(s.id, s.ime);
   fabric.Image.fromURL('/api/solja/slika/'+s.id+'?w=1600', im=>{
@@ -3596,7 +3679,7 @@ function plVratiBoju(){   // sekcija Boja se pozajmljuje editoru; vraća se na s
 }
 function plBoja(t){
   const o=plSlikaIz(); if(!o){ plTab(plIz()?'element':'strana'); return; }
-  if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije u Nedavno.</p>'; return; }
+  if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije dostupna (otvori je ponovo iz Biblioteke).</p>'; return; }
   TEKUCA=o.sid; crtajRed();
   const s=$('section[data-panel="boja"]'); t.innerHTML=''; t.append(s); s.hidden=false; $('#grupa-zum').hidden=true;
   ucitajPod(); osveziPresete();

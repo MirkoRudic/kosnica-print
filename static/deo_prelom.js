@@ -343,7 +343,7 @@ async function plAlat(a){
   else if(a==='linija') plUbaci(new fabric.Line([c.x-25*mm, c.y, c.x+25*mm, c.y],{stroke:'#222221', strokeWidth:0.5*mm, strokeLineCap:'round'}));
 }
 function plSpustiSliku(s, e){
-  /* slika iz Nedavno prevučena na stranu: na sliku = zamena (isto mesto, veličina, ugao), inače nova slika */
+  /* slika iz Biblioteke prevučena na stranu: na sliku = zamena (isto mesto, veličina, ugao), inače nova slika */
   const t=plCv.findTarget(e, false);
   if(!t || t.type!=='image') return plDodajSliku(s.id, s.ime);
   fabric.Image.fromURL('/api/solja/slika/'+s.id+'?w=1600', im=>{
@@ -390,7 +390,7 @@ function plVratiBoju(){   // sekcija Boja se pozajmljuje editoru; vraća se na s
 }
 function plBoja(t){
   const o=plSlikaIz(); if(!o){ plTab(plIz()?'element':'strana'); return; }
-  if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije u Nedavno.</p>'; return; }
+  if(!RED.find(x=>x.id===o.sid)){ t.innerHTML='<p class="poruka">Ova slika više nije dostupna (otvori je ponovo iz Biblioteke).</p>'; return; }
   TEKUCA=o.sid; crtajRed();
   const s=$('section[data-panel="boja"]'); t.innerHTML=''; t.append(s); s.hidden=false; $('#grupa-zum').hidden=true;
   ucitajPod(); osveziPresete();
