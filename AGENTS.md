@@ -168,7 +168,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 ## Video šolje (1.20.0)
 
-- `S3.video` u `sSolja3d`: posebno `WebGLRenderer` 1080×1080 (`preserveDrawingBuffer`), `captureStream(30)` + `MediaRecorder` (MP4 avc1, inače WebM), 6 s: prilaz 0–30 %, pa 2 kruga sa ubrzanjem (kvadratno), završi spreda. Glavna petlja ne crta dok `S3.snima`. Server `/api/solja/video` čuva u `izlaz/`, pregledač otvara `/api/preuzmi`.
+- `S3.video` u `sSolja3d`: posebno `WebGLRenderer` 1080×1080 (`preserveDrawingBuffer`), `captureStream(30)` + `MediaRecorder` (MP4 avc1, inače WebM), 6 s: kamera ide po sferi (azimut 2 kruga sa ubrzanjem, elevacija 4° → 30° → nazad, blag nagib i pomeranje cilja), prilaz 0–30 %; šolja stoji (`grupa.rotation` = π, 0); senka ispod šolje se doda samo za snimanje (1.20.1). Glavna petlja ne crta dok `S3.snima`. Server `/api/solja/video` čuva u `izlaz/`, pregledač otvara `/api/preuzmi`.
 
 ## Još nije urađeno
 

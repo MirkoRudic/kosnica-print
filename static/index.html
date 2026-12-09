@@ -3224,18 +3224,28 @@ function sSolja3d(){
     const staro={y:grupa.rotation.y, x:grupa.rotation.x};
     S3.snima=true; b.classList.add('snima'); b.disabled=true;
     const glatko=x=> x<0?0:x>1?1:x*x*(3-2*x);
-    const kadar=t=>{             // t 0..1
-      const pri=glatko(t/0.3), d=52-(52-30)*pri;                       // prilaz
-      const o=t<0.2 ? 0 : (t-0.2)/0.8, ugao=Math.PI + 4*Math.PI*o*o;  // obilazak, sve brži (2 kruga, završi spreda)
-      c2.position.set(0, 4*d/33+1.2*(1-pri), d); c2.lookAt(0,-.3,0);
-      grupa.rotation.y=ugao; grupa.rotation.x=.12*(1-o)+.05*o;
+    // senka ispod šolje (samo za video): daje dubinu, šolja „stoji“ na podlozi
+    const sk=document.createElement('canvas'); sk.width=sk.height=256; const sg=sk.getContext('2d');
+    const gr=sg.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,'rgba(60,45,30,.45)'); gr.addColorStop(.55,'rgba(60,45,30,.18)'); gr.addColorStop(1,'rgba(60,45,30,0)');
+    sg.fillStyle=gr; sg.fillRect(0,0,256,256);
+    const senka=new THREE.Mesh(new THREE.PlaneGeometry(R*4.2,R*4.2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sk), transparent:true, depthWrite:false}));
+    senka.rotation.x=-Math.PI/2; senka.position.y=-H/2-.02; sc.add(senka);
+    const kadar=t=>{             // t 0..1 — kamera se kreće u sve tri ose: prilaz, obilazak sve brži, penje se i spušta
+      const pri=glatko(t/0.3), d=54-(54-31)*pri-3*Math.sin(Math.PI*t);   // prilaz, pa blago „disanje“
+      const o=t<0.18 ? 0 : (t-0.18)/0.82;
+      const az=-4*Math.PI*o*o;                                           // 2 kruga oko šolje, sve brže, završi spreda
+      const el=(4 + 26*Math.sin(Math.PI*Math.min(1,o*1.15)) + 6*(1-pri))*Math.PI/180;   // odozdo → odozgo (vidi se unutra) → nazad
+      c2.position.set(d*Math.cos(el)*Math.sin(az), d*Math.sin(el)+.3, d*Math.cos(el)*Math.cos(az));
+      c2.up.set(Math.sin(az)*.06*Math.sin(Math.PI*o), 1, Math.cos(az)*.06*Math.sin(Math.PI*o));   // malo nagnuta kamera u sredini
+      c2.lookAt(.6*Math.sin(2*Math.PI*t), -.3+.4*Math.sin(Math.PI*o), 0);
+      grupa.rotation.y=Math.PI; grupa.rotation.x=0; senka.position.x=grupa.position.x;
       r2.render(sc,c2);
     };
     kadar(0); rec.start(200);
     const t0=performance.now();
     await new Promise(ok=>{ (function k(){ const t=(performance.now()-t0)/T; kadar(Math.min(1,t)); if(t<1) requestAnimationFrame(k); else ok(); })(); });
     await new Promise(ok=> setTimeout(ok, 150)); rec.stop(); await kraj;
-    tok.getTracks().forEach(x=>x.stop()); r2.dispose();
+    tok.getTracks().forEach(x=>x.stop()); r2.dispose(); sc.remove(senka);
     grupa.rotation.y=staro.y; grupa.rotation.x=staro.x; rotY=staro.y; rotX=staro.x;
     S3.snima=false; b.classList.remove('snima'); b.disabled=false;
     const blob=new Blob(delovi,{type:tip.split(';')[0]});

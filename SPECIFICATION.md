@@ -65,7 +65,7 @@ Papir za sublimaciju jedne šolje: **210 × 100 mm** (Mirkov šablon za šolje).
 - „Sačuvaj pripremu“ → fascikla u biblioteci Šolje (`Documents\Košnica Šolje`) sa `solja.json`, slikama i pregledom; klik na nju u Biblioteci otvara šolju. Šolja iz 1.7.0 se otvara i prebaci u nove elemente.
 - **Kalibracija** (Podešavanja → Šolja): „Odštampaj kontrolni list“ šalje tri prazne šolje sa linijama za sečenje; izmeri se razmak između linija (treba 100 mm) i upiše.
 - Šolja ima svoju biblioteku, kao Printer.
-- **Video za pregled** (dugme sa kamerom na 3D šolji): 6 s, 1080 × 1080, MP4 — kamera priđe šolji, pa je obiđe, prvo polako, pa sve brže. Snima se iz 3D pogleda i čuva u fasciklu izlaz (pokrene se i preuzimanje), za slanje mušteriji pre štampe.
+- **Video za pregled** (dugme sa kamerom na 3D šolji): 6 s, 1080 × 1080, MP4 — kamera priđe šolji, pa je obiđe, prvo polako, pa sve brže, i usput se penje (vidi se unutrašnjost) i spušta; šolja baca meku senku na podlogu. Snima se iz 3D pogleda i čuva u fasciklu izlaz (pokrene se i preuzimanje), za slanje mušteriji pre štampe.
 
 ## 7. Prelom (od 1.8.0)
 Letak, lifleta, vizitka, razglednica, plakat: komad sa **napustom**, raspoređen na **tabak**. Tab je između Printera i Šolje.
