@@ -96,7 +96,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 ## Magnet (1.12.0)
 
-- Editor: `plMagnet` na `object:moving` (prag `6/PL.zum`), crta `plCrteSredine` u `after:render` samo na glavnom kontekstu (ne u sličici i 3D teksturi), `PL.vod` se briše na `mouse:up`. Ramić/Printer: `magnet(pomak, slob)` u vučenju, crta `crtajVodiceSredine` posle `crtajPlatno`; `krajVuce` crta platno ponovo da crta nestane.
+- Editor: `plMagnet` na `object:moving` (prag `6/PL.zum`; kandidati: sredina strane, ivice i sredine drugih elemenata, pa mreža; `PL.vod.crte`), crta `plCrteSredine` u `after:render` samo na glavnom kontekstu (ne u sličici i 3D teksturi), `PL.vod` se briše na `mouse:up`. Ramić/Printer: `magnet(pomak, slob)` u vučenju, crta `crtajVodiceSredine` posle `crtajPlatno`; `krajVuce` crta platno ponovo da crta nestane.
 
 ## Ploča dole: linije i zum (1.13.0)
 

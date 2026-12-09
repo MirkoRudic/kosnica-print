@@ -3365,18 +3365,33 @@ function plVodice(e){
 
 /* ---------- magnet: sredina strane (kao u Canvi) ---------- */
 function plMagnet(e){
+  /* kao Canva: sredina strane, pa ivice i sredine drugih elemenata, pa mreža; tanka roze crta pokazuje šta je zalepilo */
   const o=e.target; if(!o || plZakljucan(o)) return;
-  const p=plSredina(), c=o.getCenterPoint(), prag=6/PL.zum;   // 6 px na ekranu, pri svakom zumu
-  const sx=Math.abs(c.x-p.x)<prag, sy=Math.abs(c.y-p.y)<prag;
-  if(sx || sy){ o.setPositionByOrigin(new fabric.Point(sx?p.x:c.x, sy?p.y:c.y),'center','center'); o.setCoords(); }
-  if(lin('mreza') && !(sx && sy)){              // mreža: leva i gornja ivica elementa na najbližu liniju
-    const br=o.getBoundingRect(true,true), n=plN()*PL_K, k=lin('korak')*PL_K;
-    const dx=n+Math.round((br.left-n)/k)*k-br.left, dy=n+Math.round((br.top-n)/k)*k-br.top;
-    if(!sx && Math.abs(dx)<prag) o.left+=dx;
-    if(!sy && Math.abs(dy)<prag) o.top+=dy;
-    o.setCoords();
+  const prag=6/PL.zum, W=plW(), H=plH(), p=plSredina();
+  const ja=o.type==='activeSelection' ? o.getObjects() : [o];
+  let br=o.getBoundingRect(true,true);
+  const moje={x:[br.left, br.left+br.width/2, br.left+br.width], y:[br.top, br.top+br.height/2, br.top+br.height]};
+  const kand={x:[{v:p.x, a:0, b:H, str:1}], y:[{v:p.y, a:0, b:W, str:1}]};    // sredina strane: crta preko cele strane
+  plCv.getObjects().forEach(x=>{ if(ja.includes(x) || x.visible===false) return;
+    const r=x.getBoundingRect(true,true);
+    [r.left, r.left+r.width/2, r.left+r.width].forEach(v=> kand.x.push({v, r}));
+    [r.top, r.top+r.height/2, r.top+r.height].forEach(v=> kand.y.push({v, r})); });
+  const najbliza=os=>{ let best=null;
+    moje[os].forEach((m,i)=> kand[os].forEach(k=>{ const d=k.v-m;
+      if(Math.abs(d)<prag && (!best || Math.abs(d)<Math.abs(best.d)-1e-6 || (Math.abs(Math.abs(d)-Math.abs(best.d))<1e-6 && k.str))) best={d, k, i}; }));
+    return best; };
+  const bx=najbliza('x'), by=najbliza('y');
+  if(bx) o.left+=bx.d; if(by) o.top+=by.d;
+  if(lin('mreza')){                              // mreža: leva i gornja ivica, kad ništa drugo nije zalepilo
+    const n=plN()*PL_K, k=lin('korak')*PL_K;
+    if(!bx){ const d=n+Math.round((br.left-n)/k)*k-br.left; if(Math.abs(d)<prag) o.left+=d; }
+    if(!by){ const d=n+Math.round((br.top-n)/k)*k-br.top; if(Math.abs(d)<prag) o.top+=d; }
   }
-  PL.vod={x:sx, y:sy};
+  o.setCoords(); br=o.getBoundingRect(true,true);
+  const crte=[];
+  if(bx){ const k=bx.k; crte.push(k.str ? {x:k.v, a:0, b:H} : {x:k.v, a:Math.min(br.top,k.r.top)-8, b:Math.max(br.top+br.height,k.r.top+k.r.height)+8}); }
+  if(by){ const k=by.k; crte.push(k.str ? {y:k.v, a:0, b:W} : {y:k.v, a:Math.min(br.left,k.r.left)-8, b:Math.max(br.left+br.width,k.r.left+k.r.width)+8}); }
+  PL.vod={crte};
 }
 function plUgao(e){                // dok se okreće: stepeni pored miša
   if(!PL.ugao || (e && e.ctx && e.ctx!==plCv.getContext())) return;
@@ -3391,13 +3406,14 @@ function plUgao(e){                // dok se okreće: stepeni pored miša
   g.restore();
 }
 function plCrteSredine(e){
-  if(!PL.vod || !(PL.vod.x||PL.vod.y) || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
-  const g=plCv.getContext(), z=PL.zum, W=plW()*z, H=plH()*z;
+  if(!PL.vod || !(PL.vod.crte||[]).length || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
+  const g=plCv.getContext(), z=PL.zum;
   g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
-  g.strokeStyle=BOJA_VODICE; g.lineWidth=1;
-  if(PL.vod.x){ const x=Math.round(W/2)+.5; g.beginPath(); g.moveTo(x,0); g.lineTo(x,H); g.stroke(); }
-  if(PL.vod.y){ const y=Math.round(H/2)+.5; g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
-  g.restore();
+  g.strokeStyle=BOJA_VODICE; g.lineWidth=1; g.beginPath();
+  PL.vod.crte.forEach(c=>{
+    if(c.x!==undefined){ const x=Math.round(c.x*z)+.5; g.moveTo(x,c.a*z); g.lineTo(x,c.b*z); }
+    else { const y=Math.round(c.y*z)+.5; g.moveTo(c.a*z,y); g.lineTo(c.b*z,y); } });
+  g.stroke(); g.restore();
 }
 
 /* ---------- alati ---------- */
