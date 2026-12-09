@@ -281,10 +281,24 @@ def _filteri(im: Image.Image, f: dict | None) -> Image.Image:
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
+def _isecena(im, k):
+    """Isečen deo originala (krop iz editora: x, y, w, h kao deo širine i visine 0..1)."""
+    if not isinstance(k, dict):
+        return im
+    x, y = _broj(k.get("x"), 0, 0, 1), _broj(k.get("y"), 0, 0, 1)
+    w, h = _broj(k.get("w"), 1, 0.001, 1), _broj(k.get("h"), 1, 0.001, 1)
+    box = (int(round(x * im.width)), int(round(y * im.height)),
+           int(round(min(1, x + w) * im.width)), int(round(min(1, y + h) * im.height)))
+    if box[2] - box[0] < 1 or box[3] - box[1] < 1 or box == (0, 0, im.width, im.height):
+        return im
+    return im.crop(box)
+
+
 def _slika_za(o: dict, slika_fn):
     im = slika_fn(o.get("sid"))
     if im is None:
         return None
+    im = _isecena(im, o.get("krop"))
     w_mm = abs(float(o.get("w", 1)) * float(o.get("sx", 1)))
     h_mm = abs(float(o.get("h", 1)) * float(o.get("sy", 1)))
     maks = (max(1, int(w_mm / 25.4 * MAKS_DPI)), max(1, int(h_mm / 25.4 * MAKS_DPI)))
@@ -588,6 +602,7 @@ def provera(d: dict, strana: str = "lice", slika_fn=None) -> list[str]:
                 im = slika_fn(o.get("sid"))
                 if im is None:
                     continue
+                im = _isecena(im, o.get("krop"))
                 dpi = im.width / (abs(o["w"] * o["sx"]) / 25.4)
                 if dpi < 200:
                     out.append("Slika ima %d dpi: „%s“" % (dpi, o.get("ime") or "slika"))

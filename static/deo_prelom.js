@@ -115,7 +115,7 @@ function plNapraviPlatno(){
   plCv.on('object:moving', plPanelPolja); plCv.on('object:scaling', plPanelPolja); plCv.on('object:rotating', plPanelPolja);
   plCv.on('after:render', e=>{ if(plSol() && e && e.ctx===plCv.getContext() && S3.osvezi) S3.zakazi(); });
   plCv.on('text:selection:changed', e=>{ const o=e.target; if(o.selectionStart<o.selectionEnd){ PL.selTekst={o, a:o.selectionStart, b:o.selectionEnd}; clearTimeout(window.__pls2); window.__pls2=setTimeout(()=>{ if(PL.tab==='element') plPanel(); },150); } else if(PL.selTekst && PL.selTekst.o===o){ PL.selTekst=null; } });
-  plCv.on('selection:cleared', ()=>{ PL.selTekst=null; });
+  plCv.on('selection:cleared', ()=>{ PL.selTekst=null; if(PL.krop) plKropKraj(true); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
   new ResizeObserver(()=>{ if(['prelom','solja'].includes(MODUL)){ if(PL.uklopljeno) plUklopi(); else plLenjir(); } }).observe($('#pl-povrs'));
 }
@@ -172,7 +172,9 @@ function plIzvoz(){
     if(o.type==='rect') return {...b, t:'pravougaonik', w:o.width, h:o.height, rx:o.rx||0, boja:o.fill, ...potez};
     if(o.type==='circle') return {...b, t:'krug', r:o.radius, boja:o.fill, ...potez};
     if(o.type==='line'){ const p=o.calcLinePoints(); return {...b, t:'linija', x1:p.x1, y1:p.y1, x2:p.x2, y2:p.y2, potez:o.stroke, sw:o.strokeWidth}; }
-    if(o.type==='image') return {...b, t:'slika', w:o.width, h:o.height, sid:o.sid, ime:o.ime, filteri:o.fil||null};
+    if(o.type==='image'){ const el=plElDim(o), kr=(o.cropX||o.cropY||o.width<el.w-.5||o.height<el.h-.5)
+        ? {x:(o.cropX||0)/el.w, y:(o.cropY||0)/el.h, w:o.width/el.w, h:o.height/el.h} : null;
+      return {...b, t:'slika', w:o.width, h:o.height, sid:o.sid, ime:o.ime, filteri:o.fil||null, krop:kr}; }
     if(o.type==='textbox'){
       let y=-o.height/2; const redovi=o._textLines.map((l,i)=>{ const H=o.getHeightOfLine(i);
         const r={t:l.join(''), y:y+H/o.lineHeight*(1-o._fontSizeFraction), delovi:plDeloviReda(o,i)}; y+=H; return r; });
@@ -195,6 +197,7 @@ function plSnimi(odmah){
 
 /* ---------- poništi / ponovi (UI17: Prelom je editor) ---------- */
 function plZabelezi(){
+  if(PL.krop) return;                      // usred isecanja: beleži se tek kad se primeni
   const s=JSON.stringify(plCv.toJSON(PL_PROPS));
   if(s===PL.stanje) return;
   const u=PL.undo[plKljuc()]; u.push(PL.stanje); if(u.length>60) u.shift();
@@ -265,7 +268,7 @@ function plVodice(e){
 /* ---------- magnet: sredina strane (kao u Canvi) ---------- */
 function plMagnet(e){
   /* kao Canva: sredina strane, pa ivice i sredine drugih elemenata, pa mreža; tanka roze crta pokazuje šta je zalepilo */
-  const o=e.target; if(!o || plZakljucan(o)) return;
+  const o=e.target; if(!o || plZakljucan(o) || PL.krop) return;
   const prag=6/PL.zum, W=plW(), H=plH(), p=plSredina();
   const ja=o.type==='activeSelection' ? o.getObjects() : [o];
   let br=o.getBoundingRect(true,true);
@@ -371,6 +374,7 @@ const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o 
 function plBojaDugme(){   // Boja i Element su sive dok ništa nije izabrano (isto ponašanje)
   const b=$('#pl-tabovi [data-pt="boja"]'); if(b) b.disabled=!plSlikaIz();
   const e=$('#pl-tabovi [data-pt="element"]'); if(e) e.disabled=!plIz();
+  const o=plIz(); $('#pl-krop').disabled=!PL.krop && !(o && o.type==='image' && !plZakljucan(o));
 }
 function plVratiBoju(){   // sekcija Boja se pozajmljuje editoru; vraća se na svoje mesto u Ramiću/Printeru
   const s=$('section[data-panel="boja"]'); if(s && s.parentElement!==$('#telo')){ $('#telo').prepend(s); $('#grupa-zum').hidden=false; }
@@ -812,6 +816,65 @@ $('#pl-kop-manje').onclick=()=> plKopije(+$('#pl-kop').value-1);
 $('#pl-kop-vise').onclick=()=> plKopije(+$('#pl-kop').value+1);
 $('#pl-kop').onchange=()=> plKopije($('#pl-kop').value);
 
+/* ---------- isecanje slike (krop): okvir preko cele slike, Enter primeni, Esc odustani ---------- */
+function plElDim(o){ const e=o._element||{}; return {w:e.naturalWidth||e.width||o.width, h:e.naturalHeight||e.height||o.height}; }
+function plKrop(){
+  if(PL.krop) return plKropKraj(true);
+  const o=plIz(); if(!o || o.type!=='image' || plZakljucan(o)) return;
+  const el=plElDim(o), stari={cropX:o.cropX||0, cropY:o.cropY||0, width:o.width, height:o.height, left:o.left, top:o.top, opacity:o.opacity};
+  const c0=o.getCenterPoint();
+  // vidljivi deo ostaje gde je; slika se raširi na ceo original (poluprovidna), okvir je ono što ostaje
+  const m=fabric.util.transformPoint({x:-(stari.cropX+stari.width/2)+el.w/2, y:-(stari.cropY+stari.height/2)+el.h/2}, o.calcTransformMatrix(), false);
+  const okvir=new fabric.Rect({width:stari.width*o.scaleX, height:stari.height*o.scaleY, angle:o.angle, originX:'center', originY:'center',
+    left:c0.x, top:c0.y, fill:'rgba(0,0,0,0)', stroke:'#fff', strokeWidth:1.5/PL.zum, strokeUniform:true, strokeDashArray:[6/PL.zum,4/PL.zum],
+    lockRotation:true, cornerColor:'#fff', cornerStrokeColor:'#111', cornerStyle:'rect', cornerSize:12, hasRotatingPoint:false,
+    excludeFromExport:true});
+  okvir.setControlsVisibility({mtr:false});
+  PL.ucitava=true;
+  o.set({cropX:0, cropY:0, width:el.w, height:el.h, opacity:.45, selectable:false, evented:false});
+  o.setPositionByOrigin(new fabric.Point(m.x,m.y),'center','center'); o.setCoords();
+  plCv.add(okvir); PL.ucitava=false;
+  plCv.getObjects().forEach(x=>{ if(x!==o && x!==okvir){ x.__kropSel=x.selectable; x.selectable=false; x.evented=false; } });
+  PL.krop={o, okvir, stari};
+  okvir.on('moving', plKropOgranici); okvir.on('scaling', plKropOgranici);
+  plCv.setActiveObject(okvir); plCv.requestRenderAll();
+  $('#pl-krop').classList.add('ukljuceno');
+}
+function plKropUSlici(p){             // tačka platna -> koordinate originala slike (0..el)
+  const k=PL.krop, el=plElDim(k.o), inv=fabric.util.invertTransform(k.o.calcTransformMatrix());
+  const q=fabric.util.transformPoint(p, inv); return {x:q.x+el.w/2, y:q.y+el.h/2};
+}
+function plKropOgranici(){            // okvir ne izlazi iz slike
+  const k=PL.krop, r=k.okvir, el=plElDim(k.o);
+  r.setCoords(); const c=r.getCoords(true,true);
+  const t=c.map(plKropUSlici), x0=Math.min(...t.map(q=>q.x)), x1=Math.max(...t.map(q=>q.x)), y0=Math.min(...t.map(q=>q.y)), y1=Math.max(...t.map(q=>q.y));
+  let dx=0, dy=0;
+  if(x1-x0>el.w+.5 || y1-y0>el.h+.5){ const f=Math.min(el.w/(x1-x0), el.h/(y1-y0)); r.set({scaleX:r.scaleX*f, scaleY:r.scaleY*f}); r.setCoords(); return plKropOgranici(); }
+  if(x0<0) dx=-x0; if(x1>el.w) dx=el.w-x1; if(y0<0) dy=-y0; if(y1>el.h) dy=el.h-y1;
+  if(dx||dy){ const a=fabric.util.degreesToRadians(k.o.angle||0), sx=k.o.scaleX*(k.o.flipX?-1:1), sy=k.o.scaleY*(k.o.flipY?-1:1);
+    r.left+=dx*sx*Math.cos(a)-dy*sy*Math.sin(a); r.top+=dx*sx*Math.sin(a)+dy*sy*Math.cos(a); r.setCoords(); }
+}
+function plKropKraj(primeni){
+  const k=PL.krop; if(!k) return; PL.krop=null;
+  const {o, okvir, stari}=k;
+  PL.ucitava=true;
+  if(primeni){
+    okvir.setCoords(); const t=okvir.getCoords(true,true).map(p=>{ const q=fabric.util.transformPoint(p, fabric.util.invertTransform(o.calcTransformMatrix())); const el=plElDim(o); return {x:q.x+el.w/2, y:q.y+el.h/2}; });
+    const el=plElDim(o), x0=Math.max(0,Math.min(...t.map(q=>q.x))), y0=Math.max(0,Math.min(...t.map(q=>q.y)));
+    const x1=Math.min(el.w,Math.max(...t.map(q=>q.x))), y1=Math.min(el.h,Math.max(...t.map(q=>q.y)));
+    const c=okvir.getCenterPoint();
+    o.set({cropX:x0, cropY:y0, width:Math.max(1,x1-x0), height:Math.max(1,y1-y0), opacity:stari.opacity});
+    o.setPositionByOrigin(c,'center','center');
+  } else o.set(stari);
+  o.set({selectable:true, evented:true}); o.setCoords();
+  plCv.remove(okvir);
+  plCv.getObjects().forEach(x=>{ if('__kropSel' in x){ x.selectable=x.__kropSel; x.evented=true; delete x.__kropSel; } });
+  PL.ucitava=false;
+  plCv.setActiveObject(o); plCv.requestRenderAll(); $('#pl-krop').classList.remove('ukljuceno');
+  if(primeni) plZabelezi();
+}
+$('#pl-krop').onclick=()=> plKrop();
+
 /* ---------- desni klik (meni kao u Canvi) i međuspremnik ---------- */
 function plKopiraj(){ const o=plIz(); if(!o || o.isEditing) return; o.clone(c=>{ PL.klip=c; }, PL_PROPS); }
 function plNalepi(){
@@ -858,6 +921,7 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
     ['', 'Dupliraj', plDupliraj, {key:'Ctrl+D'}],
     [ik('i-kanta'), 'Obriši', plObrisi, {key:'Del', danger:true}], '-',
     tekst && ['', 'Uredi tekst', ()=>{ o.enterEditing(); o.selectAll(); plCv.requestRenderAll(); }, {key:'Enter'}],
+    slika && [ik('i-krop'), 'Iseci sliku', plKrop, {key:'C', disabled:z}],
     slika && ['', 'Popuni stranu', ()=>plPokrij(o,false)],
     slika && ['', 'Uklopi u sigurnu zonu', ()=>plPokrij(o,true)],
     slika && ['', 'Boja slike…', ()=>plTab('boja')], '-',
@@ -875,6 +939,8 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
 document.addEventListener('keydown',e=>{
   if(!['prelom','solja'].includes(MODUL) || !plCv || document.querySelector('dialog[open]')) return;
   const o=plIz(), pise=(o && o.isEditing) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName), ctrl=e.ctrlKey||e.metaKey;
+  if(PL.krop && !pise){ if(e.key==='Enter'){ e.preventDefault(); return plKropKraj(true); }
+    if(e.key==='Escape'){ e.preventDefault(); return plKropKraj(false); } }
   if(e.key==='Escape' && o && !o.isEditing){ plCv.discardActiveObject(); plCv.requestRenderAll(); return; }
   if(pise) return;
   if(ctrl && e.key==='0'){ e.preventDefault(); return plUklopi(); }
@@ -890,6 +956,7 @@ document.addEventListener('keydown',e=>{
   if(ctrl && (e.key==='['||e.key==='{')){ e.preventDefault(); return plRed(e.shiftKey?'dno':'nazad'); }
   if(e.key==='Enter' && /text/i.test(o.type)){ e.preventDefault(); o.enterEditing(); o.selectAll(); plCv.requestRenderAll(); return; }
   if(ctrl && e.key.toLowerCase()==='d'){ e.preventDefault(); return plDupliraj(); }
+  if(!ctrl && !e.altKey && e.key.toLowerCase()==='c' && (o.type==='image' || PL.krop)){ e.preventDefault(); return plKrop(); }
   if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); return plObrisi(); }
   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(k && plZakljucan(o)) return;

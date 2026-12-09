@@ -104,6 +104,13 @@ class PdfTest(unittest.TestCase):
             self.assertTrue(any("IBMPlexSans" in f for f in fontovi), fontovi)
             self.assertEqual(len(p[0].get_images()), 1)
 
+    def test_crop_part_of_original(self):
+        im = Image.new("RGB", (200, 100), (255, 0, 0)); im.paste((0, 0, 255), (100, 0, 200, 100))
+        k = prelom._isecena(im, {"x": .5, "y": 0, "w": .5, "h": 1})
+        self.assertEqual(k.size, (100, 100)); self.assertEqual(k.getpixel((10, 10)), (0, 0, 255))
+        self.assertIs(prelom._isecena(im, None), im)
+        self.assertEqual(prelom._isecena(im, {"x": .9, "w": .5}).size, (20, 100))   # ne izlazi iz originala
+
     def test_mixed_styles_in_one_text(self):
         # delovi reda: drugi font, podebljano i druga boja u istom okviru (1.14.0)
         d = dok()

@@ -58,12 +58,12 @@ __SPRAJT__
       <div class="traka-ed"><span class="ime" id="ime-fajla"></span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena scena-ed" id="scena">
         <div class="alati" id="alatke">
+          <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+          <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <span class="razmak"></span>
           <button class="mini" data-rot="-90" data-savet="Zarotiraj ulevo" aria-label="Zarotiraj ulevo"><svg class="ik"><use href="#i-rot-levo"/></svg></button>
           <button class="mini" data-rot="90" data-savet="Zarotiraj udesno" aria-label="Zarotiraj udesno"><svg class="ik"><use href="#i-rot-desno"/></svg></button>
           <button class="mini" id="ogledalo" data-savet="Okreni levo-desno" aria-label="Okreni levo-desno"><svg class="ik"><use href="#i-ogledalo"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
-          <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
         </div>
         <div class="povrs" id="povrs"><canvas id="platno"></canvas></div>
         <div class="ploca-dno">
@@ -84,6 +84,10 @@ __SPRAJT__
       </div>
       <div class="scena scena-ed" id="scena-prelom" hidden>
         <div class="alati">
+          <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
+          <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
+          <button class="mini" id="pl-krop" data-savet="Iseci sliku (C) · Enter primeni, Esc odustani" aria-label="Iseci sliku" disabled><svg class="ik"><use href="#i-krop"/></svg></button>
+          <span class="razmak"></span>
           <button class="mini" id="pl-nova" data-savet="Nova prazna priprema">Nova</button>
           <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
           <span class="razmak"></span>
@@ -91,9 +95,6 @@ __SPRAJT__
           <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik (R)" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
           <button class="mini" data-alat="krug" data-savet="Krug (O)" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
           <button class="mini" data-alat="linija" data-savet="Linija (L)" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
-          <span class="razmak"></span>
-          <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
-          <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
         </div>
         <div class="povrs pl-povrs" id="pl-povrs"><canvas id="pl-platno"></canvas></div>
         <canvas class="lenjir-ed" id="pl-lenjir"></canvas>
