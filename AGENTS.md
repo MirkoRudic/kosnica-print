@@ -109,7 +109,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `.ploca-dno` u obe scene (`#scena`, `#scena-prelom`); `LINIJE_DELA` (ključ, naziv, uzorak, isprekidano, glavna), `lin(k)` čita izbor tekućeg dela (`localStorage` `kp-linije`, podrazumevano sve osim sredine i mreže), `postaviLin`, `osveziLinije`, `popLinije`. Crtanje: `crtajMrezu`; Ramić/Printer u `crtajPlatno`/`crtajPrinter`, editor u `plVodice` i `plLenjir`. `PL.dok.vodice` se više ne koristi.
 - Zum: `zumSad()` (Ramić/Printer 100 % = uklopljeno, editor 100 % = prava veličina), `prikaziZum()` posle `zumPogleda` i `plZumiraj`; dugmad `#r-…`/`#pl-uklopi`, `-zum` (spisak), `-zum-manje/-vise`, `-zum-kl`.
 - Font: `plBirajFont` (lista, `IntersectionObserver` učitava `FontFace` tek kad se red vidi). Caveat u `fontovi/` je statički Regular/Bold izveden iz promenljivog fonta (reportlab ne čita promenljive ose).
-- Ramić: sve linije crta `linijeRamica` (i nulti list, 1.23.5). Zajedničko (1.25.1): `srafuraPojasa` (napust), `crtajMakaze` (Tabler scissors na liniji reza; kad linija leži na ivici platna, makaze idu unutra).
+- Ramić: sve linije crta `linijeRamica` (i nulti list, 1.23.5). Zajedničko (1.25.1): `srafuraPojasa` (napust), `crtajMakaze` (Tabler scissors na liniji reza; u editoru se crta u `plLenjir` na `#pl-lenjir`, jer je linija reza Šolje na ivici platna).
 - Okvir oko strane (1.25.2): samo CSS — `--okv` (4 mm u px, postavlja `plZumiraj`) daje `margin` i `box-shadow` na `.canvas-container`; platno, izvoz i koordinate se ne menjaju.
 - Šolja: `sigurno` je u dokumentu (podrazumevano 10 mm, `solja.sredi`).
 
