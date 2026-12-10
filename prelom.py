@@ -109,7 +109,8 @@ def sredi(d: dict | None) -> dict:
                   "razmak": _broj(t.get("razmak"), pt["razmak"], 0, 20),
                   "margina": _broj(t.get("margina"), pt["margina"], 0, 20),
                   "marke": bool(t.get("marke", True)),
-                  "zajednicki": bool(t.get("zajednicki", False))},   # komadi se dodiruju, napust samo spolja (1.27.0)
+                  "zajednicki": bool(t.get("zajednicki", False)),
+                  "skala": _broj(t.get("skala"), 1.0, 0.3, 1.0)},   # komadi se dodiruju, napust samo spolja (1.27.0)
     }
 
 
@@ -130,10 +131,11 @@ def raspored(d: dict) -> dict | None:
     u kartici Tabak (samo za prikaz) - ovde je merodavno.
     """
     P, t = papir(d["tabak"]["papir"]), d["tabak"]
-    m, n = t["margina"], d["napust"]
+    sk = float(t.get("skala") or 1.0)          # „Uklopi u list“: ceo komad (sa napustom) umanjen na tabaku (1.28.0)
+    m, n = t["margina"], d["napust"] * sk
     zaj = bool(t.get("zajednicki"))
     g = -2 * n if zaj else t["razmak"]        # zajednički rez: susedni komadi dele liniju reza, napust se preklapa
-    w, h = d["format"]["w"] + 2 * n, d["format"]["h"] + 2 * n
+    w, h = (d["format"]["w"] + 2 * d["napust"]) * sk, (d["format"]["h"] + 2 * d["napust"]) * sk
     rub = (ZAZOR + MARKA) if t["marke"] else 0.0
     najbolja = None
     for pw, ph in ((P["w"], P["h"]), (P["h"], P["w"])):
@@ -143,7 +145,7 @@ def raspored(d: dict) -> dict | None:
             k, r = int((uw + g) // (a + g)), int((uh + g) // (b + g))
             if k <= 0 or r <= 0:
                 continue
-            o = {"pw": pw, "ph": ph, "rot": rot, "k": k, "r": r, "a": a, "b": b, "n": k * r, "g": g, "zaj": zaj, "nap": n}
+            o = {"pw": pw, "ph": ph, "rot": rot, "k": k, "r": r, "a": a, "b": b, "n": k * r, "g": g, "zaj": zaj, "nap": n, "sk": sk}
             if najbolja is None or o["n"] > najbolja["n"]:
                 najbolja = o
     if not najbolja:
@@ -156,6 +158,37 @@ def raspored(d: dict) -> dict | None:
     R["tabaka"] = math.ceil(t["kolicina"] / R["n"])
     R["polozeno"] = R["pw"] > R["ph"]
     return R
+
+
+def uklopi_skala(d: dict) -> float:
+    """
+    Koliko umanjiti komad da na tabak stane onoliko komada koliko bi stalo da nema napusta,
+    margine i maraka (A6 na A4 → 4). Vraća 1.0 ako se ništa ne dobija umanjenjem.
+    """
+    P, t = papir(d["tabak"]["papir"]), d["tabak"]
+    n, m = d["napust"], t["margina"]
+    rub = (ZAZOR + MARKA) if t["marke"] else 0.0
+    fw, fh = d["format"]["w"], d["format"]["h"]
+    sad = raspored({**d, "tabak": {**t, "skala": 1.0}})
+    imamo = sad["n"] if sad else 0
+    najbolja = 1.0
+    for pw, ph in ((P["w"], P["h"]), (P["h"], P["w"])):
+        for rot in (False, True):
+            cw, ch = (fh, fw) if rot else (fw, fh)
+            k, r = int(pw // cw + 1e-9), int(ph // ch + 1e-9)
+            if k * r <= imamo or k <= 0 or r <= 0:
+                continue
+            a, b = cw + 2 * n, ch + 2 * n
+            uw, uh = pw - 2 * m - 2 * rub, ph - 2 * m - 2 * rub
+            if t.get("zajednicki"):      # blok k komada + napust spolja
+                s = min(uw / (k * cw + 2 * n), uh / (r * ch + 2 * n))
+            else:
+                g = t["razmak"]
+                s = min((uw - (k - 1) * g) / (k * a), (uh - (r - 1) * g) / (r * b))
+            s = math.floor(s * 1000) / 1000
+            if 0.3 <= s < 1 and (najbolja == 1.0 or s > najbolja):
+                najbolja = s
+    return najbolja
 
 
 # ----------------------------------------------------------------- fontovi
@@ -479,7 +512,7 @@ def crtaj_stranu(c, d: dict, strana: str, slika_fn):
 # ----------------------------------------------------------------- PDF tabaka
 
 def _marke(c, R, d):
-    n = d["napust"]
+    n = R.get("nap", d["napust"])
     g = R.get("g", d["tabak"]["razmak"])
     gx = R["ox"] + R["k"] * R["a"] + (R["k"] - 1) * g
     gy = R["oy"] + R["r"] * R["b"] + (R["r"] - 1) * g
@@ -499,7 +532,7 @@ def _marke(c, R, d):
 
 def _kljuc_rasporeda(d: dict) -> tuple:
     return (d["format"]["w"], d["format"]["h"], d["napust"], d["tabak"]["papir"], d["tabak"]["razmak"],
-            d["tabak"]["margina"], d["tabak"]["marke"], bool(d["tabak"].get("zajednicki")))
+            d["tabak"]["margina"], d["tabak"]["marke"], bool(d["tabak"].get("zajednicki")), d["tabak"].get("skala", 1.0))
 
 
 def tabaci(stavke: list, popuni: bool = False) -> list:
@@ -586,6 +619,8 @@ def pdf_tabaka(listovi: list, slika_fn, strane: list[str] | None = None) -> byte
                 else:
                     c.translate(x + R["a"], y)
                     c.rotate(90)
+                if R.get("sk", 1.0) != 1.0:
+                    c.scale(R["sk"], R["sk"])
                 c.doForm(ime)
                 c.restoreState()
             if d0["tabak"]["marke"]:

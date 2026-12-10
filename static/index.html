@@ -4557,6 +4557,12 @@ function plKlikStrane(b){
   if(b.id==='pl-bez-ledja'){ potvrdi('Obrisati sve sa poleđine?','Poleđina','Obriši').then(da=>{ if(!da) return;
     plCv.getObjects().slice().forEach(o=>plCv.remove(o)); plCv.backgroundColor='#FFFFFF'; plZabelezi(); plPanel(); }); return; }
   if(b.dataset.p){ PL.dok.tabak.papir=b.dataset.p; plSnimi(); plPanel(); return; }
+  if(b.id==='pl-uklopi-list'){ const sk=plUklopiSkala();
+    if(sk>=1){ poruka('Umanjenjem ne staje više komada na ovaj list.', 'Tabak'); return; }
+    PL.dok.tabak.skala=sk; plSnimi(); plPanel(); const R=plRaspored();
+    poruka('Komad je umanjen na '+plBr(sk*100,1)+' % da na list stane '+(R?R.n:'')+'. Ceo dizajn je umanjen srazmerno, zajedno sa napustom i sigurnom zonom. '
+      +'Proveri još jednom dizajn: da tekst nije premali i da ništa važno nije preblizu ivice.', 'Uklopi u list'); return; }
+  if(b.id==='pl-skala-vrati'){ PL.dok.tabak.skala=1; plSnimi(); plPanel(); return; }
 }
 function plPoljeStrane(i, kraj){
   if(i.dataset.sol) return plPoljeSolje(i, kraj);
@@ -4580,15 +4586,29 @@ function plPoljeStrane(i, kraj){
 
 /* ---------- kartica Tabak (raspored računa i server; ovo je samo prikaz) ---------- */
 function plRaspored(){
-  const d=PL.dok, P=PL.papiri.find(p=>p.id===d.tabak.papir)||PL.papiri[0], n=d.napust, m=d.tabak.margina;
+  const d=PL.dok, P=PL.papiri.find(p=>p.id===d.tabak.papir)||PL.papiri[0], sk=d.tabak.skala||1, n=d.napust*sk, m=d.tabak.margina;
   const g=d.tabak.zajednicki ? -2*n : d.tabak.razmak;      // zajednički rez: komadi dele liniju reza (kao prelom.raspored)
-  const w=d.format.w+2*n, h=d.format.h+2*n, rub=d.tabak.marke?5:0; let R=null;
+  const w=(d.format.w+2*d.napust)*sk, h=(d.format.h+2*d.napust)*sk, rub=d.tabak.marke?5:0; let R=null;
   for(const [pw,ph] of [[P.w,P.h],[P.h,P.w]]) for(const rot of [false,true]){
     const a=rot?h:w, b=rot?w:h, k=Math.floor((pw-2*m-2*rub+g)/(a+g)), r=Math.floor((ph-2*m-2*rub+g)/(b+g));
     if(k>0 && r>0 && (!R || k*r>R.n)) R={pw,ph,rot,k,r,a,b,n:k*r};
   }
   if(R){ R.g=g; R.ox=(R.pw-(R.k*R.a+(R.k-1)*g))/2; R.oy=(R.ph-(R.r*R.b+(R.r-1)*g))/2; R.tabaka=Math.ceil(d.tabak.kolicina/R.n); }
   return R;
+}
+function plUklopiSkala(){   // isto kao prelom.uklopi_skala: umanji komad da stane koliko bi bez napusta i margina (A6 na A4 → 4)
+  const d=PL.dok, t=d.tabak, P=PL.papiri.find(p=>p.id===t.papir)||PL.papiri[0], n=d.napust, m=t.margina, rub=t.marke?5:0;
+  const st=t.skala; t.skala=1; const R0=plRaspored(); t.skala=st; const imamo=R0?R0.n:0;
+  let best=1;
+  for(const [pw,ph] of [[P.w,P.h],[P.h,P.w]]) for(const rot of [false,true]){
+    const cw=rot?d.format.h:d.format.w, ch=rot?d.format.w:d.format.h, k=Math.floor(pw/cw+1e-9), r=Math.floor(ph/ch+1e-9);
+    if(k*r<=imamo || k<=0 || r<=0) continue;
+    const uw=pw-2*m-2*rub, uh=ph-2*m-2*rub, g=t.razmak;
+    let s=t.zajednicki ? Math.min(uw/(k*cw+2*n), uh/(r*ch+2*n)) : Math.min((uw-(k-1)*g)/(k*(cw+2*n)), (uh-(r-1)*g)/(r*(ch+2*n)));
+    s=Math.floor(s*1000)/1000;
+    if(s>=.3 && s<1 && (best===1 || s>best)) best=s;
+  }
+  return best;
 }
 async function plTabak(t){
   const d=PL.dok, R=plRaspored(), obe=PL.strana==='ledja' ? plCv.getObjects().length>0 : !!(d.strane.ledja.scena.objekti||[]).length;
@@ -4614,6 +4634,9 @@ async function plTabak(t){
     +'<label class="polje"><span>Napust (mm)</span><input type="number" min="0" max="10" step="0.5" data-s="napust" value="'+d.napust+'"></label>'
     +'<label class="polje"><span>Margina (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="margina" value="'+d.tabak.margina+'"></label></div>'
     +'<label class="cek"><input type="checkbox" data-s="zajednicki" '+(d.tabak.zajednicki?'checked':'')+'> Zajednički rez</label>'
+    +((d.tabak.skala||1)<1
+      ? '<div class="red"><span>Umanjeno na '+plBr((d.tabak.skala)*100,1)+' %</span><button class="sporedno" id="pl-skala-vrati">Vrati 100 %</button></div>'
+      : '<button class="sporedno" id="pl-uklopi-list">Uklopi u list</button>')
     +(d.tabak.zajednicki?'':'<div class="dvoje"><label class="polje"><span>Razmak (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="razmak" value="'+d.tabak.razmak+'"></label></div>')
     +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label></section>'
     +'<section class="grupa" id="pl-provera"></section>';

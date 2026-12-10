@@ -215,3 +215,24 @@ class ZajednickiRezTest(unittest.TestCase):
         self.assertAlmostEqual(R["mesta"][1][0] - R["mesta"][0][0], 100)   # komadi dele liniju reza
         b = prelom.pdf_tabaka([(R, d, [d] * 4)], lambda *a: None, ["lice"])
         self.assertTrue(b.startswith(b"%PDF"))
+
+
+class UklopiUListTest(unittest.TestCase):
+    """A6 sa napustom 3 mm na A4: „Uklopi u list“ umanji komad da stane 4 (1.28.0)."""
+    def test_a6_four_on_a4(self):
+        import prelom
+        d = prelom.sredi({"format": {"ime": "A6", "w": 105, "h": 148}, "napust": 3,
+                          "tabak": {"papir": "a4", "margina": 5, "razmak": 2, "marke": True}})
+        self.assertEqual(prelom.raspored(d)["n"], 2)
+        s = prelom.uklopi_skala(d)
+        self.assertTrue(0.7 < s < 1)
+        d["tabak"]["skala"] = s
+        R = prelom.raspored(d)
+        self.assertEqual(R["n"], 4)
+        b = prelom.pdf_tabaka([(R, d, [d] * 4)], lambda *a: None, ["lice"])
+        self.assertTrue(b.startswith(b"%PDF"))
+        d["tabak"]["skala"] = 1.0
+        d["format"] = {"ime": "x", "w": 200, "h": 280}
+        self.assertIsNone(prelom.raspored(d))          # prevelik komad: uklapanje ga umanji da stane bar jedan
+        d["tabak"]["skala"] = prelom.uklopi_skala(d)
+        self.assertEqual(prelom.raspored(d)["n"], 1)
