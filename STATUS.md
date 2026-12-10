@@ -4,6 +4,7 @@ Verzija **1.23.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desk
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.23.5): Ramić — linije se pale/gase i na praznom ramu, dodata linija Napust; prelaz Prelom ↔ Šolja prazni platno i ne snima dok se drugi dokument ne učita (zakasnelo snimanje nije moglo više da upiše dizajn jednog dela u drugi).
 - 09.12 (1.23.4): oblačići uvek ceo u prozoru (ranije ih je sekao okvir 3D šolje i ivica prozora).
 - 09.12 (1.23.3): probni otisak bez ispisa broja komada, Prelom/Šolja bez napusta, veće od A4 samo „Odštampaj umanjeno na A4“; tekst u dijalozima i menijima se više ne obeležava (UI27, dijalozi nisu nasleđivali od body); kocka pogleda se vuče mišem.
 - 09.12 (1.23.2): probni otisak uvek 1 : 1 (veće od lista se više ne umanjuje, ivice ostaju van).

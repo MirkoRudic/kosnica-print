@@ -55,7 +55,12 @@ function plFontoviIz(json){
 const plSol=()=>PL.mod==='solja';
 const plKljuc=()=>PL.mod+':'+PL.strana;
 async function ucitajEditor(mod){
-  if(plCv && PL.mod && PL.dok){ plSnimi(false); await plSnimi(true); }
+  if(plCv && PL.mod && PL.dok && !PL.prelaz){ plSnimi(false); await plSnimi(true); }
+  /* prelaz između Preloma i Šolje: platno se odmah prazni i ništa se ne snima dok se novi dokument ne učita,
+     inače zakasnelo snimanje (slika, font, panel) upiše sadržaj jednog dela u dokument drugog */
+  const zeton=PL.zeton=(PL.zeton||0)+1;
+  PL.prelaz=true; clearTimeout(tPrelom);
+  if(plCv){ PL.ucitava=true; plCv.discardActiveObject(); plCv.clear(); PL.ucitava=false; }
   PL.mod=mod; PL.api=mod==='solja'?'/api/solja':'/api/prelom';
   try{
     if(!window.fabric) await plUcitajSkriptu('/static/fabric.min.js');
@@ -63,13 +68,16 @@ async function ucitajEditor(mod){
     PL.dok=r.dok; PL.fontovi=r.fontovi;
     if(r.formati){ PL.formati=r.formati; PL.papiri=r.papiri; }
     if(mod==='solja') PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija};
-  }catch(e){ poruka('Editor nije učitan: '+e, mod==='solja'?'Šolja':'Prelom'); return; }
+  }catch(e){ PL.prelaz=false; poruka('Editor nije učitan: '+e, mod==='solja'?'Šolja':'Prelom'); return; }
+  if(zeton!==PL.zeton) return;                     // u međuvremenu je izabran drugi deo
   if(!plCv) plNapraviPlatno();
   $('#pl-strane').hidden=plSol(); $('#solja3d').hidden=!plSol();
   if(plSol()) PL.strana='lice';
   PL.menja=-1; $('#pl-kop').value = PL.dok.tabak.kolicina||1;
   await plUcitajFont(PL_FONT);
   await plPostaviStranu(PL.strana, true);
+  if(zeton!==PL.zeton) return;
+  PL.prelaz=false;
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
   if(plSol()) sSolja3d();
 }
@@ -194,7 +202,7 @@ function plIzvoz(){
   }).filter(Boolean)};
 }
 function plSnimi(odmah){
-  if(!plCv || !PL.dok) return;
+  if(!plCv || !PL.dok || PL.prelaz) return Promise.resolve();
   PL.dok.strane[PL.strana]={fabric:plCv.toJSON(PL_PROPS), scena:plIzvoz()};
   if(PL.menja>=0) return Promise.resolve();      // menja se stavka iz korpe: tekuća priprema na serveru ostaje
   clearTimeout(tPrelom);
@@ -206,7 +214,7 @@ function plSnimi(odmah){
 
 /* ---------- poništi / ponovi (UI17: Prelom je editor) ---------- */
 function plZabelezi(){
-  if(PL.krop) return;                      // usred isecanja: beleži se tek kad se primeni
+  if(PL.krop || PL.prelaz) return;                      // usred isecanja: beleži se tek kad se primeni
   const s=JSON.stringify(plCv.toJSON(PL_PROPS));
   if(s===PL.stanje) return;
   const u=PL.undo[plKljuc()]; u.push(PL.stanje); if(u.length>60) u.shift();
@@ -403,7 +411,9 @@ function plUrlSlike(sid){       // adresa slike sa tekućom bojom iz kartice Sli
 function plZameniSrc(o, url, gotovo){
   /* setSrc vraća širinu/visinu na celu sliku: isečen deo, veličina i mesto se čuvaju (i ako nova slika ima druge mere) */
   const el=plElDim(o), st={cx:o.cropX||0, cy:o.cropY||0, w:o.width, h:o.height, sx:o.scaleX, sy:o.scaleY}, c=o.getCenterPoint();
+  const dok=PL.dok;
   o.setSrc(url, ()=>{
+    if(PL.dok!==dok || PL.prelaz || !plCv.getObjects().includes(o)) return;   // u međuvremenu je otvoren drugi dokument
     const e2=plElDim(o), kx=e2.w/el.w||1, ky=e2.h/el.h||1;
     o.set({cropX:st.cx*kx, cropY:st.cy*ky, width:st.w*kx, height:st.h*ky, scaleX:st.sx/kx, scaleY:st.sy/ky});
     o.setPositionByOrigin(c,'center','center'); o.setCoords(); plCv.requestRenderAll(); if(gotovo) gotovo(); });

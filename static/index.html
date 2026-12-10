@@ -2120,7 +2120,7 @@ $('#r-zum-manje').onclick=()=> zumPogleda(ZUM_POGLED/1.2);
 /* ---------- ploča dole: pomoćne linije (levo) i zum (desno), isto u svim delovima ---------- */
 // [ključ, naziv, boja uzorka, isprekidano, glavna] — svaki deo nudi samo linije koje ima; ništa od toga se ne štampa
 const LINIJE_DELA={
-  ramic:  [['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#E0398A',0],['lenjir','Lenjiri','',0]],
+  ramic:  [['napust','Napust','#CFC6B6',0],['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#E0398A',0],['lenjir','Lenjiri','',0]],
   printer:[['margine','Margine lista','#8A5A3B',1,1],['mesta','Ivice mesta','#B8AE9C',1],['sredina','Sredina mesta','#E0398A',0],['lenjir','Lenjiri','',0]],
   prelom: [['rez','Linija reza','#C10E1A',0],['napust','Napust','#CFC6B6',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
   solja:  [['rez','Ivica papira','#C10E1A',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
@@ -2224,11 +2224,7 @@ function crtajPlatno(){
     ctx.fillStyle='#FFFFFF'; ctx.fillRect(puna.x,puna.y,puna.w,puna.h); ctx.restore();
     ctx.fillStyle='rgba(18,16,13,.10)'; prsten(puna.x,puna.y,puna.w,puna.h, rez.x,rez.y,rez.w,rez.h);
     ctx.fillStyle='rgba(18,16,13,.05)'; prsten(rez.x,rez.y,rez.w,rez.h, VID.x,VID.y,VID.w,VID.h);
-    ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(138,90,59,.45)';
-    ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1);
-    ctx.setLineDash([]); ctx.strokeStyle='rgba(138,90,59,.8)';
-    ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1);
-    crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
+    linijeRamica(puna, rez, '138,90,59', SW, SH, r);   // iste linije kao sa slikom, tamnije jer je list beo
     return;
   }
   // 1) cela slika, i izvan okvira - da se vidi sta otpada
@@ -2263,12 +2259,16 @@ function crtajPlatno(){
   ctx.restore();
 
   // 4) pomoćne linije (ploča dole levo)
-  if(lin('mreza')) crtajMrezu(ctx, rez, MM*lin('korak'));
-  if(lin('rez')){ ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(255,253,248,.62)';
-    ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1); ctx.setLineDash([]); }
-  if(lin('prozor')){ ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,253,248,.95)'; ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1); }
+  linijeRamica(puna, rez, '255,253,248', SW, SH, r);
+}
+function linijeRamica(puna, rez, c, SW, SH, r){   // ništa od ovoga se ne štampa; uključuje se u ploči dole levo
+  if(lin('mreza')) crtajMrezu(ctx, puna, MM*lin('korak'));
+  ctx.lineWidth=1;
+  if(lin('napust')){ ctx.setLineDash([]); ctx.strokeStyle='rgba('+c+',.45)'; ctx.strokeRect(puna.x+.5, puna.y+.5, puna.w-1, puna.h-1); }
+  if(lin('rez')){ ctx.setLineDash([5,4]); ctx.strokeStyle='rgba('+c+',.7)'; ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1); }
+  ctx.setLineDash([]);
+  if(lin('prozor')){ ctx.lineWidth=1.5; ctx.strokeStyle='rgba('+c+',.95)'; ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1); }
   if(lin('sredina')) crtajVodiceSredine(VID, true, true);
-
   if(lin('lenjir')) crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
 }
 
@@ -3711,7 +3711,12 @@ function plFontoviIz(json){
 const plSol=()=>PL.mod==='solja';
 const plKljuc=()=>PL.mod+':'+PL.strana;
 async function ucitajEditor(mod){
-  if(plCv && PL.mod && PL.dok){ plSnimi(false); await plSnimi(true); }
+  if(plCv && PL.mod && PL.dok && !PL.prelaz){ plSnimi(false); await plSnimi(true); }
+  /* prelaz između Preloma i Šolje: platno se odmah prazni i ništa se ne snima dok se novi dokument ne učita,
+     inače zakasnelo snimanje (slika, font, panel) upiše sadržaj jednog dela u dokument drugog */
+  const zeton=PL.zeton=(PL.zeton||0)+1;
+  PL.prelaz=true; clearTimeout(tPrelom);
+  if(plCv){ PL.ucitava=true; plCv.discardActiveObject(); plCv.clear(); PL.ucitava=false; }
   PL.mod=mod; PL.api=mod==='solja'?'/api/solja':'/api/prelom';
   try{
     if(!window.fabric) await plUcitajSkriptu('/static/fabric.min.js');
@@ -3719,13 +3724,16 @@ async function ucitajEditor(mod){
     PL.dok=r.dok; PL.fontovi=r.fontovi;
     if(r.formati){ PL.formati=r.formati; PL.papiri=r.papiri; }
     if(mod==='solja') PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija};
-  }catch(e){ poruka('Editor nije učitan: '+e, mod==='solja'?'Šolja':'Prelom'); return; }
+  }catch(e){ PL.prelaz=false; poruka('Editor nije učitan: '+e, mod==='solja'?'Šolja':'Prelom'); return; }
+  if(zeton!==PL.zeton) return;                     // u međuvremenu je izabran drugi deo
   if(!plCv) plNapraviPlatno();
   $('#pl-strane').hidden=plSol(); $('#solja3d').hidden=!plSol();
   if(plSol()) PL.strana='lice';
   PL.menja=-1; $('#pl-kop').value = PL.dok.tabak.kolicina||1;
   await plUcitajFont(PL_FONT);
   await plPostaviStranu(PL.strana, true);
+  if(zeton!==PL.zeton) return;
+  PL.prelaz=false;
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
   if(plSol()) sSolja3d();
 }
@@ -3850,7 +3858,7 @@ function plIzvoz(){
   }).filter(Boolean)};
 }
 function plSnimi(odmah){
-  if(!plCv || !PL.dok) return;
+  if(!plCv || !PL.dok || PL.prelaz) return Promise.resolve();
   PL.dok.strane[PL.strana]={fabric:plCv.toJSON(PL_PROPS), scena:plIzvoz()};
   if(PL.menja>=0) return Promise.resolve();      // menja se stavka iz korpe: tekuća priprema na serveru ostaje
   clearTimeout(tPrelom);
@@ -3862,7 +3870,7 @@ function plSnimi(odmah){
 
 /* ---------- poništi / ponovi (UI17: Prelom je editor) ---------- */
 function plZabelezi(){
-  if(PL.krop) return;                      // usred isecanja: beleži se tek kad se primeni
+  if(PL.krop || PL.prelaz) return;                      // usred isecanja: beleži se tek kad se primeni
   const s=JSON.stringify(plCv.toJSON(PL_PROPS));
   if(s===PL.stanje) return;
   const u=PL.undo[plKljuc()]; u.push(PL.stanje); if(u.length>60) u.shift();
@@ -4059,7 +4067,9 @@ function plUrlSlike(sid){       // adresa slike sa tekućom bojom iz kartice Sli
 function plZameniSrc(o, url, gotovo){
   /* setSrc vraća širinu/visinu na celu sliku: isečen deo, veličina i mesto se čuvaju (i ako nova slika ima druge mere) */
   const el=plElDim(o), st={cx:o.cropX||0, cy:o.cropY||0, w:o.width, h:o.height, sx:o.scaleX, sy:o.scaleY}, c=o.getCenterPoint();
+  const dok=PL.dok;
   o.setSrc(url, ()=>{
+    if(PL.dok!==dok || PL.prelaz || !plCv.getObjects().includes(o)) return;   // u međuvremenu je otvoren drugi dokument
     const e2=plElDim(o), kx=e2.w/el.w||1, ky=e2.h/el.h||1;
     o.set({cropX:st.cx*kx, cropY:st.cy*ky, width:st.w*kx, height:st.h*ky, scaleX:st.sx/kx, scaleY:st.sy/ky});
     o.setPositionByOrigin(c,'center','center'); o.setCoords(); plCv.requestRenderAll(); if(gotovo) gotovo(); });

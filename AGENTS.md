@@ -109,6 +109,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `.ploca-dno` u obe scene (`#scena`, `#scena-prelom`); `LINIJE_DELA` (ključ, naziv, uzorak, isprekidano, glavna), `lin(k)` čita izbor tekućeg dela (`localStorage` `kp-linije`, podrazumevano sve osim sredine i mreže), `postaviLin`, `osveziLinije`, `popLinije`. Crtanje: `crtajMrezu`; Ramić/Printer u `crtajPlatno`/`crtajPrinter`, editor u `plVodice` i `plLenjir`. `PL.dok.vodice` se više ne koristi.
 - Zum: `zumSad()` (Ramić/Printer 100 % = uklopljeno, editor 100 % = prava veličina), `prikaziZum()` posle `zumPogleda` i `plZumiraj`; dugmad `#r-…`/`#pl-uklopi`, `-zum` (spisak), `-zum-manje/-vise`, `-zum-kl`.
 - Font: `plBirajFont` (lista, `IntersectionObserver` učitava `FontFace` tek kad se red vidi). Caveat u `fontovi/` je statički Regular/Bold izveden iz promenljivog fonta (reportlab ne čita promenljive ose).
+- Ramić: sve linije crta `linijeRamica` (i nulti list, 1.23.5).
 - Šolja: `sigurno` je u dokumentu (podrazumevano 10 mm, `solja.sredi`).
 
 ## Korpa i posao štampe (1.9.0)
@@ -146,6 +147,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - reportlab čita samo TrueType (`.ttf`); OTF/CFF i `.ttc` se ne nude (Windows fontovi u `.ttc` se ne vide).
 - Slike koristi isti keš i rutu kao Šolja (`_solja_slika`, `/api/solja/slika/<sid>`); posle otvaranja iz biblioteke `_zameni_sid` menja sid i `src` u Fabric JSON-u.
 - Poleđina: mesta se ogledaju levo-desno, okrenut komad ide -90° umesto 90° (okretanje po dužoj ivici).
+- Prelaz Prelom ↔ Šolja (1.23.5): `ucitajEditor` postavi `PL.prelaz` (+ `PL.zeton` za brze klikove), isprazni platno; `plSnimi`/`plZabelezi` ne rade dok traje, `plZameniSrc` odbaci zakasnelu sliku ako se `PL.dok` promenio.
 - Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju. Dokument nosi `ime` (fascikla iz koje je otvoren / u koju je sačuvan); `prepisi` menja tu fasciklu. Pre zamene dokumenta (`plPreZamene`) `clearTimeout(tPrelom)`, inače zakazano slanje vrati stari dokument na server. Otvaranje ne duplira slike koje su već u Nedavno (`_ista_u_redu`: isto ime, sadržaj i boja).
 - Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 

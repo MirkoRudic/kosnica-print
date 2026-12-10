@@ -804,7 +804,7 @@ $('#r-zum-manje').onclick=()=> zumPogleda(ZUM_POGLED/1.2);
 /* ---------- ploča dole: pomoćne linije (levo) i zum (desno), isto u svim delovima ---------- */
 // [ključ, naziv, boja uzorka, isprekidano, glavna] — svaki deo nudi samo linije koje ima; ništa od toga se ne štampa
 const LINIJE_DELA={
-  ramic:  [['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#E0398A',0],['lenjir','Lenjiri','',0]],
+  ramic:  [['napust','Napust','#CFC6B6',0],['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#E0398A',0],['lenjir','Lenjiri','',0]],
   printer:[['margine','Margine lista','#8A5A3B',1,1],['mesta','Ivice mesta','#B8AE9C',1],['sredina','Sredina mesta','#E0398A',0],['lenjir','Lenjiri','',0]],
   prelom: [['rez','Linija reza','#C10E1A',0],['napust','Napust','#CFC6B6',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
   solja:  [['rez','Ivica papira','#C10E1A',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
@@ -908,11 +908,7 @@ function crtajPlatno(){
     ctx.fillStyle='#FFFFFF'; ctx.fillRect(puna.x,puna.y,puna.w,puna.h); ctx.restore();
     ctx.fillStyle='rgba(18,16,13,.10)'; prsten(puna.x,puna.y,puna.w,puna.h, rez.x,rez.y,rez.w,rez.h);
     ctx.fillStyle='rgba(18,16,13,.05)'; prsten(rez.x,rez.y,rez.w,rez.h, VID.x,VID.y,VID.w,VID.h);
-    ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(138,90,59,.45)';
-    ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1);
-    ctx.setLineDash([]); ctx.strokeStyle='rgba(138,90,59,.8)';
-    ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1);
-    crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
+    linijeRamica(puna, rez, '138,90,59', SW, SH, r);   // iste linije kao sa slikom, tamnije jer je list beo
     return;
   }
   // 1) cela slika, i izvan okvira - da se vidi sta otpada
@@ -947,12 +943,16 @@ function crtajPlatno(){
   ctx.restore();
 
   // 4) pomoćne linije (ploča dole levo)
-  if(lin('mreza')) crtajMrezu(ctx, rez, MM*lin('korak'));
-  if(lin('rez')){ ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(255,253,248,.62)';
-    ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1); ctx.setLineDash([]); }
-  if(lin('prozor')){ ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,253,248,.95)'; ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1); }
+  linijeRamica(puna, rez, '255,253,248', SW, SH, r);
+}
+function linijeRamica(puna, rez, c, SW, SH, r){   // ništa od ovoga se ne štampa; uključuje se u ploči dole levo
+  if(lin('mreza')) crtajMrezu(ctx, puna, MM*lin('korak'));
+  ctx.lineWidth=1;
+  if(lin('napust')){ ctx.setLineDash([]); ctx.strokeStyle='rgba('+c+',.45)'; ctx.strokeRect(puna.x+.5, puna.y+.5, puna.w-1, puna.h-1); }
+  if(lin('rez')){ ctx.setLineDash([5,4]); ctx.strokeStyle='rgba('+c+',.7)'; ctx.strokeRect(rez.x+.5, rez.y+.5, rez.w-1, rez.h-1); }
+  ctx.setLineDash([]);
+  if(lin('prozor')){ ctx.lineWidth=1.5; ctx.strokeStyle='rgba('+c+',.95)'; ctx.strokeRect(VID.x+.5, VID.y+.5, VID.w-1, VID.h-1); }
   if(lin('sredina')) crtajVodiceSredine(VID, true, true);
-
   if(lin('lenjir')) crtajLenjire(SW,SH,rez,VID,r.rez[0],r.rez[1]);
 }
 
