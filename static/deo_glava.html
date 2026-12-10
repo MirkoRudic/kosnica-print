@@ -73,7 +73,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .desno-prelom{grid-column:3;grid-row:1}
 #pl-povrs{overflow:auto;padding:46px 24px 24px 46px}
 .lenjir-ed{position:absolute;left:0;top:43px;pointer-events:none}
-.pl-povrs .canvas-container{box-shadow:0 2px 14px rgba(0,0,0,.28)}
+.pl-povrs .canvas-container{margin:var(--okv,0px);box-shadow:0 0 0 var(--okv,0px) #ECE6DB,0 0 0 calc(var(--okv,0px) + 1px) rgba(0,0,0,.10),0 2px calc(var(--okv,0px) + 14px) calc(var(--okv,0px)) rgba(0,0,0,.28)}  /* okvir oko strane (1.23.7): papir izvan linije reza, ne štampa se */
 .pl-formati{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
 .pl-formati button{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:6px 9px}
 .pl-formati button.aktivan{border-color:var(--naglasak);color:var(--tekst);box-shadow:0 0 0 1px var(--naglasak)}

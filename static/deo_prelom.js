@@ -245,8 +245,10 @@ $('#pl-undo').onclick=()=>plVrati('undo','redo'); $('#pl-redo').onclick=()=>plVr
 /* ---------- zum i vodice ---------- */
 function plZumiraj(z, uklopi){
   const p=$('#pl-povrs');
-  if(uklopi) z=Math.min((p.clientWidth-76)/plW(), (p.clientHeight-76)/plH());   // padding sa lenjirom
+  const OKV=4;                                       // mm papira izvan strane, samo na ekranu (Mirko, 10.12.2026)
+  if(uklopi) z=Math.min((p.clientWidth-76)/(plW()+2*OKV*PL_K), (p.clientHeight-76)/(plH()+2*OKV*PL_K));   // padding sa lenjirom
   z=Math.max(0.1, Math.min(6, z)); PL.zum=z; PL.uklopljeno=!!uklopi;
+  p.style.setProperty('--okv', Math.round(OKV*PL_K*z)+'px');
   plCv.setZoom(z); plCv.setDimensions({width:Math.round(plW()*z), height:Math.round(plH()*z)});
   plCv.requestRenderAll(); plLenjir(); prikaziZum();      // 100 % = prava veličina na ekranu
 }
