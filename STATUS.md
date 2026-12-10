@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.24.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.24.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.24.1): prevlačenje u Biblioteci — fascikla, priprema ili slika se premešta na disku u drugu fasciklu.
 - 10.12 (1.24.0): Biblioteka — zvezdica za omiljene fascikle (ispod finala, po delu app), „Nova fascikla“ na desni klik (pravi se na disku), priprema premeštena u podfasciklu se i dalje menja sa „Sačuvaj“; Tabak — polja Margina/Razmak više ne guraju dugmad van panela (od 1.22.2).
 - 10.12 (1.23.6): prazan radni sto → sličice preseta i popune na ugrađenom uzorku (pas u šumi); ranije su uzimale poslednju sliku iz pamćenja.
 - 10.12 (1.23.5): Ramić — linije se pale/gase i na praznom ramu, dodata linija Napust; prelaz Prelom ↔ Šolja prazni platno i ne snima dok se drugi dokument ne učita (zakasnelo snimanje nije moglo više da upiše dizajn jednog dela u drugi).

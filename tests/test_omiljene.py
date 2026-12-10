@@ -49,3 +49,26 @@ class OmiljeneTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PremestiTest(unittest.TestCase):
+    def setUp(self):
+        self.s = fresh(); self.c = self.s.app.test_client()
+        self.kor = str(D / "finali"); os.makedirs(os.path.join(self.kor, "Klijent A"))
+        os.makedirs(os.path.join(self.kor, "Mladen i Ana")); open(os.path.join(self.kor, "Mladen i Ana", "solja.json"), "w").write("{}")
+        d = self.s.profili.ucitaj(); self.s.profili.app_iz(d)["biblioteka"] = self.kor; self.s.profili.sacuvaj(d)
+
+    def test_move_on_disk_keeps_favorites_and_refuses_bad_moves(self):
+        self.c.post("/api/biblioteka/omiljena", json={"put": "Mladen i Ana", "dodaj": True}, headers=H)
+        r = self.c.post("/api/biblioteka/premesti", json={"od": "Mladen i Ana", "u": "Klijent A"}, headers=H)
+        self.assertTrue(r.json["ok"], r.json)
+        self.assertTrue(os.path.isfile(os.path.join(self.kor, "Klijent A", "Mladen i Ana", "solja.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.kor, "Mladen i Ana")))
+        om = self.c.get("/api/biblioteka/omiljene", headers=H).json["omiljene"]
+        self.assertTrue(om[0]["postoji"])
+        self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "Klijent A", "u": "Klijent A/Mladen i Ana"},
+                                     headers=H).status_code, 400)          # into itself
+        os.makedirs(os.path.join(self.kor, "Mladen i Ana"))
+        self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "Mladen i Ana", "u": "Klijent A"},
+                                     headers=H).status_code, 409)          # no overwrite
+        self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "", "u": "Klijent A"}, headers=H).status_code, 400)

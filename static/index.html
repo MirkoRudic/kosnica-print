@@ -254,6 +254,7 @@ html{overflow-x:hidden}
 .grana .zvezda:hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent)}
 .grana .zvezda .ik{width:14px;height:14px}
 .grana.nema{opacity:.5}
+.grana.cilj{background:color-mix(in srgb,var(--naglasak) 22%,transparent);outline:1px dashed var(--naglasak)}
 .deca{display:flex;flex-direction:column;gap:2px;margin-left:11px;
   padding-left:6px;border-left:1px solid var(--ivica)}
 .list{display:flex;align-items:center;gap:7px;width:100%;text-align:left;cursor:pointer;
@@ -1817,8 +1818,22 @@ function granaZa(ime, put, nivo, omiljena){
   };
   g.osvezi=async ()=>{ ucitano=true; deca.hidden=false; g.classList.add('otvorena'); await napuniGranu(deca, put, nivo+1); };
   g.oncontextmenu=e=> meniFascikle(e, {ime, put, omiljena, koren:omiljena===undefined || nivo===0}, ()=> g.click(), g);
+  if(nivo>0) vuciIzBiblioteke(g, put);
+  g.ondragover=e=>{ if(!e.dataTransfer.types.includes('text/kosnica-bib')) return; e.preventDefault(); g.classList.add('cilj'); };
+  g.ondragleave=()=> g.classList.remove('cilj');
+  g.ondrop=async e=>{ g.classList.remove('cilj'); const od=e.dataTransfer.getData('text/kosnica-bib'); if(!od) return;
+    e.preventDefault(); e.stopPropagation(); await premestiUBiblioteci(od, put); };
   omot.appendChild(g); omot.appendChild(deca);
   return {omot, deca, g};
+}
+function vuciIzBiblioteke(el, put){   // fascikla, priprema ili slika se prevlači na drugu fasciklu (1.24.1)
+  el.draggable=true;
+  el.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/kosnica-bib', put); e.dataTransfer.effectAllowed='copyMove'; });
+}
+async function premestiUBiblioteci(od, u){
+  const r=await JSONP('/api/biblioteka/premesti',{od, u});
+  if(!r.ok){ poruka(r.poruka||'Nije premešteno.'); return; }
+  if(!r.isto) await crtajDrvo();
 }
 async function postaviOmiljenu(put, dodaj){
   const r=await JSONP('/api/biblioteka/omiljena',{put, dodaj});
@@ -1853,6 +1868,7 @@ async function napuniGranu(gde, put, nivo){
         await povuci(); TEKUCA=r.slika.id; crtajRed(); osveziPresete();
       };
       b.oncontextmenu=e=> meniFascikle(e, f, b.onclick);
+      vuciIzBiblioteke(b, f.put);
       gde.appendChild(b); return;
     }
     const {omot}=granaZa(f.ime, f.put, nivo, !!f.omiljena);
@@ -1864,7 +1880,8 @@ async function napuniGranu(gde, put, nivo){
     b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(s.put)+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>';
     b.draggable=true;    // prevuci na radni sto (Printer: na mesto; Prelom/Šolja: na sliku = zamena)
-    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); e.dataTransfer.effectAllowed='copy'; };
+    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); e.dataTransfer.setData('text/kosnica-bib', s.put);
+      e.dataTransfer.effectAllowed='copyMove'; };
     b.onclick=()=> naStoIzBiblioteke(s.put);
     b.oncontextmenu=e=>{ e.stopPropagation();
       appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)], '-',

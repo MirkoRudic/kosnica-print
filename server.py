@@ -1462,6 +1462,47 @@ def biblioteka_nova_fascikla():
     return jsonify({"ok": True, "ime": ime})
 
 
+@app.post("/api/biblioteka/premesti")
+@profili.menja
+def biblioteka_premesti():
+    """Prevlačenje u Biblioteci: fascikla, priprema ili slika se premešta na disku u drugu fasciklu (kao u Exploreru)."""
+    t = request.get_json(force=True, silent=True) or {}
+    od, u = (t.get("od") or "").strip("/\\"), (t.get("u") or "").strip("/\\")
+    if not od or od == DESKTOP or (od.startswith(OMILJENA) and "/" not in od):
+        return jsonify({"ok": False, "poruka": "Ta fascikla se ne premešta."}), 400
+    try:
+        izvor, gde = _unutar(_koren(), od), _unutar(_koren(), u)
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not os.path.exists(izvor) or not os.path.isdir(gde):
+        return jsonify({"ok": False, "poruka": "Nema te fascikle."}), 404
+    if _kljuc_puta(os.path.dirname(izvor)) == _kljuc_puta(gde):
+        return jsonify({"ok": True, "isto": True})
+    try:
+        u_sebe = os.path.isdir(izvor) and os.path.commonpath([_kljuc_puta(izvor), _kljuc_puta(gde)]) == _kljuc_puta(izvor)
+    except ValueError:                  # drugi disk
+        u_sebe = False
+    if u_sebe:
+        return jsonify({"ok": False, "poruka": "Fascikla ne može u samu sebe."}), 400
+    cilj = os.path.join(gde, os.path.basename(izvor))
+    if os.path.exists(cilj):
+        return jsonify({"ok": False, "poruka": "U toj fascikli već postoji „%s“." % os.path.basename(izvor)}), 409
+    try:
+        shutil.move(izvor, cilj)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "premeštanje " + izvor)
+        return jsonify({"ok": False, "poruka": "Nije premešteno (fajl je možda otvoren u drugom programu)."}), 500
+    d = profili.ucitaj()                # omiljene i sklonjene idu za fasciklom
+    a = profili.app_iz(d)
+    k = _kljuc_puta(izvor)
+    nova = lambda p: cilj + p[len(izvor):] if _kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep) else p
+    a["sklonjene"] = [nova(p) for p in (a.get("sklonjene") or [])]
+    a["omiljene"] = {m: [nova(p) for p in l] for m, l in (a.get("omiljene") or {}).items()}
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "premešteno " + izvor + " → " + gde)
+    return jsonify({"ok": True})
+
+
 @app.get("/api/biblioteka/sklonjene")
 def biblioteka_sklonjene():
     """Sklonjene fascikle tekuće biblioteke (dela app)."""
