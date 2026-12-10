@@ -796,6 +796,7 @@ function plKlikStrane(b){
   if(b.id==='pl-bez-ledja'){ potvrdi('Obrisati sve sa poleđine?','Poleđina','Obriši').then(da=>{ if(!da) return;
     plCv.getObjects().slice().forEach(o=>plCv.remove(o)); plCv.backgroundColor='#FFFFFF'; plZabelezi(); plPanel(); }); return; }
   if(b.dataset.p){ PL.dok.tabak.papir=b.dataset.p; plSnimi(); plPanel(); return; }
+  if(b.dataset.tstr){ PL.tabakStrana=b.dataset.tstr; plPanel(); return; }
   if(b.id==='pl-uklopi-list'){ const sk=plUklopiSkala();
     if(sk>=1){ poruka('Umanjenjem ne staje više komada na ovaj list.', 'Tabak'); return; }
     PL.dok.tabak.skala=sk; plSnimi(); plPanel(); const R=plRaspored();
@@ -865,7 +866,9 @@ async function plTabak(t){
   const P=PL.papiri.find(p=>p.id===d.tabak.papir);
   t.innerHTML='<section class="grupa"><span class="nalepnica">Tabak</span><div class="izbor">'
     +PL.papiri.map(p=>'<button data-p="'+p.id+'" class="'+(d.tabak.papir===p.id?'aktivan':'')+'">'+p.ime+'</button>').join('')+'</div>'
-    +svg
+    +'<div class="izbor" id="pl-tabak-strana"><button data-tstr="lice" class="'+(PL.tabakStrana!=='ledja'?'aktivan':'')+'">Lice</button>'
+    +'<button data-tstr="ledja" class="'+(PL.tabakStrana==='ledja'?'aktivan':'')+'">Poleđina</button></div>'
+    +(PL.tabakStrana==='ledja' && R ? '<img class="pl-tabak" id="pl-tabak-ledja" alt="">' : svg)
     +'<div class="red"><span>Po tabaku</span><b class="mono">'+(R?R.n:0)+'</b></div>'
     +'<div class="red"><span>Tabaka</span><b class="mono">'+(R?R.tabaka:'—')+(obe?' × 2 strane':'')+'</b></div>'
     +(P && !P.stampa?'<span class="pl-sitno">'+P.ime+' ide samo u PDF (štamparija).</span>':'')+'</section>'
@@ -879,7 +882,9 @@ async function plTabak(t){
     +(d.tabak.zajednicki?'':'<div class="dvoje"><label class="polje"><span>Razmak (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="razmak" value="'+d.tabak.razmak+'"></label></div>')
     +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label></section>'
     +'<section class="grupa" id="pl-provera"></section>';
-  plSnimi(true);
+  await plSnimi(true);
+  const il=$('#pl-tabak-ledja');      // poleđina: tačno kako ide u štampač (preslikana, okretanje po dužoj ivici), iz PDF-a
+  if(il) il.src='/api/prelom/pregled?izvor=ova&strana=ledja&t='+Date.now();
   const r=await (await fetch('/api/prelom/provera',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dok:PL.dok})})).json();
   PL.upozorenja=r.upozorenja||[];
   const p=$('#pl-provera'); if(p && PL.tab==='tabak')
