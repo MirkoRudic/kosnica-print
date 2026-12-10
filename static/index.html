@@ -3565,7 +3565,9 @@ function podesiModul(m){   // tabovi modula u Podešavanjima: zajedničko se vid
   vsn.layout($('#dij-podesavanja .dij-telo'));
 }
 $$('#pod-moduli button').forEach(b=> b.onclick=()=> podesiModul(b.dataset.modul));
-$('#dugme-podesavanja').onclick=()=>{ napuniPodesavanja(); podesiModul(MODUL); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
+$('#dugme-podesavanja').onclick=async()=>{   // 1.30.9: podešavanja app sveže sa servera (mogla su se promeniti van ovog prozora)
+  try{ PODACI.app=(await (await fetch('/api/podaci')).json()).app; }catch(e){}
+  napuniPodesavanja(); podesiModul(MODUL); dij.showModal(); ucitajOAppu(); };  // UI12: oblasti levo
 
 async function ucitajOAppu(){
   try{
