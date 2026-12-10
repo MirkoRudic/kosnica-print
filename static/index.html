@@ -329,7 +329,8 @@ svg.ik.malo{width:12px;height:12px}
 .alati .mini:disabled{opacity:.35;cursor:default}
 .alati .mono.mini{font-size:12px;min-width:52px}
 /* traka za tekst (1.29.0): kao u Wordu/Canvi — font, veličina, boja, B I U S, poravnanje, prored, razmak slova */
-.tekst-traka{gap:3px;padding:4px 8px;min-height:40px}
+.tekst-traka{gap:3px;padding:4px 8px;min-height:40px;box-sizing:border-box}
+#pl-tekst[hidden]{display:flex!important;visibility:hidden}   /* 1.30.8: red uvek zauzima mesto, pa se platno ne pomera kad se izabere tekst */
 .tekst-traka .crtica{width:1px;height:20px;background:var(--ivica);margin:0 4px}
 .tekst-traka .mini.aktivan{color:var(--naglasak);background:color-mix(in srgb,var(--naglasak) 16%,transparent);border-color:color-mix(in srgb,var(--naglasak) 35%,transparent)}
 .tekst-traka .pl-font-dugme{min-width:150px;max-width:200px;height:30px}
