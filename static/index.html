@@ -447,6 +447,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .kopije:focus-within{border-color:var(--naglasak)}
 .kopije input:focus,.kopije input:focus-visible{outline:none;box-shadow:none}
 .kopije input::selection{background:color-mix(in srgb,var(--naglasak) 30%,transparent);color:inherit}
+.probni-strane{display:flex;gap:10px;justify-content:center}
+.probni-strane figure{margin:0 0 10px}
+.probni-strane figcaption{text-align:center;font-size:12px;color:var(--prigusen);margin-top:6px}
 .probni-list{display:grid;place-items:center;background:var(--scena);border-radius:10px;padding:14px;margin-bottom:10px}
 .probni-list img{height:min(52vh,460px);aspect-ratio:210/297;object-fit:contain;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #dij-probni .dij-telo{display:flex;flex-direction:column;gap:6px}
@@ -1173,7 +1176,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 <dialog id="dij-probni"><div class="dij">
   <div class="dij-glava"><b>Probni otisak · običan papir</b></div>
   <div class="dij-telo">
-    <div class="probni-list"><img id="probni-slika" alt=""></div>
+    <div class="probni-strane">
+      <figure class="probni-list"><img id="probni-slika" alt=""><figcaption id="probni-lice-natpis" hidden>Lice</figcaption></figure>
+      <figure class="probni-list" id="probni-ledja-okvir" hidden><img id="probni-ledja" alt=""><figcaption>Poleđina</figcaption></figure>
+    </div>
     <label class="cek"><input type="checkbox" id="probni-popuni"> Popuni ceo list</label>
     <p class="poruka" id="probni-vece" hidden>Veće od A4: štampa se umanjeno.</p>
   </div>
@@ -2257,8 +2263,13 @@ async function probniPregled(){
     $('#probni-popuni').closest('label').hidden=PROBNI_UMANJI;
     $('#probni-da').textContent = PROBNI_UMANJI ? 'Odštampaj umanjeno na A4' : 'Odštampaj';
     $('#probni-slika').src=URL.createObjectURL(await r.blob());
+    PROBNI_LEDJA = r.headers.get('X-Ledja')==='1';           // Prelom sa poleđinom: i ona u pregledu i u štampi (1.30.3)
+    $('#probni-ledja-okvir').hidden=!PROBNI_LEDJA; $('#probni-lice-natpis').hidden=!PROBNI_LEDJA;
+    if(PROBNI_LEDJA){ const r2=await fetch('/api/probni/pregled?strana=ledja&popuni='+pop+'&umanji=1&sid='+(TEKUCA||''));
+      if(r2.ok) $('#probni-ledja').src=URL.createObjectURL(await r2.blob()); }
   }catch(e){}
 }
+let PROBNI_LEDJA=false;
 async function otvoriProbni(){
   if(ED()){ plSnimi(false); await plSnimi(true); }
   else if(!tekuca() && MODUL!=='printer'){ poruka('Na radnom stolu nema slike.'); return; }
@@ -2270,9 +2281,14 @@ $('#probni-popuni').onchange=()=>{ try{ localStorage.setItem('kp-probni-'+MODUL,
 $('#probni-ne').onclick=()=> $('#dij-probni').close();
 $('#probni-da').onclick=async ()=>{
   const b=$('#probni-da'); b.disabled=true; b.textContent='Šaljem…';
-  let r; try{ r=await JSONP('/api/probni',{popuni:$('#probni-popuni').checked, umanji:PROBNI_UMANJI, sid:TEKUCA}); }catch(e){ r={poruka:String(e)}; }
+  const posao={popuni:$('#probni-popuni').checked, umanji:PROBNI_UMANJI, sid:TEKUCA};
+  let r; try{ r=await JSONP('/api/probni',posao); }catch(e){ r={poruka:String(e)}; }
   b.disabled=false;
   $('#dij-probni').close();
+  if(r && r.ok && PROBNI_LEDJA){                  // poleđina: posle okretanja lista, kao kod prave štampe
+    if(!await pitajOkretanje()){ poruka('Odštampano je samo lice.', 'Probni otisak'); return; }
+    try{ r=await JSONP('/api/probni',{...posao, strana:'ledja'}); }catch(e){ r={poruka:String(e)}; }
+  }
   poruka(r && r.ok ? 'Probni otisak je poslat na štampač.' : ((r&&r.poruka)||'Nije odštampano.'), 'Probni otisak');
 };
 $('#r-probni').onclick=otvoriProbni; $('#pl-probni').onclick=otvoriProbni;

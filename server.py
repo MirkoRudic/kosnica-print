@@ -449,16 +449,26 @@ def obrisi(sid):
 
 
 # ------------------------------------------------------------- probni otisak (1.23.0)
-def _probni_stavke(modul: str, sid: str | None, popuni: bool, umanji: bool = False) -> tuple[list, dict]:
-    """Tekući dizajn dela app kao komad prave mere, raspoređen na uspravan A4 (probni.raspored)."""
+def _probni_stavke(modul: str, sid: str | None, popuni: bool, umanji: bool = False,
+                   strana: str = "lice") -> tuple[list, dict]:
+    """Tekući dizajn dela app kao komad prave mere, raspoređen na uspravan A4 (probni.raspored).
+    Prelom sa poleđinom (1.30.3): `strana="ledja"` daje poleđinu za isti list, okretanje po dužoj ivici."""
     if modul in ("prelom", "solja"):
         d = _solja_dizajn() if modul == "solja" else _prelom_dok()
-        sl = prelom.iscrtaj(prelom.pdf_komada(d, _prelom_slika), 300)[0]
+        if strana == "ledja":
+            if modul != "prelom" or not prelom.ima_ledja(d):
+                raise ValueError("Priprema nema poleđinu.")
+            sl = prelom.iscrtaj(prelom.pdf_komada(d, _prelom_slika, "ledja"), 300)[0]
+        else:
+            sl = prelom.iscrtaj(prelom.pdf_komada(d, _prelom_slika), 300)[0]
         n, W, H = d["napust"], d["format"]["w"], d["format"]["h"]
         if n:                                    # gotov komad, bez napusta (A4 letak staje na A4)
             kx, ky = sl.width / (W + 2 * n), sl.height / (H + 2 * n)
             sl = sl.crop((round(n * kx), round(n * ky), round((n + W) * kx), round((n + H) * ky)))
-        return probni.komadi(sl, W, H, popuni, umanji)
+        stavke, R = probni.komadi(sl, W, H, popuni, umanji)
+        if strana == "ledja":
+            stavke = probni.poledjina(stavke, R, bool(profili.app_iz(profili.ucitaj()).get("ledja_180")))
+        return stavke, R
     if modul == "printer":
         ids, sid2 = _printer_ids({"sid": sid})
         pp, listovi = _printer_listovi(ids, sid2)
@@ -488,15 +498,22 @@ def probni_pregled():
     """List probnog otiska kao slika, za prozor pre štampe."""
     try:
         stavke, R = _probni_stavke(_modul(), request.args.get("sid"), request.args.get("popuni") == "1",
-                                   request.args.get("umanji") == "1")
+                                   request.args.get("umanji") == "1", request.args.get("strana") or "lice")
     except ValueError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 400
+    ledja = False
+    if _modul() == "prelom":
+        try:
+            ledja = prelom.ima_ledja(_prelom_dok())
+        except Exception:
+            pass
     b = io.BytesIO()
     probni.pregled([(sl.copy().reduce(4) if max(sl.size) > 1600 else sl, m) for sl, m in stavke]).save(b, "PNG")
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/png")
     odg.headers["Cache-Control"] = "no-store"
     odg.headers["X-Komada"] = str(len(stavke))
     odg.headers["X-Vece"] = "1" if R.get("vece") else "0"
+    odg.headers["X-Ledja"] = "1" if ledja else "0"
     return odg
 
 
@@ -510,7 +527,8 @@ def probni_stampaj():
     t = request.get_json(force=True, silent=True) or {}
     modul = _modul()
     try:
-        stavke, R = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")), bool(t.get("umanji")))
+        stavke, R = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")), bool(t.get("umanji")),
+                                   "ledja" if t.get("strana") == "ledja" else "lice")
     except ValueError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 400
     if R.get("vece") and not R.get("umanjen"):

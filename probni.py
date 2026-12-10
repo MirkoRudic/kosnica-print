@@ -77,3 +77,18 @@ def pregled(stavke: list, razmera: float = 2.4) -> Image.Image:
                     outline="#D9A58C")
     d.rectangle([0, 0, W - 1, H - 1], outline="#B8AE9C")
     return im
+
+
+def poledjina(stavke: list, R: dict, naopako: bool = False) -> list:
+    """Poleđina istog lista za okretanje po dužoj ivici (kao stranica knjige): mesto se ogleda levo-desno;
+    komad okrenut na listu dobija još 180° (osa okretanja ide poprečno na njega). `naopako`: ceo list još 180°
+    (štampač/ulaz okreće list drugačije, Podešavanja → Obostrana štampa)."""
+    out = []
+    for sl, (x, y, w, h) in stavke:
+        x = LIST[0] - x - w
+        if R.get("okrenut"):
+            sl = sl.rotate(180)
+        if naopako:
+            x, y, sl = LIST[0] - x - w, LIST[1] - y - h, sl.rotate(180)
+        out.append((sl, [x, y, w, h]))
+    return out

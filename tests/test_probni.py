@@ -42,3 +42,18 @@ class PregledTest(unittest.TestCase):
             r = c.get("/api/probni/pregled?popuni=0", headers=dict(H, **{"X-Modul": m}))
             self.assertEqual(r.status_code, 200, m); self.assertEqual(r.headers["X-Komada"], "1")
         self.assertEqual(c.get("/api/probni/pregled?sid=nema", headers=H).status_code, 400)
+
+
+class PoledjinaTest(unittest.TestCase):
+    """Probni otisak poleđine (1.30.3): mesto ogledano levo-desno, okrenut komad još 180°, „naopako“ ceo list 180°."""
+    def test_mirror(self):
+        from PIL import Image
+        import probni
+        sl = Image.new("RGB", (20, 10), "white"); sl.putpixel((0, 0), (255, 0, 0))
+        st = [(sl, [10.0, 20.0, 50.0, 30.0])]
+        (s1, m1), = probni.poledjina(st, {"okrenut": False})
+        self.assertEqual(m1, [150.0, 20.0, 50.0, 30.0]); self.assertEqual(s1.getpixel((0, 0)), (255, 0, 0))
+        (s2, m2), = probni.poledjina(st, {"okrenut": True})
+        self.assertEqual(s2.getpixel((19, 9)), (255, 0, 0))
+        (s3, m3), = probni.poledjina(st, {"okrenut": False}, naopako=True)
+        self.assertEqual(m3, [10.0, 247.0, 50.0, 30.0])
