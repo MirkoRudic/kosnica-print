@@ -953,9 +953,15 @@ def _izabrana() -> str | None:
     return next(iter(_red()), None)
 
 
+def _na_stolu() -> str | None:
+    """Slika na radnom stolu (?sid=); bez nje None — sličice tada pokazuju uzorak, ne sliku iz pamćenja."""
+    sid = request.args.get("sid")
+    return sid if sid in SLIKE else None
+
+
 def _uzorak(prvi: str | None = None) -> Image.Image:
-    """Slika na kojoj se prikazuju preseti: izabrana, pa prva iz reda, pa ugradjeni uzorak."""
-    for sid in ([prvi] if prvi else []) + REDOSLED:
+    """Slika na kojoj se prikazuju preseti: slika sa stola, inače ugrađeni uzorak (prazan sto, Mirko 10.12.2026)."""
+    for sid in ([prvi] if prvi else []):
         if sid in SLIKE and os.path.isfile(SLIKE[sid]["putanja"]):
             try:
                 im = _mala(sid).copy()  # smanjena kopija iz keša, ne ponovno čitanje celog fajla
@@ -980,7 +986,7 @@ def popuna_slika(kljuc):
     if kljuc not in POPUNE:
         return jsonify({"greska": "nema te popune"}), 404
     d, r = _stanje()
-    sid = _izabrana()
+    sid = _na_stolu()
     boja = (SLIKE[sid]["pod"].get("boja_popune") if sid else None) or "#FFFFFF"
     oznaka = "%s:%s:%s:%s" % (sid or "uzorak", kljuc, boja, r.naziv)
     if oznaka not in _KES_PRESETA:
@@ -1022,7 +1028,7 @@ def preset_slika(kljuc):
     """Slicica jednog preseta. Kesira se dok se red ne promeni."""
     if kljuc not in PRESETI:
         return jsonify({"greska": "nema tog preseta"}), 404
-    sid = _izabrana()
+    sid = _na_stolu()
     oznaka = (sid or "uzorak") + ":" + kljuc
     if oznaka not in _KES_PRESETA:
         im = PRESETI[kljuc][1](_uzorak(sid))

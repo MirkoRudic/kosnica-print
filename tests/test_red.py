@@ -66,3 +66,15 @@ class RedKvarTest(unittest.TestCase):
         finally:
             s.dnevnik.greska = orig
         self.assertEqual(greske, [])
+
+
+class PresetiPrazanStoTest(unittest.TestCase):
+    """Empty desk (no ?sid=): preset thumbnails show the built-in sample, not a photo from memory (Mirko, 10.12.2026)."""
+    def test_empty_desk_uses_sample(self):
+        s = fresh(); c = s.app.test_client()
+        b = io.BytesIO(); Image.new("RGB", (80, 60), "red").save(b, "JPEG"); b.seek(0)
+        c.post("/api/uvoz", data={"fajl": (b, "crvena.jpg")}, headers=H, content_type="multipart/form-data")
+        for url in ("/api/preset_slika/original", "/api/preset_slika/original?sid="):
+            im = Image.open(io.BytesIO(c.get(url, headers=H).data)).convert("RGB")
+            r, g, bb = im.resize((1, 1)).getpixel((0, 0))
+            self.assertFalse(r > 150 and g < 80 and bb < 80, url + ": prikazana je slika iz pamćenja, ne uzorak")
