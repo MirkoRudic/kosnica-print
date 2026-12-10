@@ -4,6 +4,7 @@ Verzija **1.25.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desk
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.23.6): linije — napust šrafiran (Prelom, Ramić), makaze na liniji reza (Prelom, Šolja, Ramić), Printer „Mesta za slike“ radi i za jednu sliku, prazno mesto bez sive, jače margine lista.
 - 10.12 (1.25.0): Biblioteka po Mirkovoj odluci: omiljene iznad crte (+ dodaje, ne kopira), ispod crte Desktop (i prečice) i ceo računar; disk se menja samo u finalima (Nova fascikla, Preimenuj, prevlačenje), brisanja nema; Sačuvaj traži projekat. Printer: Nova i Zatvori sliku ostavljaju prazan sto (i posle restarta). Na Windows-u nije probano: prečice .lnk i oznake diskova.
 - 10.12 (1.24.2): Obriši u Biblioteci (desni klik, potvrda, u Korpu za otpatke; novi paket Send2Trash — ažuriranje ga instalira). Na Windows-u nije probano.
 - 10.12 (1.24.1): prevlačenje u Biblioteci — fascikla, priprema ili slika se premešta na disku u drugu fasciklu.

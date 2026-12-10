@@ -273,9 +273,8 @@ function plVodice(e){
   const g=plCv.getContext(), z=PL.zum, n=plN()*PL_K*z, s=(plN()+PL.dok.sigurno)*PL_K*z, W=plW()*z, H=plH()*z;
   g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
   if(lin('mreza')) crtajMrezu(g, {x:n, y:n, w:W-2*n, h:H-2*n}, lin('korak')*PL_K*z);
-  if(n && lin('napust')){ g.fillStyle='rgba(255,255,255,.45)';                  // napust: otpada pri sečenju
-    g.fillRect(0,0,W,n); g.fillRect(0,H-n,W,n); g.fillRect(0,n,n,H-2*n); g.fillRect(W-n,n,n,H-2*n); }
-  if(lin('rez')){ g.strokeStyle='#C10E1A'; g.lineWidth=1; g.strokeRect(n+.5,n+.5,W-2*n-1,H-2*n-1); }
+  if(n && lin('napust')) srafuraPojasa(g, {x:0,y:0,w:W,h:H}, {x:n,y:n,w:W-2*n,h:H-2*n}, 'rgba(138,90,59,.28)');   // napust: otpada pri sečenju
+  if(lin('rez')){ g.strokeStyle='#C10E1A'; g.lineWidth=1; g.strokeRect(n+.5,n+.5,W-2*n-1,H-2*n-1); crtajMakaze(g, {x:n,y:n,w:W-2*n,h:H-2*n}, '#C10E1A'); }
   if(lin('sigurna')){ g.setLineDash([4,3]); g.strokeStyle='rgba(30,58,95,.7)'; g.lineWidth=1; g.strokeRect(s+.5,s+.5,W-2*s-1,H-2*s-1); g.setLineDash([]); }
   if(lin('sredina')){ g.strokeStyle='rgba(224,57,138,.45)'; g.lineWidth=1; g.beginPath();
     g.moveTo(Math.round(W/2)+.5,0); g.lineTo(Math.round(W/2)+.5,H); g.moveTo(0,Math.round(H/2)+.5); g.lineTo(W,Math.round(H/2)+.5); g.stroke(); }
