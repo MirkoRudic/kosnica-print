@@ -74,20 +74,64 @@ class PremestiTest(unittest.TestCase):
         self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "", "u": "Klijent A"}, headers=H).status_code, 400)
 
 
-class ObrisiTest(unittest.TestCase):
-    def test_delete_goes_to_trash_and_drops_favorite(self):
+class PreimenujTest(unittest.TestCase):
+    def test_rename_only_in_finali_keeps_extension_and_name_in_json(self):
         s = fresh(); c = s.app.test_client()
-        kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Stara"))
+        kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Klijent", "Šolja 1"))
+        open(os.path.join(kor, "Klijent", "Šolja 1", "solja.json"), "w").write('{"ime": "Šolja 1"}')
+        open(os.path.join(kor, "Klijent", "foto.jpg"), "wb").write(b"x")
         d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
-        c.post("/api/biblioteka/omiljena", json={"put": "Stara", "dodaj": True}, headers=H)
-        uhvaceno = []
-        import send2trash
-        stara, send2trash.send2trash = send2trash.send2trash, lambda p: (uhvaceno.append(p), __import__("shutil").rmtree(p))
+        self.assertTrue(c.post("/api/biblioteka/preimenuj", json={"put": "Klijent/Šolja 1", "ime": "Ana šolja"}, headers=H).json["ok"])
+        self.assertEqual(json.load(open(os.path.join(kor, "Klijent", "Ana šolja", "solja.json")))["ime"], "Ana šolja")
+        self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "Klijent/foto.jpg", "ime": "venčanje"}, headers=H).json["ime"], "venčanje.jpg")
+        self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "@desktop", "ime": "x"}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "", "ime": "x"}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "@abs:", "ime": "x"}, headers=H).status_code, 400)
+        self.assertFalse(hasattr(s, "biblioteka_obrisi_stavku"))                 # brisanja u app nema (Mirko, 10.12.2026)
+
+
+class RacunarTest(unittest.TestCase):
+    """1.25.0: ceo računar ispod crte (@abs:), „+“ dodaje u omiljene (ne kopira), Desktop prečice do fascikli."""
+    def test_abs_paths_drives_and_projects(self):
+        s = fresh(); c = s.app.test_client()
+        kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Mladen i Ana")); os.makedirs(os.path.join(kor, "Stara priprema"))
+        open(os.path.join(kor, "Stara priprema", "solja.json"), "w").write("{}")
+        d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
+        drugde = str(D / "Google Drive" / "Deca Crteži"); os.makedirs(drugde)
+        self.assertTrue(c.get("/api/biblioteka/diskovi", headers=H).json["diskovi"])
+        p = c.get("/api/pregledaj?put=@abs:" + str(D / "Google Drive"), headers=H).json
+        self.assertEqual([f["ime"] for f in p["fascikle"]], ["Deca Crteži"])
+        self.assertTrue(c.post("/api/biblioteka/omiljena", json={"put": p["fascikle"][0]["put"], "dodaj": True}, headers=H).json["ok"])
+        om = c.get("/api/biblioteka/omiljene", headers=H).json["omiljene"]
+        self.assertEqual(om[0]["pun"], drugde)
+        self.assertEqual(os.listdir(kor).count("Deca Crteži"), 0)                    # ništa se ne kopira u finale
+        self.assertEqual(c.get("/api/biblioteka/projekti", headers=H).json["projekti"], ["Mladen i Ana"])
+        self.assertEqual(c.post("/api/biblioteka/premesti", json={"od": "@abs:", "u": "Mladen i Ana"}, headers=H).status_code, 400)
+
+    def test_desktop_shortcut_to_folder_is_a_folder(self):
+        s = fresh(); c = s.app.test_client()
+        desk = D / "desk"; desk.mkdir(); (desk / "Radni sto.lnk").write_bytes(b"x")
+        cilj = D / "drive" / "Radni sto"; cilj.mkdir(parents=True)
+        stari = (s._desktop, s._lnk_cilj)
+        s._desktop, s._lnk_cilj = (lambda: str(desk)), (lambda p: str(cilj))
         try:
-            self.assertTrue(c.post("/api/biblioteka/obrisi", json={"put": "Stara"}, headers=H).json["ok"])
+            f = c.get("/api/pregledaj?put=@desktop", headers=H).json["fascikle"]
         finally:
-            send2trash.send2trash = stara
-        self.assertEqual(uhvaceno, [os.path.join(kor, "Stara")])
-        self.assertEqual(c.get("/api/biblioteka/omiljene", headers=H).json["omiljene"], [])
-        self.assertEqual(c.post("/api/biblioteka/obrisi", json={"put": ""}, headers=H).status_code, 400)
-        self.assertEqual(c.post("/api/biblioteka/obrisi", json={"put": "@desktop"}, headers=H).status_code, 400)
+            s._desktop, s._lnk_cilj = stari
+        self.assertEqual([(x["ime"], x["put"]) for x in f], [("Radni sto", "@abs:" + str(cilj).replace("\\", "/"))])
+
+
+class SamoFinaliTest(unittest.TestCase):
+    """Disk se menja samo u fascikli sa finalima; Desktop i ostatak računara se samo gledaju (Mirko, 10.12.2026)."""
+    def test_outside_finali_nothing_changes_on_disk(self):
+        s = fresh(); c = s.app.test_client()
+        kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Klijent"))
+        van = D / "drugde"; (van / "Stvar").mkdir(parents=True)
+        d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
+        a = "@abs:" + str(van).replace("\\\\", "/")
+        self.assertEqual(c.post("/api/biblioteka/nova_fascikla", json={"put": a, "ime": "X"}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/premesti", json={"od": a + "/Stvar", "u": "Klijent"}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/premesti", json={"od": "Klijent", "u": a}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": a + "/Stvar", "ime": "Y"}, headers=H).status_code, 400)
+        self.assertEqual(sorted(os.listdir(van)), ["Stvar"]); self.assertEqual(os.listdir(kor), ["Klijent"])
+        self.assertTrue(c.post("/api/biblioteka/nova_fascikla", json={"put": "", "ime": "Novi"}, headers=H).json["ok"])

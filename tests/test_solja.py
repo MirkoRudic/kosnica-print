@@ -98,11 +98,11 @@ class RuteTest(unittest.TestCase):
             self.assertAlmostEqual(doc[0].rect.width / 72 * 25.4, 210, delta=0.5)
         os.remove(os.path.join(self.s.IZLAZ, r["ime"]))
         # biblioteka
-        f = self.c.post("/api/solja/sacuvaj", json={"naziv": "Ana rođendan"}, headers=S).get_json()["fascikla"]
-        koren = self.c.get("/api/pregledaj", headers=S).get_json()
+        f = self.c.post("/api/solja/sacuvaj", json={"naziv": "Ana rođendan", "projekat": "Klijent"}, headers=S).get_json()["fascikla"]
+        koren = self.c.get("/api/pregledaj?put=Klijent", headers=S).get_json()
         self.assertTrue(any(x["solja"] for x in koren["fascikle"] if x["ime"] == f))
         self.c.post("/api/solja", json={"dok": {}}, headers=S)
-        r = self.c.post("/api/solja/otvori", json={"put": f}, headers=S).get_json()
+        r = self.c.post("/api/solja/otvori", json={"put": "Klijent/" + f}, headers=S).get_json()
         self.assertTrue(r["ok"])
         el = r["dok"]["strane"]["lice"]["scena"]["objekti"]
         self.assertEqual(len(el), 1)
@@ -110,7 +110,7 @@ class RuteTest(unittest.TestCase):
         self.assertEqual(el[0]["sid"], sid)   # ista slika je već u Nedavno: bez duplikata (1.9.1)
         self.assertEqual(r["dok"]["strane"]["lice"]["fabric"]["objects"][0]["sid"], el[0]["sid"])
         import shutil
-        shutil.rmtree(os.path.join(koren["koren"], f))
+        shutil.rmtree(os.path.join(koren["koren"], "Klijent"))
 
     def test_solja_queue_is_separate(self):
         uvezi(self.c)

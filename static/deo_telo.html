@@ -37,7 +37,7 @@ __SPRAJT__
           <div class="kutija">
             <div class="spisak" id="drvo"></div>
             <div class="kutija-dno">
-              <button class="mini" id="uvezi-fasciklu" data-savet="Uvezi fasciklu u finale" aria-label="Uvezi fasciklu">
+              <button class="mini" id="uvezi-fasciklu" data-savet="Dodaj fasciklu u omiljene" aria-label="Dodaj fasciklu u omiljene">
                 <svg class="ik"><use href="#i-plus"/></svg></button></div>
           </div>
         </div>
@@ -348,8 +348,11 @@ __SPRAJT__
 
 <!-- ======================================================= naziv -->
 <dialog id="dij-naziv"><div class="dij">
-  <div class="dij-glava"><b>Sačuvaj pripremu</b></div>
+  <div class="dij-glava"><b id="naziv-naslov">Sačuvaj pripremu</b></div>
   <div class="dij-telo">
+    <div class="polje" id="naziv-projekat-polje" hidden><span>Projekat</span>
+      <select id="naziv-projekat"></select>
+      <input type="text" id="naziv-projekat-novo" placeholder="Ime novog projekta" hidden></div>
     <div class="polje"><span>Naziv</span><input type="text" id="naziv-polje"></div>
     <p class="poruka" id="naziv-napomena" hidden></p>
   </div>

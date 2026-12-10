@@ -8,4 +8,3 @@ pywin32>=306; sys_platform == "win32"
 pystray>=0.19; sys_platform == "win32"
 pywebview>=5,<7; sys_platform == "win32"
 rembg[cpu]>=2.0.50          # uklanjanje pozadine (1.18.0); model se skida pri prvom korišćenju u podaci/modeli
-Send2Trash>=1.8           # Obriši u Biblioteci ide u Korpu za otpatke (1.24.2)

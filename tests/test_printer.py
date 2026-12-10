@@ -202,13 +202,13 @@ class PrinterBibliotekaTest(unittest.TestCase):
         a, b = self.uvezi("red"), self.uvezi("blue")
         self.c.post(f"/api/printer?sid={a}", json={"jedna": False, "format": "90x130", "mesta": [a, b, b, a],
                                                    "razmak": 7}, headers=self.PR)
-        r = self.c.post("/api/printer/sacuvaj", json={"sid": a, "naziv": "Porudžbina"}, headers=self.PR).get_json()
+        r = self.c.post("/api/printer/sacuvaj", json={"sid": a, "naziv": "Porudžbina", "projekat": "Klijent"}, headers=self.PR).get_json()
         self.assertTrue(r["ok"]); f = r["fascikla"]
-        sad = self.c.get("/api/pregledaj?put=", headers=self.PR).get_json()
+        sad = self.c.get("/api/pregledaj?put=Klijent", headers=self.PR).get_json()
         self.assertTrue([x for x in sad["fascikle"] if x["ime"] == f][0]["list"])
         # drugačiji list, pa otvaranje vraća sačuvan
         self.c.post(f"/api/printer?sid={a}", json={"jedna": True, "razmak": 2}, headers=self.PR)
-        o = self.c.post("/api/printer/otvori", json={"put": f}, headers=self.PR).get_json()
+        o = self.c.post("/api/printer/otvori", json={"put": "Klijent/" + f}, headers=self.PR).get_json()
         self.assertTrue(o["ok"]); self.assertEqual(o["sid"], a)      # iste slike nisu duplirane u Nedavno
         st = self.c.get(f"/api/printer?sid={a}", headers=self.PR).get_json()
         self.assertFalse(st["podesavanja"]["jedna"]); self.assertEqual(st["podesavanja"]["razmak"], 7)
@@ -217,7 +217,7 @@ class PrinterBibliotekaTest(unittest.TestCase):
         # Sačuvaj u istu pripremu: nema „(2)“
         r2 = self.c.post("/api/printer/sacuvaj", json={"sid": a, "naziv": f, "prepisi": f}, headers=self.PR).get_json()
         self.assertEqual(r2["fascikla"], f)
-        sad = self.c.get("/api/pregledaj?put=", headers=self.PR).get_json()
+        sad = self.c.get("/api/pregledaj?put=Klijent", headers=self.PR).get_json()
         self.assertEqual(len(sad["fascikle"]), 1)
         bad = self.c.post("/api/printer/sacuvaj", json={"sid": a, "prepisi": "../x"}, headers=self.PR)
         self.assertEqual(bad.status_code, 400)
@@ -311,3 +311,18 @@ class DuplikatTest(unittest.TestCase):
         self.assertNotEqual(s.SLIKE[d]["putanja"], s.SLIKE[sid]["putanja"])
         c.delete(f"/api/slika/{sid}", headers=H)
         self.assertTrue(os.path.isfile(s.SLIKE[d]["putanja"]))
+
+
+class PrazanStoTest(unittest.TestCase):
+    """Nova / Zatvori sliku u Printeru: prazan sto ostaje prazan, ne vraća se slika iz pamćenja (Mirko, 10.12.2026)."""
+    def test_empty_desk_has_no_images(self):
+        s = fresh(); c = s.app.test_client()
+        PR = dict(H, **{"X-Modul": "printer"})
+        b = io.BytesIO(); Image.new("RGB", (300, 200), "red").save(b, "JPEG"); b.seek(0)
+        c.post("/api/uvoz", data={"fajl": (b, "bojanka.jpg")}, headers=PR, content_type="multipart/form-data")
+        for jedna in (True, False):
+            c.post("/api/printer", json={"jedna": jedna, "mesta": []}, headers=PR)
+            r = c.get("/api/printer?sid=", headers=PR).get_json()
+            self.assertEqual(set(r["ids"]), {None}, "jedna=%s: %s" % (jedna, r["ids"]))
+            r = c.post("/api/printer?sid=", json={"razmak": 3}, headers=PR).get_json()
+            self.assertEqual(set(r["ids"]), {None})

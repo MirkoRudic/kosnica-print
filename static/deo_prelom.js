@@ -828,13 +828,13 @@ async function plKrajIzmene(vrati){
 
 async function plSacuvaj(){         // true kad je sačuvano
   if(!plImaSadrzaj()) return false;
-  const odg=await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.dok.ime||null); if(!odg) return false;
-  const naziv=typeof odg==='string' ? odg : odg.naziv, prepisi=typeof odg==='string' ? null : odg.prepisi;
+  const odg=await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.dok.ime||null, 'priprema'); if(!odg) return false;
+  const {naziv, prepisi, projekat}=odg;
   plSnimi(false); await plSnimi(true);
-  const r=await JSONP(PL.api+'/sacuvaj',{naziv, prepisi});
+  const r=await JSONP(PL.api+'/sacuvaj',{naziv, prepisi, projekat});
   if(!r.ok){ poruka(r.poruka||'Priprema nije sačuvana.'); return false; }
   PL.dok.ime=r.fascikla; PL.izm[PL.mod]=false; plOpis(); plSnimi(true);
-  oznaciUBiblioteci(r.fascikla); return true;
+  oznaciUBiblioteci(r.fascikla, projekat); return true;
 }
 $('#pl-sacuvaj').onclick=()=> plSacuvaj();
 async function plPreZamene(){       // pre nego što se tekuća priprema zameni drugom: sme li?

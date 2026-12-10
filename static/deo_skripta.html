@@ -304,7 +304,7 @@ korakSve(document);
 new MutationObserver(ms=> ms.forEach(m=> m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; if(n.matches && n.matches('input[type=number]')) korak(n); else korakSve(n); })))
   .observe(document.body,{childList:true, subtree:true});
 
-let PODACI=null, RED=[], TEKUCA=null, STAMPAC=null, KOREN_BIBL='';
+let PODACI=null, RED=[], TEKUCA=undefined, STAMPAC=null, KOREN_BIBL='';
 let IZVOR=new Image(), IZVOR_ZA=null, PRSTEN=new Image(), PRSTEN_OK=false;
 let PRIKAZI_POPUNU=false;
 let MODUL='ramic', PR=null, SEL=0, LIST=null, tPrinter=null;   // Printer: stanje sa servera, izabrano mesto, list na platnu
@@ -336,8 +336,12 @@ function pitajCuvanje(ime){        // pre nego što se zameni nesačuvan rad: 's
     d.showModal();
   });
 }
-async function oznaciUBiblioteci(ime){   // posle čuvanja: stavka se vidi i kratko je naglašena
+async function oznaciUBiblioteci(ime, projekat){   // posle čuvanja: stavka se vidi i kratko je naglašena
   await crtajDrvo();
+  if(projekat){                                       // otvori fasciklu projekta u finalima
+    const g=[...$$('#drvo .grana.finali + .deca > div > .grana')].find(x=> x.querySelector('b').textContent===projekat);
+    if(g && g.osvezi) await g.osvezi();
+  }
   const b=[...$$('#drvo .list')].find(x=> x.querySelector('span') && x.querySelector('span').textContent===ime);
   if(!b) return;
   b.scrollIntoView({block:'nearest'}); b.classList.add('sveze'); setTimeout(()=>b.classList.remove('sveze'),2500);
@@ -354,17 +358,38 @@ function potvrdi(tekst, naslov, dugme){
   });
 }
 
-function pitajNaziv(predlog, postojeca){
+function pitajNaziv(predlog, postojeca, naslov){
   /* bez `postojeca`: vraća naziv. Sa njom (priprema otvorena iz biblioteke): {naziv, prepisi} —
-     „Sačuvaj“ sa istim imenom menja tu pripremu, „Sačuvaj kao novu“ pravi novu. */
-  return new Promise(res=>{
-    const d=$('#dij-naziv'), p=$('#naziv-polje');
+     „Sačuvaj“ sa istim imenom menja tu pripremu, „Sačuvaj kao novu“ pravi novu.
+     naslov 'priprema': čuvanje pripreme — uvek {naziv, prepisi, projekat}; nova priprema traži projekat (1.25.0). */
+  return new Promise(async res=>{
+    const d=$('#dij-naziv'), p=$('#naziv-polje'), pr=naslov==='priprema';
+    $('#naziv-naslov').textContent = pr ? 'Sačuvaj pripremu' : (naslov||'Naziv');
+    $('#naziv-projekat-polje').hidden=!pr;
+    const sel=$('#naziv-projekat'), novo=$('#naziv-projekat-novo');
+    if(pr){
+      let r; try{ r=await (await fetch('/api/biblioteka/projekti')).json(); }catch(e){ r={}; }
+      const proj=(r.ok && r.projekti)||[];
+      let posl=''; try{ posl=localStorage.getItem('kp-projekat-'+MODUL)||''; }catch(e){}
+      sel.innerHTML='<option value="">Izaberi projekat…</option>'
+        + proj.map(x=>'<option'+(x===posl?' selected':'')+'>'+ucini(x)+'</option>').join('')
+        + '<option value="@novi">Nov projekat…</option>';
+      novo.value=''; novo.hidden=true;
+      sel.onchange=()=>{ novo.hidden = sel.value!=='@novi'; if(!novo.hidden) novo.focus(); };
+    }
     p.value=postojeca||predlog||'';
     $('#naziv-nova').hidden=!postojeca; $('#naziv-napomena').hidden=!postojeca;
     if(postojeca) $('#naziv-napomena').textContent='„Sačuvaj“ menja pripremu „'+postojeca+'“ u biblioteci.';
-    const vrati=(nova)=>{ const n=p.value.trim()||null; d.close();
+    const vrati=(nova)=>{ const n=p.value.trim()||null;
+      const prepisi = (postojeca && !nova && n===postojeca) ? postojeca : null;
+      const projekat = pr ? (sel.value==='@novi' ? novo.value.trim() : sel.value) : '';
+      if(n && pr && !prepisi && !projekat){ (sel.value==='@novi' ? novo : sel).focus(); sel.classList.add('greska');
+        setTimeout(()=>sel.classList.remove('greska'),1200); return; }   // nova priprema ide u projekat
+      d.close();
+      if(pr && projekat){ try{ localStorage.setItem('kp-projekat-'+MODUL, projekat); }catch(e){} }
+      if(pr) return res(n ? {naziv:n, prepisi, projekat} : null);
       if(!postojeca) return res(n);
-      res(n ? {naziv:n, prepisi: (!nova && n===postojeca) ? postojeca : null} : null); };
+      res(n ? {naziv:n, prepisi} : null); };
     const ok=()=> vrati(false);
     const ne=()=>{ d.close(); res(null); };
     $('#naziv-nova').onclick=()=> vrati(true);
@@ -384,7 +409,11 @@ async function povuci(){
   $('#t-ivica').value = t.ivica;
   $('#t-razmak').value = t.razmak;
   RED = (PODACI.slike||[]).map(s=>({id:s.id, ime:s.ime, pod:s.pod, priprema:s.priprema, bez_pozadine:!!s.bez_pozadine}));
-  if(!TEKUCA || !RED.some(s=>s.id===TEKUCA)) TEKUCA = RED.length ? RED[0].id : null;
+  if(TEKUCA===undefined){                       // prvi put: radni sto kakav je bio (i prazan), UI16 (1.25.0)
+    let z=null; try{ z=localStorage.getItem('kp-sto-'+MODUL); }catch(e){}
+    TEKUCA = z && RED.some(s=>s.id===z) ? z : null;
+  }
+  if(TEKUCA && !RED.some(s=>s.id===TEKUCA)) TEKUCA = null;   // prazan sto ostaje prazan (Nova, Zatvori sliku)
   crtajRed();
   crtajPopune();
   osveziTabak();
@@ -398,6 +427,7 @@ $('#t-ram').onchange=async ()=>{     // ram se bira tu gde se radi; mere i nov r
 
 /* ============================================ red */
 function crtajRed(){
+  if(TEKUCA!==undefined) try{ localStorage.setItem('kp-sto-'+MODUL, TEKUCA||''); }catch(e){}
   const l=$('#red');                      // spiska Nedavno nema od 1.20.0: RED je samo pamćenje slika radnog stola
   if(l) l.innerHTML='';
   if(l) RED.forEach(s=>{
@@ -481,8 +511,9 @@ function granaZa(ime, put, nivo, omiljena){
   };
   g.osvezi=async ()=>{ ucitano=true; deca.hidden=false; g.classList.add('otvorena'); await napuniGranu(deca, put, nivo+1); };
   g.oncontextmenu=e=> meniFascikle(e, {ime, put, omiljena, koren:omiljena===undefined || nivo===0}, ()=> g.click(), g);
-  if(nivo>0) vuciIzBiblioteke(g, put);
-  g.ondragover=e=>{ if(!e.dataTransfer.types.includes('text/kosnica-bib')) return; e.preventDefault(); g.classList.add('cilj'); };
+  if(nivo>0 && uFinalima(put)) vuciIzBiblioteke(g, put);
+  g.ondragover=e=>{ if(!e.dataTransfer.types.includes('text/kosnica-bib') || !(put==='' || uFinalima(put))) return;
+    e.preventDefault(); g.classList.add('cilj'); };
   g.ondragleave=()=> g.classList.remove('cilj');
   g.ondrop=async e=>{ g.classList.remove('cilj'); const od=e.dataTransfer.getData('text/kosnica-bib'); if(!od) return;
     e.preventDefault(); e.stopPropagation(); await premestiUBiblioteci(od, put); };
@@ -504,7 +535,7 @@ async function postaviOmiljenu(put, dodaj){
   await crtajDrvo();
 }
 async function novaFascikla(f, g){   // nova fascikla u izabranoj (pravi se i na disku)
-  const ime=await pitajNaziv('Nova fascikla'); if(!ime) return;
+  const ime=await pitajNaziv('', null, 'Nova fascikla'); if(!ime) return;
   const r=await JSONP('/api/biblioteka/nova_fascikla',{put:f.put, ime});
   if(!r.ok){ poruka(r.poruka||'Fascikla nije napravljena.'); return; }
   if(g && g.osvezi) await g.osvezi(); else await crtajDrvo();
@@ -531,7 +562,7 @@ async function napuniGranu(gde, put, nivo){
         await povuci(); TEKUCA=r.slika.id; crtajRed(); osveziPresete();
       };
       b.oncontextmenu=e=> meniFascikle(e, f, b.onclick);
-      vuciIzBiblioteke(b, f.put);
+      if(uFinalima(f.put)) vuciIzBiblioteke(b, f.put);
       gde.appendChild(b); return;
     }
     const {omot}=granaZa(f.ime, f.put, nivo, !!f.omiljena);
@@ -543,38 +574,39 @@ async function napuniGranu(gde, put, nivo){
     b.innerHTML='<img src="/api/slicica?w=400&modul='+MODUL+'&put='+encodeURIComponent(s.put)+'" alt="">'
                +'<span>'+ucini(s.ime)+'</span>';
     b.draggable=true;    // prevuci na radni sto (Printer: na mesto; Prelom/Šolja: na sliku = zamena)
-    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); e.dataTransfer.setData('text/kosnica-bib', s.put);
+    b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); if(uFinalima(s.put)) e.dataTransfer.setData('text/kosnica-bib', s.put);
       e.dataTransfer.effectAllowed='copyMove'; };
     b.onclick=()=> naStoIzBiblioteke(s.put);
     b.oncontextmenu=e=>{ e.stopPropagation();
       appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)], '-',
-        [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s)],
-        [ikona('i-kanta'), 'Obriši', ()=> obrisiIzBiblioteke(s), {danger:true}]]); };
+        uFinalima(s.put) ? ['', 'Preimenuj…', ()=> preimenujUBiblioteci(s)] : null,
+        [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s)]].filter(Boolean)); };
     gde.appendChild(b);
   });
-  if(!gde.children.length){
-    const p=document.createElement('div');
-    p.className='poruka'; p.style.padding='3px 6px'; p.textContent='prazno';
-    gde.appendChild(p);
-  }
+  const g=gde.previousElementSibling;          // prazna fascikla: bez natpisa, samo strelica nestane (Mirko, 1.25.0)
+  if(g && g.classList.contains('grana')) g.classList.toggle('prazna', !gde.children.length);
 }
 function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu u Biblioteci
   e.stopPropagation();
   const pripr = f.solja || f.prelom || f.priprema || f.list;
   appwin.menu(e, [
-    pripr ? null : [ikona('i-fascikla-plus'), 'Nova fascikla', ()=> novaFascikla(f, g)], pripr ? null : '-',
+    (pripr || !(f.put==='' || uFinalima(f.put))) ? null : [ikona('i-fascikla-plus'), 'Nova fascikla', ()=> novaFascikla(f, g)],
+    (pripr || !(f.put==='' || uFinalima(f.put))) ? null : '-',
     ['', 'Otvori', otvori],
     (pripr || f.omiljena===undefined) ? null
       : [ikona(f.omiljena?'i-zvezda-puna':'i-zvezda'), f.omiljena?'Skloni iz omiljenih':'Dodaj u omiljene',
          ()=> postaviOmiljenu(f.put, !f.omiljena)],
     f.koren ? null : '-',
-    f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f)],
-    f.koren ? null : [ikona('i-kanta'), 'Obriši', ()=> obrisiIzBiblioteke(f), {danger:true}]].filter(Boolean));
+    (f.koren || !uFinalima(f.put)) ? null : ['', 'Preimenuj…', ()=> preimenujUBiblioteci(f)],
+    f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f)]].filter(Boolean));
 }
-async function obrisiIzBiblioteke(f){   // u Korpu za otpatke, posle potvrde (F13)
-  if(!await potvrdi('„'+f.ime+'“ ide u Korpu za otpatke.', 'Obriši', 'Obriši')) return;
-  const r=await JSONP('/api/biblioteka/obrisi',{put:f.put});
-  if(!r.ok){ poruka(r.poruka||'Nije obrisano.'); return; }
+const uFinalima = put => !!put && !put.startsWith('@');   // putanje bez prefiksa su u fascikli sa finalima
+async function preimenujUBiblioteci(f){   // samo u finalima (1.25.0); brisanja u app nema (Mirko)
+  const predlog = f.bajtova!==undefined ? f.ime.replace(/\.[^.]+$/,'') : f.ime;   // slika: bez nastavka (ostaje isti)
+  const ime=await pitajNaziv(predlog, null, 'Preimenuj');
+  if(!ime || ime===predlog) return;
+  const r=await JSONP('/api/biblioteka/preimenuj',{put:f.put, ime});
+  if(!r.ok){ poruka(r.poruka||'Nije preimenovano.'); return; }
   await crtajDrvo();
 }
 async function skloniIzBiblioteke(f){
@@ -639,6 +671,12 @@ async function crtajDrvo(){
   const hr=document.createElement('hr'); hr.className='crta-drveta'; l.appendChild(hr);
   const dk=granaZa('Desktop', '@desktop', 0); l.appendChild(dk.omot); pamti(dk.g, 'desk');
   if(otvoren('desk')) dk.g.click();
+  let dsk; try{ dsk=await (await fetch('/api/biblioteka/diskovi')).json(); }catch(e){ dsk={}; }
+  ((dsk.ok && dsk.diskovi)||[]).forEach(x=>{          // ceo računar ispod crte (1.25.0)
+    const o=granaZa(x.ime, x.put, 0); o.g.classList.add('disk'); l.appendChild(o.omot); pamti(o.g, 'disk-'+x.put);
+    let bilo=false; try{ bilo=localStorage.getItem('kp-drvo-disk-'+x.put)==='1'; }catch(e){}
+    if(bilo) o.g.click();
+  });
 }
 
 $('#uvezi-fasciklu').onclick = async ()=>{
@@ -648,9 +686,8 @@ $('#uvezi-fasciklu').onclick = async ()=>{
   catch(e){ r={ok:false, poruka:String(e)}; }
   b.disabled=false;
   if(r.otkazano) return;
-  if(!r.ok){ poruka(r.poruka||'Fascikla nije uvezena.'); return; }
+  if(!r.ok){ poruka(r.poruka||'Fascikla nije dodata.'); return; }
   await crtajDrvo();
-  if(!r.slika) poruka('U fascikli „'+r.ime+'“ nema slika koje umem da otvorim.','Biblioteka');
 };
 
 /* ============================================ uvoz */
@@ -796,7 +833,7 @@ function nazivStavke(x){   // Prelom/Šolja: ime pripreme iz biblioteke, ne ime 
 function meniKorpe(e, i, menja){
   const x=KORPA[i];
   appwin.menu(e, [
-    ['', 'Preimenuj…', async ()=>{ const n=await pitajNaziv(nazivStavke(x)); if(n){ x.naziv=n; x.preimenovana=true; sacuvajKorpu(); } }],
+    ['', 'Preimenuj…', async ()=>{ const n=await pitajNaziv(nazivStavke(x), null, 'Preimenuj'); if(n){ x.naziv=n; x.preimenovana=true; sacuvajKorpu(); } }],
     ['', 'Otvori', ()=> otvoriIzKorpe(i), {disabled:menja>=0}],
     ['', 'Dupliraj stavku', ()=>{ KORPA.splice(i+1,0,{...JSON.parse(JSON.stringify(x)), id:uid()}); sacuvajKorpu(); }, {disabled:menja>=0}],
     ['', 'Jedan komad više', ()=>{ x.kom=(x.kom||1)+1; sacuvajKorpu(); }],
@@ -1399,7 +1436,7 @@ $('#dugme-maks').onclick = async ()=>{
 /* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
 async function postaviModul(m, cuvaj){
   if(!['ramic','printer','prelom','magneti','solja'].includes(m)) m='ramic';
-  if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=TEKUCA_PO[m]||null; }
+  if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=(m in TEKUCA_PO) ? TEKUCA_PO[m] : undefined; }   // undefined: iz zapamćenog stola
   const bilo=MODUL; MODUL=m;
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
   if(typeof plVratiBoju==='function') plVratiBoju();   // Boja pozajmljena editoru se vraća pre promene dela
@@ -1893,16 +1930,16 @@ $('#dugme-ugasi').onclick = async ()=>{
 /* ============================================ čuvanje pripreme */
 $('#dugme-sacuvaj').onclick = async ()=>{
   const t=tekuca(); if(!t) return;
-  const odg=await pitajNaziv(t.ime.replace(/\.[^.]+$/,''), t.priprema||null);
+  const odg=await pitajNaziv(t.ime.replace(/\.[^.]+$/,''), t.priprema||null, 'priprema');
   if(!odg) return;
-  const naziv=typeof odg==='string' ? odg : odg.naziv, prepisi=typeof odg==='string' ? null : odg.prepisi;
+  const {naziv, prepisi, projekat}=odg;
   const r = MODUL==='printer'      // Printer čuva ceo list: podešavanja, slike i mesta
-    ? await JSONP('/api/printer/sacuvaj',{sid:t.id, naziv, prepisi})
-    : await JSONP('/api/biblioteka/sacuvaj',{id:t.id, naziv, prepisi});
+    ? await JSONP('/api/printer/sacuvaj',{sid:t.id, naziv, prepisi, projekat})
+    : await JSONP('/api/biblioteka/sacuvaj',{id:t.id, naziv, prepisi, projekat});
   if(!r.ok){ poruka(r.poruka||'Nije sačuvano.'); return; }
   const f=r.fascikla || r.zapis.fascikla;
   t.priprema=f; if(MODUL==='printer') await povuci();
-  oznaciUBiblioteci(f);
+  oznaciUBiblioteci(f, projekat);
 };
 
 /* ============================================ dnevnik */
@@ -2125,7 +2162,7 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
 /* ============================================ start */
 (async ()=>{
   await povuci();
-  if(['printer','solja','prelom'].includes((PODACI.app||{}).modul)){ MODUL=PODACI.app.modul; await povuci(); }   // svoj red i biblioteka
+  if(['printer','solja','prelom'].includes((PODACI.app||{}).modul)){ MODUL=PODACI.app.modul; TEKUCA=undefined; await povuci(); }   // svoj red i biblioteka
   crtajPresete();
   await crtajDrvo();
   povuciStampac();

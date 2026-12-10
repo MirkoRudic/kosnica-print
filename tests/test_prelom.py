@@ -158,12 +158,12 @@ class RuteTest(unittest.TestCase):
                                                     "w": 300, "h": 200, "sid": sid}]
         d["strane"]["lice"]["fabric"] = {"objects": [{"type": "image", "sid": sid, "src": "/api/solja/slika/%s?w=1600" % sid}]}
         self.assertTrue(self.c.post("/api/prelom", json={"dok": d}, headers=P).get_json()["ok"])
-        r = self.c.post("/api/prelom/sacuvaj", json={"naziv": "Letak"}, headers=P).get_json()
-        put = D / "bib_prelom" / r["fascikla"]
+        r = self.c.post("/api/prelom/sacuvaj", json={"naziv": "Letak", "projekat": "Klijent"}, headers=P).get_json()
+        put = D / "bib_prelom" / "Klijent" / r["fascikla"]           # nova priprema ide u projekat (1.25.0)
         self.assertTrue((put / "prelom.json").is_file() and (put / "pregled.jpg").is_file())
-        sad = self.c.get("/api/pregledaj?put=", headers=P).get_json()
+        sad = self.c.get("/api/pregledaj?put=Klijent", headers=P).get_json()
         self.assertTrue(sad["fascikle"][0]["prelom"])
-        o = self.c.post("/api/prelom/otvori", json={"put": r["fascikla"]}, headers=P).get_json()
+        o = self.c.post("/api/prelom/otvori", json={"put": "Klijent/" + r["fascikla"]}, headers=P).get_json()
         novi = o["dok"]["strane"]["lice"]["scena"]["objekti"][0]["sid"]
         self.assertEqual(novi, sid)   # ista slika je već u Nedavno: bez duplikata (1.9.1)
         self.assertEqual(self.s.REDOSLED.count(sid), 1)
@@ -173,7 +173,8 @@ class RuteTest(unittest.TestCase):
         # Sačuvaj u otvorenu pripremu: ista fascikla, bez „(2)“ (korisnički pregled 1, N3)
         r2 = self.c.post("/api/prelom/sacuvaj", json={"naziv": "Letak", "prepisi": r["fascikla"]}, headers=P).get_json()
         self.assertEqual(r2["fascikla"], r["fascikla"])
-        self.assertEqual(len(self.c.get("/api/pregledaj?put=", headers=P).get_json()["fascikle"]), 1)
+        self.assertEqual(len(self.c.get("/api/pregledaj?put=Klijent", headers=P).get_json()["fascikle"]), 1)
+        self.assertEqual(self.c.post("/api/prelom/sacuvaj", json={"naziv": "Bez projekta"}, headers=P).status_code, 400)
         self.assertEqual(self.c.post("/api/prelom/sacuvaj", json={"prepisi": "nema"}, headers=P).status_code, 404)
         pdf = self.c.post("/api/prelom/pdf", headers=P).get_json()
         self.assertTrue(pdf["ok"])

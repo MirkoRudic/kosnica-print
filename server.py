@@ -15,6 +15,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import socket
 import sys
@@ -1311,20 +1312,21 @@ def uvezi_fasciklu_u(izvor: str, koren: str) -> dict:
 @app.post("/api/biblioteka/uvezi_fasciklu")
 def biblioteka_uvezi_fasciklu():
     """Plus u Biblioteci: izaberi fasciklu na računaru, njene slike se kopiraju u biblioteku."""
-    put, greska = _izbor_fascikle("Uvezi fasciklu u biblioteku", os.path.expanduser("~"))
+    put, greska = _izbor_fascikle("Dodaj fasciklu u omiljene", _desktop())
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka": "Sistemski izbor fascikle nije dostupan."}), 501
     if not put:
         return jsonify({"ok": False, "otkazano": True})
-    try:
-        os.makedirs(_koren(), exist_ok=True)
-        r = uvezi_fasciklu_u(put, _koren())
-    except (OSError, ValueError) as e:
-        dnevnik.greska("biblioteka", e, "uvoz fascikle " + put)
-        return jsonify({"ok": False, "poruka": str(e)}), 400
-    dnevnik.upisi("biblioteka", "uvezena fascikla " + r["ime"], slika=r["slika"])
-    return jsonify({"ok": True, **r})
+    # 1.25.0: „+“ više ne kopira fasciklu u finale, nego je dodaje u omiljene (Mirko, 10.12.2026)
+    pun = os.path.abspath(put)
+    with profili.BRAVA:
+        d = profili.ucitaj()
+        om = profili.app_iz(d).setdefault("omiljene", {})
+        om[_modul()] = [p for p in (om.get(_modul()) or []) if _kljuc_puta(p) != _kljuc_puta(pun)] + [pun]
+        profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "omiljena " + pun)
+    return jsonify({"ok": True, "ime": os.path.basename(pun.rstrip("\\/")) or pun})
 
 
 # ------------------------------------------------------------- biblioteka
@@ -1334,6 +1336,42 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 
 DESKTOP = "@desktop"   # putanja u biblioteci koja počinje ovim ide na Desktop (Biblioteka kao Explorer, 1.21.0)
 OMILJENA = "@om-"      # @om-<ključ>/... = omiljena fascikla tekućeg dela app (zvezdica u Biblioteci, 1.24.0)
+APS = "@abs:"          # @abs:<puna putanja>/... = bilo gde na računaru (diskovi, prečice sa Desktopa, 1.25.0)
+
+
+def _diskovi() -> list:
+    """Diskovi računara za drvo „Ovaj računar“ (Windows: slova sa imenom diska)."""
+    if sys.platform != "win32":
+        return [{"ime": "/", "put": "/"}]
+    out = []
+    for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        koren = c + ":\\"
+        if not os.path.exists(koren):
+            continue
+        ime = c + ":"
+        try:
+            import win32api
+            oznaka = win32api.GetVolumeInformation(koren)[0]
+            if oznaka:
+                ime = "%s (%s)" % (oznaka, ime)
+        except Exception:        # disk bez oznake ili nedostupan (CD bez diska): samo slovo
+            pass
+        out.append({"ime": ime, "put": koren})
+    return out
+
+
+def _lnk_cilj(p: str) -> str | None:
+    """Kuda vodi Windows prečica (.lnk), npr. fascikla Google Drive-a na Desktopu; None ako se ne zna."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import pythoncom
+        import win32com.client
+        pythoncom.CoInitialize()
+        return win32com.client.Dispatch("WScript.Shell").CreateShortcut(p).TargetPath or None
+    except Exception as e:
+        dnevnik.greska("biblioteka", e, "prečica " + p)
+        return None
 
 
 def _omiljene() -> list:
@@ -1367,6 +1405,13 @@ def _unutar(koren: str, rel: str) -> str:
     if r == DESKTOP or r.startswith(DESKTOP + "/"):
         koren = _desktop()
         rel = r[len(DESKTOP):].lstrip("/")
+    elif r.startswith(APS):
+        ostatak = r[len(APS):]
+        if not ostatak.strip("/\\"):          # prazno bi bilo radni folder app (os.path.abspath("")) — nikad
+            raise ValueError("prazna putanja")
+        if re.fullmatch(r"[A-Za-z]:", ostatak):   # „C:“ bez kose crte je tekući folder na C:, ne disk
+            ostatak += "/"
+        return os.path.abspath(ostatak)
     elif r.startswith(OMILJENA):
         kljuc, _, rel = r[len(OMILJENA):].partition("/")
         koren = next((p for p in _omiljene() if _kljuc_omiljene(p) == kljuc), None)
@@ -1450,6 +1495,8 @@ def biblioteka_nova_fascikla():
         gde = _unutar(_koren(), (t.get("put") or "").strip("/\\"))
     except ValueError:
         return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not _u_finalima(gde, i_koren=True):
+        return jsonify({"ok": False, "poruka": "Nova fascikla se pravi samo u fascikli sa finalima."}), 400
     nova = os.path.join(gde, ime)
     if os.path.exists(nova):
         return jsonify({"ok": False, "poruka": "Fascikla „%s“ već postoji." % ime}), 409
@@ -1460,6 +1507,23 @@ def biblioteka_nova_fascikla():
         return jsonify({"ok": False, "poruka": "Fascikla nije napravljena."}), 500
     dnevnik.upisi("biblioteka", "nova fascikla " + nova)
     return jsonify({"ok": True, "ime": ime})
+
+
+def _sistemska(ime: str, p: str) -> bool:
+    if ime.startswith((".", "$", "~$")) or ime.lower() in ("desktop.ini", "thumbs.db", "system volume information"):
+        return True
+    if sys.platform == "win32":
+        try:
+            return bool(os.stat(p, follow_symlinks=False).st_file_attributes & 0x6)   # HIDDEN | SYSTEM
+        except OSError:
+            return True
+    return False
+
+
+@app.get("/api/biblioteka/diskovi")
+def biblioteka_diskovi():
+    return jsonify({"ok": True, "diskovi": [{"ime": d["ime"], "put": APS + d["put"].replace("\\", "/")}
+                                            for d in _diskovi()]})
 
 
 @app.post("/api/biblioteka/premesti")
@@ -1476,6 +1540,8 @@ def biblioteka_premesti():
         return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
     if not os.path.exists(izvor) or not os.path.isdir(gde):
         return jsonify({"ok": False, "poruka": "Nema te fascikle."}), 404
+    if not _u_finalima(izvor) or not _u_finalima(gde, i_koren=True):
+        return jsonify({"ok": False, "poruka": "Premešta se samo unutar fascikle sa finalima."}), 400
     if _kljuc_puta(os.path.dirname(izvor)) == _kljuc_puta(gde):
         return jsonify({"ok": True, "isto": True})
     try:
@@ -1503,35 +1569,67 @@ def biblioteka_premesti():
     return jsonify({"ok": True})
 
 
-@app.post("/api/biblioteka/obrisi")
-@profili.menja
-def biblioteka_obrisi_stavku():
-    """Obriši fasciklu, pripremu ili sliku iz Biblioteke: ide u Korpu za otpatke (vraća se iz nje), posle potvrde u app."""
-    t = request.get_json(force=True, silent=True) or {}
-    rel = (t.get("put") or "").strip("/\\")
-    if not rel or rel == DESKTOP or (rel.startswith(OMILJENA) and "/" not in rel):
-        return jsonify({"ok": False, "poruka": "To se ne briše."}), 400
+def _u_finalima(pun: str, i_koren: bool = False) -> bool:
+    """Izmene na disku (nova fascikla, premeštanje, preimenovanje) samo u fascikli sa finalima (Mirko, 10.12.2026)."""
+    k = _kljuc_puta(_koren())
+    p = _kljuc_puta(pun)
     try:
-        pun = _unutar(_koren(), rel)
+        unutra = os.path.commonpath([k, p]) == k
+    except ValueError:                 # drugi disk
+        return False
+    return unutra and (i_koren or p != k)
+
+
+@app.post("/api/biblioteka/preimenuj")
+@profili.menja
+def biblioteka_preimenuj():
+    """Preimenuj fasciklu, pripremu ili sliku — samo u fascikli sa finalima (1.25.0; brisanja u app nema, Mirko)."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        pun = _unutar(_koren(), t.get("put") or "")
     except ValueError:
         return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not _u_finalima(pun):
+        return jsonify({"ok": False, "poruka": "Preimenuje se samo u fascikli sa finalima."}), 400
     if not os.path.exists(pun):
         return jsonify({"ok": False, "poruka": "Toga više nema na disku."}), 404
+    if not (t.get("ime") or "").strip():
+        return jsonify({"ok": False, "poruka": "Upiši ime."}), 400
+    ime = biblioteka._bezbedno(t["ime"])
+    if os.path.isfile(pun):
+        ime = os.path.splitext(ime)[0] + os.path.splitext(pun)[1]      # nastavak ostaje
+    novo = os.path.join(os.path.dirname(pun), ime)
+    if _kljuc_puta(novo) == _kljuc_puta(pun):
+        return jsonify({"ok": True})
+    if os.path.exists(novo):
+        return jsonify({"ok": False, "poruka": "„%s“ već postoji." % ime}), 409
     try:
-        from send2trash import send2trash
-        send2trash(pun)
-    except Exception as e:          # bez korpe ne brišemo trajno (F13): poruka, ništa se ne dira
-        dnevnik.greska("biblioteka", e, "brisanje u korpu " + pun)
-        return jsonify({"ok": False, "poruka": "Nije obrisano (fajl je možda otvoren u drugom programu)."}), 500
+        os.rename(pun, novo)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "preimenovanje " + pun)
+        return jsonify({"ok": False, "poruka": "Nije preimenovano (fajl je možda otvoren u drugom programu)."}), 500
+    for jf, polja in (("priprema.json", ("naziv", "fascikla")), ("solja.json", ("ime",)), ("prelom.json", ("ime",))):
+        f = os.path.join(novo, jf)              # ime u pripremi prati fasciklu, da „Sačuvaj“ nađe pravu
+        if os.path.isfile(f):
+            try:
+                with open(f, "r", encoding="utf-8") as h:
+                    z = json.load(h)
+                for k in polja:
+                    z[k] = ime
+                with open(f + ".tmp", "w", encoding="utf-8") as h:
+                    json.dump(z, h, ensure_ascii=False)
+                os.replace(f + ".tmp", f)
+            except (OSError, ValueError) as e:
+                dnevnik.greska("biblioteka", e, "ime u " + f)
     d = profili.ucitaj()
     a = profili.app_iz(d)
     k = _kljuc_puta(pun)
-    van = lambda p: not (_kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep))
-    a["sklonjene"] = [p for p in (a.get("sklonjene") or []) if van(p)]
-    a["omiljene"] = {m: [p for p in l if van(p)] for m, l in (a.get("omiljene") or {}).items()}
+    nova = lambda p: novo + p[len(pun):] if _kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep) else p
+    a["sklonjene"] = [nova(p) for p in (a.get("sklonjene") or [])]
+    a["omiljene"] = {m: [nova(p) for p in l] for m, l in (a.get("omiljene") or {}).items()}
     profili.sacuvaj(d)
-    dnevnik.upisi("biblioteka", "obrisano u korpu " + pun)
-    return jsonify({"ok": True})
+    dnevnik.upisi("biblioteka", "preimenovano " + pun + " → " + ime)
+    return jsonify({"ok": True, "ime": ime})
 
 
 @app.get("/api/biblioteka/sklonjene")
@@ -1589,6 +1687,8 @@ def pregledaj():
             if priprema and not ime.lower().startswith("izvor."):
                 continue  # pregled.jpg je već obrađena sličica: otvorena kao slika bi se obradila dvaput
             p = os.path.join(pun, ime)
+            if _sistemska(ime, p):
+                continue  # skrivene i sistemske fascikle Windowsa ($Recycle.Bin, AppData…) se ne vide
             if os.path.isdir(p):
                 if _kljuc_puta(p) in sklonjene:
                     continue  # sklonjena iz prikaza (fascikla ostaje na disku)
@@ -1599,6 +1699,12 @@ def pregledaj():
                                  "solja": os.path.isfile(os.path.join(p, "solja.json")),
                                  "prelom": os.path.isfile(os.path.join(p, "prelom.json")),
                                  "list": os.path.isfile(os.path.join(p, "list.json"))})
+            elif ime.lower().endswith(".lnk") and not priprema:
+                cilj = _lnk_cilj(p)                     # prečica do fascikle (Google Drive na Desktopu)
+                if cilj and os.path.isdir(cilj) and _kljuc_puta(cilj) not in sklonjene:
+                    fascikle.append({"ime": ime[:-4], "put": APS + cilj.replace("\\", "/"),
+                                     "omiljena": _kljuc_puta(cilj) in omiljene,
+                                     "priprema": False, "solja": False, "prelom": False, "list": False})
             elif os.path.splitext(ime)[1].lower() in SLIKOVNI:
                 if _kljuc_puta(p) in sklonjene:
                     continue
@@ -1678,6 +1784,32 @@ def otvori_iz_biblioteke():
     return jsonify({"ok": True, "slika": nova})
 
 
+def _cilj_cuvanja(koren: str, t: dict) -> tuple[str | None, str | None]:
+    """Gde se čuva nova priprema: projekat (podfascikla finala) je obavezan; izmena postojeće ide na njeno mesto."""
+    if t.get("prepisi"):
+        return koren, None
+    projekat = (t.get("projekat") or "").strip()
+    if not projekat:
+        return None, "Izaberi projekat."
+    put = os.path.join(koren, biblioteka._bezbedno(projekat))
+    os.makedirs(put, exist_ok=True)
+    return put, None
+
+
+@app.get("/api/biblioteka/projekti")
+def biblioteka_projekti():
+    """Projekti = fascikle u fascikli sa finalima (bez sačuvanih priprema)."""
+    k = _koren()
+    jsoni = ("priprema.json", "solja.json", "prelom.json", "list.json")
+    try:
+        imena = sorted(i for i in os.listdir(k) if os.path.isdir(os.path.join(k, i))
+                       and not any(os.path.isfile(os.path.join(k, i, j)) for j in jsoni)
+                       and _kljuc_puta(os.path.join(k, i)) not in _sklonjene())
+    except OSError:
+        imena = []
+    return jsonify({"ok": True, "projekti": imena})
+
+
 def _koren(modul: str | None = None):
     """Fascikla biblioteke: Ramić i Printer imaju svaki svoju (Mirko, 07.12.2026)."""
     a = profili.app_iz(profili.ucitaj())
@@ -1715,8 +1847,11 @@ def biblioteka_sacuvaj():
     except Exception:
         im = None
     naziv = (t.get("naziv") or os.path.splitext(s["ime"])[0]).strip()
+    gde, greska = _cilj_cuvanja(_koren(), t)
+    if greska:
+        return jsonify({"ok": False, "poruka": greska}), 400
     try:
-        z = biblioteka.sacuvaj(_koren(), naziv, s["putanja"], s["pod"],
+        z = biblioteka.sacuvaj(gde, naziv, s["putanja"], s["pod"],
                                {"naziv": r.naziv, "prozor": [r.prozor_s, r.prozor_v],
                                 "rez": [r.rez_s, r.rez_v], "napust": r.napust,
                                 "ostro": r.ostro},
@@ -1902,7 +2037,7 @@ def _printer_odgovor(sid: str | None):
 
 @app.get("/api/printer")
 def printer_stanje():
-    return _printer_odgovor(_izabrana())
+    return _printer_odgovor(_na_stolu())      # prazan sto ostaje prazan (Nova, Zatvori sliku; 1.25.0)
 
 
 @app.post("/api/printer")
@@ -1916,7 +2051,7 @@ def printer_podesi():
     d["printer"] = printer.sredi(pp)
     profili.sacuvaj(d)
     dnevnik.upisi("printer", "", **{k: v for k, v in list(novo.items())[:6] if k != "mesta"})
-    return _printer_odgovor(_izabrana())
+    return _printer_odgovor(_na_stolu())
 
 
 def _printer_listovi(ids: list[str], sid: str | None, redom: bool = False) -> tuple[dict, list]:
@@ -1994,7 +2129,9 @@ def printer_sacuvaj():
     pp = _pp(d)
     R = printer.raspored(pp, _odnos(sid))
     mesta = [sid] if pp["jedna"] else printer.ids_mesta(pp, len(R["mesta"]), sid, SLIKE)
-    koren = _koren("printer")
+    koren, greska = _cilj_cuvanja(_koren("printer"), t)
+    if greska:
+        return jsonify({"ok": False, "poruka": greska}), 400
     os.makedirs(koren, exist_ok=True)
     if t.get("prepisi"):
         try:
@@ -2578,6 +2715,9 @@ def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn, p
     """Fascikla sa dokumentom, kopijama slika (slike/) i pregled.jpg.
     `prepisi`: ime postojeće pripreme iste vrste koja se menja (otvorena iz biblioteke)."""
     naziv = biblioteka._bezbedno(naziv)
+    koren, greska = _cilj_cuvanja(koren, {"prepisi": prepisi, "projekat": (request.get_json(silent=True) or {}).get("projekat")})
+    if greska:
+        return jsonify({"ok": False, "poruka": greska}), 400
     os.makedirs(koren, exist_ok=True)
     if prepisi:
         try:
