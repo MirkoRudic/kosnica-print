@@ -1885,7 +1885,8 @@ async function napuniGranu(gde, put, nivo){
     b.onclick=()=> naStoIzBiblioteke(s.put);
     b.oncontextmenu=e=>{ e.stopPropagation();
       appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)], '-',
-        [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s), {danger:true}]]); };
+        [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s)],
+        [ikona('i-kanta'), 'Obriši', ()=> obrisiIzBiblioteke(s), {danger:true}]]); };
     gde.appendChild(b);
   });
   if(!gde.children.length){
@@ -1904,7 +1905,14 @@ function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu
       : [ikona(f.omiljena?'i-zvezda-puna':'i-zvezda'), f.omiljena?'Skloni iz omiljenih':'Dodaj u omiljene',
          ()=> postaviOmiljenu(f.put, !f.omiljena)],
     f.koren ? null : '-',
-    f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f), {danger:true}]].filter(Boolean));
+    f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f)],
+    f.koren ? null : [ikona('i-kanta'), 'Obriši', ()=> obrisiIzBiblioteke(f), {danger:true}]].filter(Boolean));
+}
+async function obrisiIzBiblioteke(f){   // u Korpu za otpatke, posle potvrde (F13)
+  if(!await potvrdi('„'+f.ime+'“ ide u Korpu za otpatke.', 'Obriši', 'Obriši')) return;
+  const r=await JSONP('/api/biblioteka/obrisi',{put:f.put});
+  if(!r.ok){ poruka(r.poruka||'Nije obrisano.'); return; }
+  await crtajDrvo();
 }
 async function skloniIzBiblioteke(f){
   const r=await JSONP('/api/biblioteka/skloni',{put:f.put});

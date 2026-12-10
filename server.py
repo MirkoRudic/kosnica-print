@@ -1503,6 +1503,37 @@ def biblioteka_premesti():
     return jsonify({"ok": True})
 
 
+@app.post("/api/biblioteka/obrisi")
+@profili.menja
+def biblioteka_obrisi_stavku():
+    """Obriši fasciklu, pripremu ili sliku iz Biblioteke: ide u Korpu za otpatke (vraća se iz nje), posle potvrde u app."""
+    t = request.get_json(force=True, silent=True) or {}
+    rel = (t.get("put") or "").strip("/\\")
+    if not rel or rel == DESKTOP or (rel.startswith(OMILJENA) and "/" not in rel):
+        return jsonify({"ok": False, "poruka": "To se ne briše."}), 400
+    try:
+        pun = _unutar(_koren(), rel)
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not os.path.exists(pun):
+        return jsonify({"ok": False, "poruka": "Toga više nema na disku."}), 404
+    try:
+        from send2trash import send2trash
+        send2trash(pun)
+    except Exception as e:          # bez korpe ne brišemo trajno (F13): poruka, ništa se ne dira
+        dnevnik.greska("biblioteka", e, "brisanje u korpu " + pun)
+        return jsonify({"ok": False, "poruka": "Nije obrisano (fajl je možda otvoren u drugom programu)."}), 500
+    d = profili.ucitaj()
+    a = profili.app_iz(d)
+    k = _kljuc_puta(pun)
+    van = lambda p: not (_kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep))
+    a["sklonjene"] = [p for p in (a.get("sklonjene") or []) if van(p)]
+    a["omiljene"] = {m: [p for p in l if van(p)] for m, l in (a.get("omiljene") or {}).items()}
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "obrisano u korpu " + pun)
+    return jsonify({"ok": True})
+
+
 @app.get("/api/biblioteka/sklonjene")
 def biblioteka_sklonjene():
     """Sklonjene fascikle tekuće biblioteke (dela app)."""

@@ -72,3 +72,22 @@ class PremestiTest(unittest.TestCase):
         self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "Mladen i Ana", "u": "Klijent A"},
                                      headers=H).status_code, 409)          # no overwrite
         self.assertEqual(self.c.post("/api/biblioteka/premesti", json={"od": "", "u": "Klijent A"}, headers=H).status_code, 400)
+
+
+class ObrisiTest(unittest.TestCase):
+    def test_delete_goes_to_trash_and_drops_favorite(self):
+        s = fresh(); c = s.app.test_client()
+        kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Stara"))
+        d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
+        c.post("/api/biblioteka/omiljena", json={"put": "Stara", "dodaj": True}, headers=H)
+        uhvaceno = []
+        import send2trash
+        stara, send2trash.send2trash = send2trash.send2trash, lambda p: (uhvaceno.append(p), __import__("shutil").rmtree(p))
+        try:
+            self.assertTrue(c.post("/api/biblioteka/obrisi", json={"put": "Stara"}, headers=H).json["ok"])
+        finally:
+            send2trash.send2trash = stara
+        self.assertEqual(uhvaceno, [os.path.join(kor, "Stara")])
+        self.assertEqual(c.get("/api/biblioteka/omiljene", headers=H).json["omiljene"], [])
+        self.assertEqual(c.post("/api/biblioteka/obrisi", json={"put": ""}, headers=H).status_code, 400)
+        self.assertEqual(c.post("/api/biblioteka/obrisi", json={"put": "@desktop"}, headers=H).status_code, 400)
