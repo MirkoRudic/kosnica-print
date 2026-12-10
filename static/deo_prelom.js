@@ -115,11 +115,13 @@ function plKursorTeksta(){            // poziva se kad je Fabric učitan (plNapr
 }
 function plNapraviPlatno(){
   plKursorTeksta();
-  fabric.Object.prototype.set({borderColor:'#C10E1A', cornerColor:'#fff', cornerStrokeColor:'#C10E1A',
+  fabric.Object.prototype.set({borderColor:BOJA_IZBORA, cornerColor:'#fff', cornerStrokeColor:BOJA_IZBORA,
     cornerStyle:'circle', cornerSize:9, transparentCorners:false, borderScaleFactor:1.2,
     snapAngle:90, snapThreshold:3});          // rotacija: mali magnet na 0, ±90, 180
   plCv=new fabric.Canvas('pl-platno',{preserveObjectStacking:true, selection:true});
   plCv.on('after:render', plVodice);
+  plCv.on('after:render', e=>{ if(e && e.ctx && e.ctx!==plCv.getContext()) return;   // okvir izabranog i van strane (1.26.1)
+    if(!PL.tOkvir) PL.tOkvir=requestAnimationFrame(()=>{ PL.tOkvir=0; plLenjir(); }); });
   ['object:modified','object:added','object:removed'].forEach(ev=> plCv.on(ev, ()=>{ if(!PL.ucitava) plZabelezi(); }));
   ['selection:created','selection:updated'].forEach(ev=> plCv.on(ev, ()=>{ plBojaDugme();
     if(PL.tab==='boja' && plSlikaIz()) plPanel(); else if(PL.tab!=='element') plTab('element'); else plPanel(); }));
@@ -255,7 +257,8 @@ function plZumiraj(z, uklopi){
 function plLenjir(){
   /* isti lenjir kao u Ramiću i Printeru: 0 je na ivici reza, traka = komad, naglašeno = sigurna zona */
   const c=$('#pl-lenjir'), p=$('#pl-povrs'); if(!PL.dok || !p.clientWidth) return;
-  if(!lin('lenjir') && !lin('rez')){ c.width=c.width; return; }
+  const o=plCv && plCv.getActiveObject();
+  if(!lin('lenjir') && !lin('rez') && !o){ c.width=c.width; return; }
   const d=Math.min(2, devicePixelRatio||1), W=p.clientWidth, H=p.clientHeight;
   c.style.top=p.offsetTop+'px'; c.style.width=W+'px'; c.style.height=H+'px';
   c.width=W*d; c.height=H*d;
@@ -263,7 +266,16 @@ function plLenjir(){
   const pr=p.getBoundingClientRect(), cr=plCv.lowerCanvasEl.getBoundingClientRect();
   const mm=PL_K*PL.zum, n=plN()*mm, s=PL.dok.sigurno*mm, f=PL.dok.format;
   const rez={x:cr.left-pr.left+n, y:cr.top-pr.top+n, w:f.w*mm, h:f.h*mm};
-  if(lin('rez')){ g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip(); crtajMakaze(g, rez, '#C10E1A'); g.restore(); }   // makaze na liniji reza, i kad je ona na ivici platna
+  if(lin('rez')){ g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip(); crtajMakaze(g, rez, '#C10E1A'); g.restore(); }
+  if(o && o.oCoords){        // deo okvira izabranog elementa koji je van strane: kontura i ručke se vide i preko stola
+    const ox=cr.left-pr.left, oy=cr.top-pr.top, k=cr.width/(plCv.getWidth()||1), C=o.oCoords;
+    g.save(); g.beginPath(); g.rect(0,0,W,H); g.rect(ox,oy,cr.width,cr.height); g.clip('evenodd');
+    g.strokeStyle=BOJA_IZBORA; g.lineWidth=1.2; g.beginPath();
+    ['tl','tr','br','bl'].forEach((t,i)=>{ const x=ox+C[t].x*k, y=oy+C[t].y*k; i?g.lineTo(x,y):g.moveTo(x,y); }); g.closePath(); g.stroke();
+    if(o.hasControls!==false) ['tl','tr','br','bl','ml','mr','mt','mb'].forEach(t=>{ if(!C[t] || (o.isControlVisible && !o.isControlVisible(t))) return;
+      g.beginPath(); g.arc(ox+C[t].x*k, oy+C[t].y*k, 4.5, 0, 7); g.fillStyle='#fff'; g.fill(); g.stroke(); });
+    g.restore();
+  }   // makaze na liniji reza, i kad je ona na ivici platna
   if(lin('lenjir')) crtajLenjire(W,H,rez,{x:rez.x+s, y:rez.y+s, w:rez.w-2*s, h:rez.h-2*s},f.w,f.h,g,mm);
 }
 $('#pl-povrs').addEventListener('scroll', plLenjir);
@@ -279,7 +291,7 @@ function plVodice(e){
   if(n && lin('napust')) srafuraPojasa(g, {x:0,y:0,w:W,h:H}, {x:n,y:n,w:W-2*n,h:H-2*n}, 'rgba(138,90,59,.28)');   // napust: otpada pri sečenju
   if(lin('rez')){ g.strokeStyle='#C10E1A'; g.lineWidth=1; g.strokeRect(n+.5,n+.5,W-2*n-1,H-2*n-1); }
   if(lin('sigurna')){ g.setLineDash([4,3]); g.strokeStyle='rgba(30,58,95,.7)'; g.lineWidth=1; g.strokeRect(s+.5,s+.5,W-2*s-1,H-2*s-1); g.setLineDash([]); }
-  if(lin('sredina')){ g.strokeStyle='rgba(224,57,138,.45)'; g.lineWidth=1; g.beginPath();
+  if(lin('sredina')){ g.strokeStyle=BOJA_VODICE; g.lineWidth=1; g.beginPath();
     g.moveTo(Math.round(W/2)+.5,0); g.lineTo(Math.round(W/2)+.5,H); g.moveTo(0,Math.round(H/2)+.5); g.lineTo(W,Math.round(H/2)+.5); g.stroke(); }
   g.restore();
 }

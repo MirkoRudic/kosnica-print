@@ -918,10 +918,10 @@ $('#r-zum-manje').onclick=()=> zumPogleda(ZUM_POGLED/1.2);
 /* ---------- ploča dole: pomoćne linije (levo) i zum (desno), isto u svim delovima ---------- */
 // [ključ, naziv, boja uzorka, isprekidano, glavna] — svaki deo nudi samo linije koje ima; ništa od toga se ne štampa
 const LINIJE_DELA={
-  ramic:  [['napust','Napust','#CFC6B6',0],['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#E0398A',0],['lenjir','Lenjiri','',0]],
-  printer:[['margine','Margine lista','#8A5A3B',1,1],['mesta','Mesta za slike','#B8AE9C',1],['sredina','Sredina mesta','#E0398A',0],['lenjir','Lenjiri','',0]],
-  prelom: [['rez','Linija reza','#C10E1A',0],['napust','Napust','#CFC6B6',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
-  solja:  [['rez','Ivica papira','#C10E1A',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#E0398A',0],['lenjir','Lenjiri','',0]],
+  ramic:  [['napust','Napust','#CFC6B6',0],['rez','Linija reza','#B8AE9C',1],['prozor','Prozor rama','#FFFDF8',0,1],['sredina','Sredina prozora','#00A3C4',0],['lenjir','Lenjiri','',0]],
+  printer:[['margine','Margine lista','#8A5A3B',1,1],['mesta','Mesta za slike','#B8AE9C',1],['sredina','Sredina mesta','#00A3C4',0],['lenjir','Lenjiri','',0]],
+  prelom: [['rez','Linija reza','#C10E1A',0],['napust','Napust','#CFC6B6',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#00A3C4',0],['lenjir','Lenjiri','',0]],
+  solja:  [['rez','Ivica papira','#C10E1A',0],['sigurna','Sigurna zona','#1E3A5F',1,1],['sredina','Sredina strane','#00A3C4',0],['lenjir','Lenjiri','',0]],
 };
 let LIN={}; try{ LIN=JSON.parse(localStorage.getItem('kp-linije')||'{}')||{}; }catch(e){ LIN={}; }
 function lin(k){                    // da li je linija tekućeg dela uključena (podrazumevano sve osim sredine i mreže)
@@ -1147,7 +1147,10 @@ function color_mix(boja, alfa){
 
 /* --- vuci i zumiraj --- */
 let vuce=null;
-const MAGNET_PX=6, BOJA_VODICE='#E0398A';      // kao u Canvi: blizu sredine slika se zalepi i pojavi se tanka crta
+const MAGNET_PX=6, BOJA_VODICE='#00A3C4';      // kao u Canvi: blizu sredine slika se zalepi i pojavi se tanka crta
+/* boje pomoćnih linija (1.26.1): crvena = rez, tamnoplava isprekidano = sigurna zona, cijan = sredina i magnet,
+   ljubičasta = izabrani element (kao u Canvi); nijedna boja se ne ponavlja */
+const BOJA_IZBORA='#7D2AE8';
 function magnet(pomak, slob){ return Math.abs(slob)>1 && Math.abs((pomak-0.5)*slob)<MAGNET_PX ? 0.5 : pomak; }
 function crtajMakaze(g, r, boja){   // providne makaze (Tabler scissors) na liniji reza, gore levo: jasno je gde se seče
   const v=14, k=v/24, x=r.x+Math.min(28, r.w/4), y=r.y-(r.y-v/2-1 < 0 ? -v/2-2 : 0);
