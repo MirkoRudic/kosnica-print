@@ -111,6 +111,7 @@ class PrinterRuteTest(unittest.TestCase):
         sl = st.get_image_info()[0]["bbox"]
         self.assertAlmostEqual((sl[2] - sl[0]) / 72 * 25.4, 277, delta=0.2)
         self.assertAlmostEqual(sl[0] / 72 * 25.4, 10, delta=0.2)
+        doc.close()                       # Windows ne briše otvoren fajl (WinError 32)
         os.remove(os.path.join(self.s.IZLAZ, r["ime"]))
 
     def test_preview_image(self):

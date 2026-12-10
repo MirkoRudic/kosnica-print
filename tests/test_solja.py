@@ -94,8 +94,8 @@ class RuteTest(unittest.TestCase):
         r = self.c.post("/api/solja/pdf", headers=S).get_json()
         self.assertTrue(r["ok"])
         import pymupdf
-        st = pymupdf.open(os.path.join(self.s.IZLAZ, r["ime"]))[0]
-        self.assertAlmostEqual(st.rect.width / 72 * 25.4, 210, delta=0.5)
+        with pymupdf.open(os.path.join(self.s.IZLAZ, r["ime"])) as doc:   # zatvoren pre brisanja (Windows)
+            self.assertAlmostEqual(doc[0].rect.width / 72 * 25.4, 210, delta=0.5)
         os.remove(os.path.join(self.s.IZLAZ, r["ime"]))
         # biblioteka
         f = self.c.post("/api/solja/sacuvaj", json={"naziv": "Ana rođendan"}, headers=S).get_json()["fascikla"]
