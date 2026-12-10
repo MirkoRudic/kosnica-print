@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.30.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.30.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.30.2): Tabak prikazuje lice i poleđinu iz PDF-a (ne zavisi od otvorene strane; `<img>` nosi `modul=`); poleđina položenog tabaka sada po dužoj ivici; prozor sa slikom okretanja, probni list za okretanje, „poleđina naopako 180°“; zum se ne menja kad se pojavi traka za tekst. Nije probano na štampaču.
 - 10.12 (1.30.1): Prelom → Tabak: prikaz Lice / Poleđina (poleđina iz `/api/prelom/pregled?strana=ledja`).
 - 10.12 (1.30.0): Biblioteka — Osveži (ikonica pored +, F5, i sama pri povratku u prozor), otvorene fascikle ostaju otvorene.
 - 10.12 (1.29.0): traka za tekst iznad platna (Prelom i Šolja): font, veličina, boja, B I U S, poravnanja, prored, razmak slova, prečice; podvučeno/precrtano u PDF-u. Pravilo UI32 u vajb-osnova.

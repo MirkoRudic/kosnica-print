@@ -335,6 +335,33 @@ __SPRAJT__
   </div>
 </div></dialog>
 
+<!-- ======================================================= okretanje lista za poleđinu (1.30.2) -->
+<dialog id="dij-okreni"><div class="dij">
+  <div class="dij-glava"><b>Poleđina</b></div>
+  <div class="dij-telo">
+    <svg class="okreni-slika" viewBox="0 0 360 150" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="18" y="18" width="70" height="99" rx="2" fill="#fff"/><text x="53" y="73" text-anchor="middle" font-size="26" fill="currentColor" stroke="none">1</text>
+        <path d="M53 40V27m-5 5 5-5 5 5"/>
+        <path d="M108 64c18-18 40-18 58 0" /><path d="M160 56l6 8-9 2"/>
+        <rect x="186" y="18" width="70" height="99" rx="2" fill="#fff" stroke-dasharray="4 3"/><text x="221" y="73" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">prazna</text>
+        <path d="M221 40V27m-5 5 5-5 5 5"/>
+        <path d="M268 64h26"/><path d="M288 58l6 6-6 6"/>
+        <path d="M300 40h46v50h-46z"/><path d="M323 22v18m-5-5 5 5 5-5"/>
+      </g>
+      <text x="53" y="138" text-anchor="middle" font-size="11" fill="currentColor">lice gore</text>
+      <text x="137" y="92" text-anchor="middle" font-size="10" fill="currentColor">kao stranicu knjige</text>
+      <text x="221" y="138" text-anchor="middle" font-size="11" fill="currentColor">gornja ivica ostaje gore</text>
+      <text x="323" y="108" text-anchor="middle" font-size="11" fill="currentColor">isti ulaz</text>
+    </svg>
+    <p class="poruka" style="font-size:13px">Uzmi odštampane listove, okreni ih kao stranicu knjige (po dužoj ivici) i vrati u isti ulaz — gornja ivica ponovo ulazi prva.</p>
+  </div>
+  <div class="dij-dno">
+    <button class="sporedno" id="okreni-ne">Odustani</button>
+    <button class="glavno" id="okreni-da">Štampaj poleđinu</button>
+  </div>
+</div></dialog>
+
 <!-- ======================================================= probni otisak -->
 <dialog id="dij-probni"><div class="dij">
   <div class="dij-glava"><b>Probni otisak · običan papir</b></div>
@@ -478,6 +505,14 @@ __SPRAJT__
             <input type="text" id="so-kal-faktor" readonly></div>
         </div>
         <button class="glavno" id="so-kal-upisi">Upiši meru</button>
+      </div>
+    </div>
+    <div data-sn="Obostrana štampa" data-moduli="prelom">
+      <div class="grupa celo">
+        <span class="nalepnica" data-vsn-title>Obostrana štampa</span>
+        <p class="poruka">Probni list: lice dobija veliku jedinicu, poleđina dvojku. Ako je posle okretanja dvojka uspravna i tačno iza jedinice, sve je dobro.</p>
+        <button class="sporedno" id="okretanje-probni">Probni list za okretanje</button>
+        <label class="cek"><input type="checkbox" id="p-ledja-180"> Poleđina izlazi naopako — okreni je za 180°</label>
       </div>
     </div>
     <div data-sn="Kalibracija" data-moduli="ramic printer prelom">

@@ -630,33 +630,43 @@ def pdf_tabaka(listovi: list, slika_fn, strane: list[str] | None = None) -> byte
             c.saveState()
             c.translate(0, R["ph"] * mm)
             c.scale(mm, -mm)                            # mm, y nadole, kao u pregledaču
+            # poleđina = okretanje lista po DUŽOJ ivici (1.30.2): uspravan list oko uspravne ose (ogledalo levo-desno),
+            # položen list oko vodoravne (ogledalo gore-dole) — ranije je i položen išao levo-desno, što je kraća ivica.
+            lezi = R["pw"] > R["ph"]
             for idx, ((x, y), ime) in enumerate(zip(R["mesta"], imena)):
                 c.saveState()
+                i, j = idx % R["k"], idx // R["k"]
                 if s == "ledja":
-                    x = R["pw"] - x - R["a"]
+                    if lezi:
+                        y, j = R["ph"] - y - R["b"], R["r"] - 1 - j
+                    else:
+                        x, i = R["pw"] - x - R["a"], R["k"] - 1 - i
                 if R.get("zaj") and R.get("nap"):       # zajednički rez: napust ostaje samo na spoljnim ivicama bloka
-                    n, i, j = R["nap"], idx % R["k"], idx // R["k"]
-                    if s == "ledja":
-                        i = R["k"] - 1 - i
+                    n = R["nap"]
                     x0, x1 = x + (0 if i == 0 else n), x + R["a"] - (0 if i == R["k"] - 1 else n)
                     y0, y1 = y + (0 if j == 0 else n), y + R["b"] - (0 if j == R["r"] - 1 else n)
                     p = c.beginPath(); p.rect(x0, y0, x1 - x0, y1 - y0); c.clipPath(p, stroke=0, fill=0)
-                if not R["rot"]:
-                    c.translate(x, y)
-                elif s == "ledja":
-                    c.translate(x, y + R["b"])
-                    c.rotate(-90)
-                else:
-                    c.translate(x + R["a"], y)
-                    c.rotate(90)
+                # komad se okreće sa listom: ako osa okretanja ide uz visinu komada, poleđina stoji isto kao lice,
+                # a ako ide poprečno, poleđina je za 180° (da bude uspravna kad se isečen komad okrene levo-desno)
+                okret = 0 if s == "lice" else (180 if (lezi != bool(R["rot"])) else 0)
+                ugao = (90 if R["rot"] else 0) + okret
+                ugao %= 360
+                tx = {0: (x, y), 90: (x + R["a"], y), 180: (x + R["a"], y + R["b"]), 270: (x, y + R["b"])}[ugao]
+                c.translate(*tx)
+                if ugao:
+                    c.rotate(ugao)
                 if R.get("sk", 1.0) != 1.0:
                     c.scale(R["sk"], R["sk"])
                 c.doForm(ime)
                 c.restoreState()
             if d0["tabak"]["marke"]:
                 if s == "ledja":                         # marke se ogledaju zajedno sa komadima
-                    c.translate(R["pw"], 0)
-                    c.scale(-1, 1)
+                    if lezi:
+                        c.translate(0, R["ph"])
+                        c.scale(1, -1)
+                    else:
+                        c.translate(R["pw"], 0)
+                        c.scale(-1, 1)
                 _marke(c, R, d0)
             c.restoreState()
             c.showPage()

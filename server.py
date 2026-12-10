@@ -1157,7 +1157,7 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "brendovi", "svi_papiri", "obrezi_rub",
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "brendovi", "ledja_180", "svi_papiri", "obrezi_rub",
               "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "prelom", "magneti", "solja"):
             continue
@@ -3022,6 +3022,45 @@ def prelom_napravi_pdf():
     return jsonify({"ok": True, "ime": ime})
 
 
+@app.post("/api/prelom/okretanje")
+def prelom_okretanje():
+    """Probni list za obostranu štampu: lice „1“ gore levo, poleđina „2“ tačno iza nje (okretanje po dužoj ivici)."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
+    from PIL import ImageFont
+    t = request.get_json(force=True, silent=True) or {}
+    strana = "ledja" if t.get("strana") == "ledja" else "lice"
+    d = profili.ucitaj()
+    ime, _, ulaz = _cilj(d)
+    if _je_solja_stampac(d, ime):
+        return jsonify({"ok": False, "poruka": "%s je štampač za šolje. Izaberi drugi štampač." % ime}), 400
+    k = 300 / 25.4
+    sl = Image.new("RGB", (round(210 * k), round(297 * k)), "white")
+    g = ImageDraw.Draw(sl)
+    cx = 50 if strana == "lice" else 160               # iza tačke (x, y) lica je (210 − x, y) poleđine
+    try:
+        font = ImageFont.truetype(prelom.put_fonta("IBM Plex Sans", "b") or "arial.ttf", round(60 * k))
+    except Exception:
+        font = ImageFont.load_default()
+    g.ellipse([(cx - 32) * k, 28 * k, (cx + 32) * k, 92 * k], outline="black", width=round(1.2 * k))
+    g.text((cx * k, 60 * k), "1" if strana == "lice" else "2", fill="black", font=font, anchor="mm")
+    for x in (cx,):                                     # strelica „gore“
+        g.line([(x * k, 120 * k), (x * k, 100 * k)], fill="black", width=round(1.5 * k))
+        g.line([((x - 6) * k, 106 * k), (x * k, 100 * k), ((x + 6) * k, 106 * k)], fill="black", width=round(1.5 * k))
+    if strana == "ledja" and profili.app_iz(d).get("ledja_180"):
+        sl = sl.rotate(180)
+    m = printer.kalibrisi([0, 0, 210, 297], (210, 297), profili.faktor(d))
+    try:
+        r = stampa_win.odstampaj_listove([[(sl, m)]], stampac=ime, medij=1, ulaz=ulaz, kopija=1,
+                                         naziv="Košnica Print - okretanje")
+    except Exception as e:
+        dnevnik.greska("stampa", e, "probni list okretanja")
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    return jsonify({"ok": True, **r})
+
+
 @app.post("/api/prelom/stampaj")
 def prelom_stampaj():
     """Jedna strana (lice ili poleđina) svih tabaka posla; poleđina ide posle okretanja papira."""
@@ -3056,6 +3095,8 @@ def prelom_stampaj():
         if R["polozeno"]:                       # štampač dobija uspravan list
             m = printer.na_uspravan(m, mere)
             sl = sl.rotate(90, expand=True)
+        if strana == "ledja" and profili.app_iz(d).get("ledja_180"):
+            sl = sl.rotate(180)                 # ovaj štampač/ulaz okreće list drugačije (probni list za okretanje)
         return [(sl, m)]
 
     izv = {"listova": 0, "upozorenja": []}

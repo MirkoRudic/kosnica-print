@@ -81,6 +81,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 .pl-por button{padding:5px 0;line-height:0;display:grid;place-items:center}
 .pl-sitno{font-size:11.5px;color:var(--prigusen)}
 .pl-tabak{width:100%;max-height:300px;display:block}
+.pl-tabak-sl{width:auto;max-width:100%;height:300px;margin:0 auto;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .pl-upoz{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--tekst)}
 .pl-upoz .ik{flex:none;color:#C10E1A;width:16px;height:16px;margin-top:1px}
 .bojica.bez{background:linear-gradient(135deg,transparent 46%,#C10E1A 46% 54%,transparent 54%),var(--ploca)}
@@ -255,6 +256,7 @@ html{overflow-x:hidden}
 .grana .zvezda .ik{width:14px;height:14px}
 .grana.nema{opacity:.5}
 .grana .zvezda.sistem{opacity:.35;cursor:default}
+#dij-okreni .okreni-slika{width:100%;height:auto;color:var(--tekst);margin-bottom:6px}
 #osvezi-drvo.vrti .ik{animation:vrti .6s linear infinite}
 @keyframes vrti{to{transform:rotate(360deg)}}
 .grana .zvezda.sistem:hover{background:none}
@@ -1140,6 +1142,33 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   </div>
 </div></dialog>
 
+<!-- ======================================================= okretanje lista za poleđinu (1.30.2) -->
+<dialog id="dij-okreni"><div class="dij">
+  <div class="dij-glava"><b>Poleđina</b></div>
+  <div class="dij-telo">
+    <svg class="okreni-slika" viewBox="0 0 360 150" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="18" y="18" width="70" height="99" rx="2" fill="#fff"/><text x="53" y="73" text-anchor="middle" font-size="26" fill="currentColor" stroke="none">1</text>
+        <path d="M53 40V27m-5 5 5-5 5 5"/>
+        <path d="M108 64c18-18 40-18 58 0" /><path d="M160 56l6 8-9 2"/>
+        <rect x="186" y="18" width="70" height="99" rx="2" fill="#fff" stroke-dasharray="4 3"/><text x="221" y="73" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">prazna</text>
+        <path d="M221 40V27m-5 5 5-5 5 5"/>
+        <path d="M268 64h26"/><path d="M288 58l6 6-6 6"/>
+        <path d="M300 40h46v50h-46z"/><path d="M323 22v18m-5-5 5 5 5-5"/>
+      </g>
+      <text x="53" y="138" text-anchor="middle" font-size="11" fill="currentColor">lice gore</text>
+      <text x="137" y="92" text-anchor="middle" font-size="10" fill="currentColor">kao stranicu knjige</text>
+      <text x="221" y="138" text-anchor="middle" font-size="11" fill="currentColor">gornja ivica ostaje gore</text>
+      <text x="323" y="108" text-anchor="middle" font-size="11" fill="currentColor">isti ulaz</text>
+    </svg>
+    <p class="poruka" style="font-size:13px">Uzmi odštampane listove, okreni ih kao stranicu knjige (po dužoj ivici) i vrati u isti ulaz — gornja ivica ponovo ulazi prva.</p>
+  </div>
+  <div class="dij-dno">
+    <button class="sporedno" id="okreni-ne">Odustani</button>
+    <button class="glavno" id="okreni-da">Štampaj poleđinu</button>
+  </div>
+</div></dialog>
+
 <!-- ======================================================= probni otisak -->
 <dialog id="dij-probni"><div class="dij">
   <div class="dij-glava"><b>Probni otisak · običan papir</b></div>
@@ -1283,6 +1312,14 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
             <input type="text" id="so-kal-faktor" readonly></div>
         </div>
         <button class="glavno" id="so-kal-upisi">Upiši meru</button>
+      </div>
+    </div>
+    <div data-sn="Obostrana štampa" data-moduli="prelom">
+      <div class="grupa celo">
+        <span class="nalepnica" data-vsn-title>Obostrana štampa</span>
+        <p class="poruka">Probni list: lice dobija veliku jedinicu, poleđina dvojku. Ako je posle okretanja dvojka uspravna i tačno iza jedinice, sve je dobro.</p>
+        <button class="sporedno" id="okretanje-probni">Probni list za okretanje</button>
+        <label class="cek"><input type="checkbox" id="p-ledja-180"> Poleđina izlazi naopako — okreni je za 180°</label>
       </div>
     </div>
     <div data-sn="Kalibracija" data-moduli="ramic printer prelom">
@@ -3504,6 +3541,7 @@ function napuniPodesavanja(){
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
   $('#p-brendovi').value=a.brendovi||'';
+  $('#p-ledja-180').checked=!!a.ledja_180;
   crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
@@ -3638,12 +3676,13 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       biblioteka_solja:$('#p-biblioteka-solja').value.trim()||null,
       biblioteka_prelom:$('#p-biblioteka-prelom').value.trim()||null,
       brendovi:$('#p-brendovi').value.trim()||null,
+      ledja_180:$('#p-ledja-180').checked,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
 };
-['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi']
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi','#p-ledja-180']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 /* ============================================ Šolja: papir za sublimaciju jedne šolje (SPEC §6)
@@ -4063,7 +4102,9 @@ function plNapraviPlatno(){
   plCv.on('text:selection:changed', e=>{ const o=e.target; if(o.selectionStart<o.selectionEnd){ PL.selTekst={o, a:o.selectionStart, b:o.selectionEnd}; clearTimeout(window.__pls2); window.__pls2=setTimeout(()=>{ if(PL.tab==='element') plPanel(); },150); } else if(PL.selTekst && PL.selTekst.o===o){ PL.selTekst=null; } });
   plCv.on('selection:cleared', ()=>{ PL.selTekst=null; if(PL.krop) plKropKraj(true); });
   plCv.on('text:changed', ()=>{ clearTimeout(window.__plt); window.__plt=setTimeout(plZabelezi,500); });
-  new ResizeObserver(()=>{ if(['prelom','solja'].includes(MODUL)){ if(PL.uklopljeno) plUklopi(); else plLenjir(); } }).observe($('#pl-povrs'));
+  new ResizeObserver(()=>{ if(!['prelom','solja'].includes(MODUL)) return;
+    if(PL.uklopljeno && !PL.bezUklapanja) plUklopi(); else plLenjir();      // traka za tekst ne menja zum (1.30.2)
+    PL.bezUklapanja=false; }).observe($('#pl-povrs'));
 }
 
 /* ---------- strana i čuvanje ---------- */
@@ -4610,6 +4651,7 @@ const PL_ST=[['b','i-b','Podebljano (Ctrl+B)'],['i','i-i','Kurziv (Ctrl+I)'],['u
 function plTekstTraka(){
   const tr=$('#pl-tekst'); if(!tr) return;
   const o=plIz(), ok=o && o.type==='textbox' && !PL.krop;
+  if(tr.hidden===ok) PL.bezUklapanja=true;            // pojava/nestanak trake menja visinu površi, a zum ostaje isti
   tr.hidden=!ok; if(!ok){ PL.trakaZa=null; return; }
   if(PL.trakaZa!==o){
     PL.trakaZa=o;
@@ -4793,7 +4835,7 @@ async function plTabak(t){
     +PL.papiri.map(p=>'<button data-p="'+p.id+'" class="'+(d.tabak.papir===p.id?'aktivan':'')+'">'+p.ime+'</button>').join('')+'</div>'
     +'<div class="izbor" id="pl-tabak-strana"><button data-tstr="lice" class="'+(PL.tabakStrana!=='ledja'?'aktivan':'')+'">Lice</button>'
     +'<button data-tstr="ledja" class="'+(PL.tabakStrana==='ledja'?'aktivan':'')+'">Poleđina</button></div>'
-    +(PL.tabakStrana==='ledja' && R ? '<img class="pl-tabak" id="pl-tabak-ledja" alt="">' : svg)
+    +(R ? '<img class="pl-tabak pl-tabak-sl" id="pl-tabak-sl" alt="" style="aspect-ratio:'+R.pw+'/'+R.ph+'">' : svg)
     +'<div class="red"><span>Po tabaku</span><b class="mono">'+(R?R.n:0)+'</b></div>'
     +'<div class="red"><span>Tabaka</span><b class="mono">'+(R?R.tabaka:'—')+(obe?' × 2 strane':'')+'</b></div>'
     +(P && !P.stampa?'<span class="pl-sitno">'+P.ime+' ide samo u PDF (štamparija).</span>':'')+'</section>'
@@ -4808,8 +4850,8 @@ async function plTabak(t){
     +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label></section>'
     +'<section class="grupa" id="pl-provera"></section>';
   await plSnimi(true);
-  const il=$('#pl-tabak-ledja');      // poleđina: tačno kako ide u štampač (preslikana, okretanje po dužoj ivici), iz PDF-a
-  if(il) il.src='/api/prelom/pregled?izvor=ova&strana=ledja&t='+Date.now();
+  const il=$('#pl-tabak-sl');         // lice i poleđina iz PDF-a, tačno kako idu u štampač — ne zavisi od strane otvorene u editoru
+  if(il) il.src='/api/prelom/pregled?izvor=ova&modul='+PL.mod+'&strana='+(PL.tabakStrana==='ledja'?'ledja':'lice')+'&t='+Date.now();
   const r=await (await fetch('/api/prelom/provera',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dok:PL.dok})})).json();
   PL.upozorenja=r.upozorenja||[];
   const p=$('#pl-provera'); if(p && PL.tab==='tabak')
@@ -4822,6 +4864,20 @@ async function plProvera(){
   plSnimi(false); await plSnimi(true);
   return await (await fetch('/api/prelom/provera',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
 }
+function pitajOkretanje(dugme){   // slika kako se list okreće za poleđinu (1.30.2)
+  return new Promise(res=>{ const d=$('#dij-okreni');
+    $('#okreni-da').textContent=dugme||'Štampaj poleđinu';
+    $('#okreni-da').onclick=()=>{ d.close(); res(true); }; $('#okreni-ne').onclick=()=>{ d.close(); res(false); };
+    d.showModal(); });
+}
+$('#okretanje-probni').onclick=async ()=>{
+  let r=await JSONP('/api/prelom/okretanje',{strana:'lice'});
+  if(!r.ok){ poruka(r.poruka||'Nije odštampano.','Obostrana štampa'); return; }
+  if(!await pitajOkretanje('Štampaj dvojku')) return;
+  r=await JSONP('/api/prelom/okretanje',{strana:'ledja'});
+  if(!r.ok){ poruka(r.poruka||'Nije odštampano.','Obostrana štampa'); return; }
+  poruka('Dvojka treba da bude uspravna i tačno iza jedinice (proveri prema svetlu). Ako je naopako, uključi „Poleđina izlazi naopako“.','Obostrana štampa');
+};
 /* ---------- štampa: prozor „Pre štampe“ je zajednički (deo_skripta: otvoriStampu); ovde samo redosled strana ---------- */
 let PL_PROV=null;
 $('#pl-stampaj').onclick=()=> otvoriStampu();
@@ -4829,7 +4885,7 @@ async function plStampajPosao(p){
   const st=$('#s-strane').value||'obe', redom= st==='obe' ? ((PL_PROV&&PL_PROV.ledja)?['lice','ledja']:['lice']) : [st];
   let r, ukupno=0;
   for(const [i,strana] of redom.entries()){
-    if(i>0 && !await potvrdi('Okreni odštampane tabake po dužoj ivici i vrati ih u ulaz. Štampaj poleđinu?','Poleđina','Štampaj poleđinu'))
+    if(i>0 && !await pitajOkretanje())
       return {ok:true, tekst:'Odštampano lice: '+ukupno+' tabak(a).'};
     r=await JSONP('/api/prelom/stampaj',{...p, strana});
     if(!r.ok) return r;

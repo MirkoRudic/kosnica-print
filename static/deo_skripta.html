@@ -2073,6 +2073,7 @@ function napuniPodesavanja(){
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
   $('#p-brendovi').value=a.brendovi||'';
+  $('#p-ledja-180').checked=!!a.ledja_180;
   crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
   $('#p-obrezi-rub').checked=!!a.obrezi_rub;
@@ -2207,12 +2208,13 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       biblioteka_solja:$('#p-biblioteka-solja').value.trim()||null,
       biblioteka_prelom:$('#p-biblioteka-prelom').value.trim()||null,
       brendovi:$('#p-brendovi').value.trim()||null,
+      ledja_180:$('#p-ledja-180').checked,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
 };
-['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi']
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi','#p-ledja-180']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 // __SOLJA__
