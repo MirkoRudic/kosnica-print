@@ -1,16 +1,16 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.25.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.25.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
-- 10.12 (1.23.7): Prelom i Šolja — 4 mm papira oko strane na ekranu (linija reza više nije na ivici).
-- 10.12 (1.23.6): linije — napust šrafiran (Prelom, Ramić), makaze na liniji reza (Prelom, Šolja, Ramić), Printer „Mesta za slike“ radi i za jednu sliku, prazno mesto bez sive, jače margine lista.
+- 10.12 (1.25.2): Prelom i Šolja — 4 mm papira oko strane na ekranu (linija reza više nije na ivici).
+- 10.12 (1.25.1): linije — napust šrafiran (Prelom, Ramić), makaze na liniji reza (Prelom, Šolja, Ramić), Printer „Mesta za slike“ radi i za jednu sliku, prazno mesto bez sive, jače margine lista.
 - 10.12 (1.25.0): Biblioteka po Mirkovoj odluci: omiljene iznad crte (+ dodaje, ne kopira), ispod crte Desktop (i prečice) i ceo računar; disk se menja samo u finalima (Nova fascikla, Preimenuj, prevlačenje), brisanja nema; Sačuvaj traži projekat. Printer: Nova i Zatvori sliku ostavljaju prazan sto (i posle restarta). Na Windows-u nije probano: prečice .lnk i oznake diskova.
 - 10.12 (1.24.2): Obriši u Biblioteci (desni klik, potvrda, u Korpu za otpatke; novi paket Send2Trash — ažuriranje ga instalira). Na Windows-u nije probano.
 - 10.12 (1.24.1): prevlačenje u Biblioteci — fascikla, priprema ili slika se premešta na disku u drugu fasciklu.
 - 10.12 (1.24.0): Biblioteka — zvezdica za omiljene fascikle (ispod finala, po delu app), „Nova fascikla“ na desni klik (pravi se na disku), priprema premeštena u podfasciklu se i dalje menja sa „Sačuvaj“; Tabak — polja Margina/Razmak više ne guraju dugmad van panela (od 1.22.2).
-- 10.12 (1.23.6): prazan radni sto → sličice preseta i popune na ugrađenom uzorku (pas u šumi); ranije su uzimale poslednju sliku iz pamćenja.
+- 10.12 (1.25.1): prazan radni sto → sličice preseta i popune na ugrađenom uzorku (pas u šumi); ranije su uzimale poslednju sliku iz pamćenja.
 - 10.12 (1.23.5): Ramić — linije se pale/gase i na praznom ramu, dodata linija Napust; prelaz Prelom ↔ Šolja prazni platno i ne snima dok se drugi dokument ne učita (zakasnelo snimanje nije moglo više da upiše dizajn jednog dela u drugi).
 - 09.12 (1.23.4): oblačići uvek ceo u prozoru (ranije ih je sekao okvir 3D šolje i ivica prozora).
 - 09.12 (1.23.3): probni otisak bez ispisa broja komada, Prelom/Šolja bez napusta, veće od A4 samo „Odštampaj umanjeno na A4“; tekst u dijalozima i menijima se više ne obeležava (UI27, dijalozi nisu nasleđivali od body); kocka pogleda se vuče mišem.
