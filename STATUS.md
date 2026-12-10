@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.30.6**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.30.7**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.30.7): pipeta bez EyeDropper-a (u WebView2 nije radila): krstić, klik na platno, bojicu ili sliku u app; Esc ili ponovni klik odustaje.
 - 10.12 (1.30.6): pored bojica pipeta (uzima boju sa ekrana kroz EyeDropper, inače klikom na platno; Esc prekida) i paleta (Windows izbor boje). Pipeta u Windowsovom izboru boje ne radi u WebView2.
 - 10.12 (1.30.5): birač druge boje (pipeta) stoji pored bojica, ne kao sićušna bojica u mreži; prozorčić boje teksta ima stalnu širinu (bojice su bile 10 px).
 - 10.12 (1.30.4): posle probnog lista za okretanje pitanje sa dve slike; „naopako“ samo podesi 180°. Na L18050 (zadnji ulaz) Mirkov probni list je ispao naopako → treba 180°.

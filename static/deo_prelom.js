@@ -419,19 +419,32 @@ function plBojice(kljuc, tekuca, bez){
 }
 function plHex(c){ const m=String(c).match(/\d+/g); return c[0]==='#' ? c.toUpperCase() : '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase(); }
 function plPipetaPostavi(inp, hex){ inp.value=hex.toLowerCase(); inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
-async function plPipeta(dugme){   // 1.30.6: EyeDropper (ceo ekran), inače klik na platno editora
+function plPipeta(dugme){   // 1.30.7: svoj režim (EyeDropper u WebView2 ne radi): klik na platno, bojicu ili sliku u app; Esc odustaje
   const inp=dugme.parentElement.querySelector('input[type=color]'); if(!inp) return;
-  if(window.EyeDropper){ try{ const r=await new EyeDropper().open(); return plPipetaPostavi(inp, plHex(r.sRGBHex)); }catch(e){ return; } }
-  const p=$('#pl-povrs'); if(!p || !plCv) return; p.classList.add('pipeta-mod'); dugme.classList.add('aktivna');
-  const kraj=()=>{ p.classList.remove('pipeta-mod'); dugme.classList.remove('aktivna');
-    ['pointerdown','mousedown','touchstart'].forEach(t=>p.removeEventListener(t, uzmi, true)); document.removeEventListener('keydown', esc, true); };
-  const esc=e=>{ if(e.key==='Escape'){ e.stopPropagation(); kraj(); } };
-  function uzmi(e){ e.stopPropagation(); e.preventDefault(); if(e.type!=='pointerdown') return;
-    const cv=plCv.lowerCanvasEl, r=cv.getBoundingClientRect();
-    const x=Math.floor((e.clientX-r.left)*cv.width/r.width), y=Math.floor((e.clientY-r.top)*cv.height/r.height);
-    kraj(); if(x<0||y<0||x>=cv.width||y>=cv.height) return;
-    const d=cv.getContext('2d').getImageData(x,y,1,1).data; plPipetaPostavi(inp, plHex('rgb('+d[0]+','+d[1]+','+d[2]+')')); }
-  ['pointerdown','mousedown','touchstart'].forEach(t=>p.addEventListener(t, uzmi, true)); document.addEventListener('keydown', esc, true);
+  if(document.body.classList.contains('pipeta-mod')) return kraj();
+  document.body.classList.add('pipeta-mod'); dugme.classList.add('aktivna');
+  const TIP=['pointerdown','mousedown','mouseup','click','touchstart'];
+  function kraj(){ document.body.classList.remove('pipeta-mod'); dugme.classList.remove('aktivna');
+    TIP.forEach(t=>document.removeEventListener(t, uzmi, true)); document.removeEventListener('keydown', esc, true); }
+  plPipeta.kraj=kraj;
+  const esc=e=>{ if(e.key==='Escape'){ e.stopPropagation(); e.preventDefault(); kraj(); } };
+  function piksel(el, e){ const r=el.getBoundingClientRect();
+    const w=el.width||el.naturalWidth, h=el.height||el.naturalHeight;
+    const x=Math.floor((e.clientX-r.left)*w/r.width), y=Math.floor((e.clientY-r.top)*h/r.height);
+    if(x<0||y<0||x>=w||y>=h) return null;
+    let c=el; if(el.tagName==='IMG'){ c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(el,0,0); }
+    try{ const d=c.getContext('2d').getImageData(x,y,1,1).data; return d[3]<10 ? null : plHex('rgb('+d[0]+','+d[1]+','+d[2]+')'); }catch(_){ return null; } }
+  function uzmi(e){
+    if(e.target.closest && e.target.closest('.birac-boje.pipeta')) return;   // drugi klik na pipetu = odustani (rešava click handler)
+    e.stopPropagation(); e.preventDefault(); if(e.type!=='pointerdown') return;
+    let hex=null; const t=e.target;
+    const bj=t.closest && t.closest('.bojica[data-h]'); if(bj && bj.dataset.h) hex=bj.dataset.h;
+    if(!hex && plCv){ const r=plCv.upperCanvasEl.getBoundingClientRect();
+      if(e.clientX>=r.left && e.clientX<r.right && e.clientY>=r.top && e.clientY<r.bottom) hex=piksel(plCv.lowerCanvasEl, e); }
+    if(!hex && (t.tagName==='IMG' || t.tagName==='CANVAS')) hex=piksel(t, e);
+    kraj(); if(hex) plPipetaPostavi(inp, hex);
+  }
+  setTimeout(()=>{ TIP.forEach(t=>document.addEventListener(t, uzmi, true)); document.addEventListener('keydown', esc, true); });
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('.birac-boje.pipeta'); if(b){ e.preventDefault(); e.stopPropagation(); plPipeta(b); } }, true);
 document.addEventListener('mousedown', e=>{ if(e.target.closest('.birac-boje.pipeta')) e.preventDefault(); }, true);   // obeležen tekst ostaje
