@@ -413,9 +413,28 @@ function plBezPozadine(){   // bela pozadina = papir bez boje (prvo polje „bez
 function plBojice(kljuc, tekuca, bez){
   return '<div class="bojice-red"><div class="bojice" data-bk="'+kljuc+'">'+(bez?'<button class="bojica bez'+(!tekuca?' aktivna':'')+'" data-h="" aria-label="Bez boje"></button>':'')
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
-    +'</div><label class="birac-boje" data-savet="Druga boja"><svg class="ik"><use href="#i-pipeta"/></svg>'   // izvorni birač pored bojica (1.30.5)
+    +'</div><button class="birac-boje pipeta" data-savet="Pipeta: uzmi boju sa ekrana"><svg class="ik"><use href="#i-pipeta"/></svg></button>'   // 1.30.6
+    +'<label class="birac-boje" data-savet="Druga boja"><svg class="ik"><use href="#i-paleta"/></svg>'
     +'<input type="color" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></label></div>';
 }
+function plHex(c){ const m=String(c).match(/\d+/g); return c[0]==='#' ? c.toUpperCase() : '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase(); }
+function plPipetaPostavi(inp, hex){ inp.value=hex.toLowerCase(); inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
+async function plPipeta(dugme){   // 1.30.6: EyeDropper (ceo ekran), inače klik na platno editora
+  const inp=dugme.parentElement.querySelector('input[type=color]'); if(!inp) return;
+  if(window.EyeDropper){ try{ const r=await new EyeDropper().open(); return plPipetaPostavi(inp, plHex(r.sRGBHex)); }catch(e){ return; } }
+  const p=$('#pl-povrs'); if(!p || !plCv) return; p.classList.add('pipeta-mod'); dugme.classList.add('aktivna');
+  const kraj=()=>{ p.classList.remove('pipeta-mod'); dugme.classList.remove('aktivna');
+    ['pointerdown','mousedown','touchstart'].forEach(t=>p.removeEventListener(t, uzmi, true)); document.removeEventListener('keydown', esc, true); };
+  const esc=e=>{ if(e.key==='Escape'){ e.stopPropagation(); kraj(); } };
+  function uzmi(e){ e.stopPropagation(); e.preventDefault(); if(e.type!=='pointerdown') return;
+    const cv=plCv.lowerCanvasEl, r=cv.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)*cv.width/r.width), y=Math.floor((e.clientY-r.top)*cv.height/r.height);
+    kraj(); if(x<0||y<0||x>=cv.width||y>=cv.height) return;
+    const d=cv.getContext('2d').getImageData(x,y,1,1).data; plPipetaPostavi(inp, plHex('rgb('+d[0]+','+d[1]+','+d[2]+')')); }
+  ['pointerdown','mousedown','touchstart'].forEach(t=>p.addEventListener(t, uzmi, true)); document.addEventListener('keydown', esc, true);
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('.birac-boje.pipeta'); if(b){ e.preventDefault(); e.stopPropagation(); plPipeta(b); } }, true);
+document.addEventListener('mousedown', e=>{ if(e.target.closest('.birac-boje.pipeta')) e.preventDefault(); }, true);   // obeležen tekst ostaje
 /* ---------- kartica Slika (ranije Boja): ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
 const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
 function plBojaDugme(){   // Boja i Element su sive dok ništa nije izabrano (isto ponašanje)
