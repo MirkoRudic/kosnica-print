@@ -1993,7 +1993,8 @@ async function slikaIzBiblioteke(put){   // slika iz biblioteke u pamćenje radn
 async function naStoIzBiblioteke(put, e){
   /* klik (ili prevlačenje) iz biblioteke ide pravo na radni sto: Ramić tekuća slika, Printer izabrano mesto,
      Prelom/Šolja na stranu (prevučena na sliku je menja) */
-  const brend=/(^|\/)paterni\//i.test(put) ? 'patern' : (/(^|\/)pozadine\//i.test(put) ? 'pozadina' : '');
+  const fas=put.split('/').slice(0,-1);            // ime fascikle sadrži „patern“ / „pozadin“ (npr. „2 - Paterni“, „1 - CIM Pozadine“)
+  const brend=fas.some(x=>/patern/i.test(x)) ? 'patern' : (fas.some(x=>/pozadin/i.test(x)) ? 'pozadina' : '');
   if(ED() && brend==='patern'){       // patern se popločava preko cele strane u pravoj veličini (Brendovi, 1.26.0)
     const r=await JSONP('/api/biblioteka/patern',{put, w:PL.dok.format.w+2*plN(), h:PL.dok.format.h+2*plN()});
     if(!r.ok){ poruka(r.poruka||'Patern nije napravljen.'); return; }

@@ -42,6 +42,8 @@ class BrendoviTest(unittest.TestCase):
         self.assertTrue(brendovi.je_patern("@brend/CIM/Paterni/x.png"))
         self.assertTrue(brendovi.je_pozadina("@brend/Ožiljak/pozadine/x.jpg"))
         self.assertFalse(brendovi.je_patern("@brend/Ožiljak/x.png"))
+        self.assertTrue(brendovi.je_patern("@brend/2 - Paterni/1 - CIM Paterni/x.png"))
+        self.assertTrue(brendovi.je_pozadina("@brend/3 - Pozadine/2 - Ožiljak Pozadine/x.jpg"))
 
 
 if __name__ == "__main__":

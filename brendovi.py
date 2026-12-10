@@ -20,11 +20,11 @@ MM_BOJA = (217, 165, 140)
 
 
 def je_pozadina(put: str) -> bool:
-    return any(d.lower() == "pozadine" for d in put.replace("\\", "/").split("/")[:-1])
+    return any("pozadin" in d.lower() for d in put.replace("\\", "/").split("/")[:-1])
 
 
 def je_patern(put: str) -> bool:
-    return any(d.lower() == "paterni" for d in put.replace("\\", "/").split("/")[:-1])
+    return any("patern" in d.lower() for d in put.replace("\\", "/").split("/")[:-1])
 
 
 def _sum(im: Image.Image, jacina: float, seme: int):

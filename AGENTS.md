@@ -172,7 +172,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - `brendovi.py`: `pripremi(koren)` napravi `Ožiljak/Pozadine` (JPG A4 300 dpi) i `Ožiljak/Paterni` (PNG pločice 254 dpi = 10 px/mm) samo ako fascikla ne postoji; `poplocaj(izvor, w, h, RADNA)` pravi PNG strane 300 dpi (pločica u pravoj veličini po svom dpi), svaki put nov fajl (`<uuid>_patern_<ime>.png`) da brisanje jedne slike ne obriše drugu.
 - `profili.json` → `app.brendovi` (zajedničko za sve delove); server `BREND = "@brend"` u `_unutar`, `_brendovi()` (poziva `pripremi`), `_moj_disk()` (`<disk>/My Drive`), `/api/biblioteka/diskovi` vraća i `moj_disk` i `brendovi`, `/api/biblioteka/patern {put, w, h}` → `_upisi`. Testovi: `helpers.fresh` postavlja `brendovi` u test fasciklu (inače bi se pravila u Documents).
-- Pregledač: `crtajDrvo` (Brendovi → finali → omiljene → crta → `@pc` Ovaj računar, Desktop, My Drive), `napuniGranu('@pc')` crta `DISKOVI`; `granaZa(..., omiljena)`: `true` puna, `false` prazna na prelaz, `null` bez zvezdice (već u omiljenima), `'sistem'` providna. `naStoIzBiblioteke`: u editoru putanja sa `/Paterni/` → `/api/biblioteka/patern` + `plDodajPozadinu`, sa `/Pozadine/` → `plDodajPozadinu` (pokrije `plW×plH`, `sendToBack`).
+- Pregledač: `crtajDrvo` (Brendovi → finali → omiljene → crta → `@pc` Ovaj računar, Desktop, My Drive), `napuniGranu('@pc')` crta `DISKOVI`; `granaZa(..., omiljena)`: `true` puna, `false` prazna na prelaz, `null` bez zvezdice (već u omiljenima), `'sistem'` providna. `naStoIzBiblioteke`: u editoru putanja čija fascikla sadrži „patern“ (1.28.1, ranije tačno ime) → `/api/biblioteka/patern` + `plDodajPozadinu`, sadrži „pozadin“ → `plDodajPozadinu` (pokrije `plW×plH`, `sendToBack`).
 
 ## Ukloni pozadinu (1.18.0)
 

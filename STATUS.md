@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.28.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.28.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.28.1): pozadina/patern iz Brendova se prepoznaje po delu imena fascikle („2 - Paterni“, „1 - CIM Pozadine“). Provereno na računaru u radionici (1.28.0): My Drive nađen (`G:\My Drive`), Brendovi = `G:\My Drive\0 - BRAND`, Desktop se čita, H.264 u pregledaču postoji. Fascikle paterna su još prazne.
 - 10.12 (1.28.0): Prelom → Tabak → „Uklopi u list“: srazmerno umanjenje komada na tabaku (A6 na A4 → 4 na 84,6 %), poruka da se proveri dizajn, „Vrati 100 %“.
 - 10.12 (1.27.0): Prelom — napust prešao u karticu Tabak; „Zajednički rez“ (komadi dele liniju reza, napust samo oko bloka; PDF seče unutrašnji napust). A6 na A4 i dalje staje 2 sa bilo kojim napustom (2 × 105 = 210 je cela širina A4); 4 samo sa napustom 0.
 - 10.12 (1.26.1): okvir izabranog elementa vidi se i van strane; boje linija bez ponavljanja (rez crvena, sredina/magnet cijan, izbor ljubičasta).
