@@ -45,7 +45,14 @@ def _postojeca(koren: str, fascikla: str) -> str:
     f = (fascikla or "").strip()
     if not f or f in (".", "..") or any(z in f for z in '/\\:') or f != os.path.basename(f):
         raise ValueError("neispravno ime fascikle: %r" % fascikla)
-    return os.path.join(koren, f)
+    put = os.path.join(koren, f)
+    if os.path.isdir(put) or not os.path.isdir(koren):
+        return put
+    # priprema premeštena u podfasciklu biblioteke (raspoređivanje finala, 1.24.0): jedinstveno po imenu
+    nadjene = [os.path.join(g, f) for g, fas, _ in os.walk(koren) if f in fas]
+    if len(nadjene) > 1:
+        raise ValueError("više priprema se zove %r" % fascikla)
+    return nadjene[0] if nadjene else put
 
 
 def _jedinstveno(koren: str, ime: str) -> str:

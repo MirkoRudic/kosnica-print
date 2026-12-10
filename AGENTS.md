@@ -155,6 +155,12 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - „Skloni iz biblioteke“ (desni klik u drvetu, `meniFascikle`) upisuje punu putanju u `profili.json` → `app.sklonjene`; `/api/pregledaj` je preskače (`_sklonjene`, `_kljuc_puta` = normcase). Na disku se ništa ne dira. Vraćanje: Podešavanja → Biblioteka (`crtajSklonjene`, `/api/biblioteka/sklonjene` daje samo one ispod tekuće biblioteke, `/vrati`).
 
+## Biblioteka — omiljene i nova fascikla (1.24.0)
+
+- Omiljene: `profili.json` → `app.omiljene[<modul>]` = pune putanje. U drvetu putanja `@om-<ključ>/...` (ključ = sha1 normcase putanje, 10 znakova); `_unutar` je preusmeri kao `@desktop`, pa sve rute rade bez izmena. `/api/biblioteka/omiljene`, `/omiljena {put, dodaj}`; `/api/pregledaj` daje `omiljena` po fascikli. Pregledač: `granaZa(ime, put, nivo, omiljena)` (zvezdica `.zvezda`, `g.osvezi`), `postaviOmiljenu`, `novaFascikla` → `/api/biblioteka/nova_fascikla` (ne prepisuje postojeću, ime kroz `_bezbedno`).
+- `biblioteka._postojeca`: priprema koje nema u korenu traži se po imenu u podfasciklama (jedinstveno), da „Sačuvaj“ radi i posle premeštanja u podfasciklu.
+- Polja za broj u dve kolone (`.dvoje`): `minmax(0,1fr)` i `width:0` na `input` u `.kopije.korak` — inače `input` drži ~150 px najmanje širine i dugmad izlaze iz panela (1.24.0).
+
 ## Ukloni pozadinu (1.18.0)
 
 - Kartica Boja se na ekranu zove **Slika** (iznutra i dalje `data-tab/data-pt="boja"`, `plBoja`).

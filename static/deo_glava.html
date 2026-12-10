@@ -248,6 +248,12 @@ html{overflow-x:hidden}
 .grana .strelica{color:var(--prigusen);transition:transform .14s;width:13px;height:13px}
 .grana .fas{color:var(--naglasak);width:15px;height:15px}
 .grana b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grana .zvezda{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;color:var(--prigusen);opacity:0}
+.grana:hover .zvezda,.grana .zvezda.puna{opacity:1}
+.grana .zvezda.puna{color:var(--naglasak)}
+.grana .zvezda:hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent)}
+.grana .zvezda .ik{width:14px;height:14px}
+.grana.nema{opacity:.5}
 .deca{display:flex;flex-direction:column;gap:2px;margin-left:11px;
   padding-left:6px;border-left:1px solid var(--ivica)}
 .list{display:flex;align-items:center;gap:7px;width:100%;text-align:left;cursor:pointer;
@@ -414,7 +420,7 @@ input.kratko{width:80px;text-align:right}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .kopije.korak{width:100%;box-sizing:border-box}
-.kopije.korak input{flex:1;min-width:0;width:auto;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
+.kopije.korak input{flex:1;min-width:0;width:0;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
 .kopije.korak button{width:28px;height:30px;flex:none}
 .kopije button{display:grid;place-items:center;line-height:0}
 .kopije:focus-within{border-color:var(--naglasak)}
@@ -452,7 +458,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 .celo{grid-column:1/-1}
 .polje{display:flex;flex-direction:column;gap:4px}
 .polje span{font-size:11px;color:var(--prigusen)}
-.dvoje{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dvoje{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
 .lista-ramova{display:flex;flex-direction:column;gap:4px}
 .ram-red{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--ivica);
   border-radius:8px;cursor:pointer;background:var(--ploca);color:inherit;text-align:left}

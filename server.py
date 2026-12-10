@@ -10,6 +10,7 @@ Zatim otvori: http://127.0.0.1:8733
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -1332,6 +1333,16 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 
 
 DESKTOP = "@desktop"   # putanja u biblioteci koja počinje ovim ide na Desktop (Biblioteka kao Explorer, 1.21.0)
+OMILJENA = "@om-"      # @om-<ključ>/... = omiljena fascikla tekućeg dela app (zvezdica u Biblioteci, 1.24.0)
+
+
+def _omiljene() -> list:
+    """Omiljene fascikle tekućeg dela app (pune putanje), redom kako su dodate."""
+    return list((profili.app_iz(profili.ucitaj()).get("omiljene") or {}).get(_modul()) or [])
+
+
+def _kljuc_omiljene(p: str) -> str:
+    return hashlib.sha1(_kljuc_puta(p).encode("utf-8")).hexdigest()[:10]
 
 
 def _desktop() -> str:
@@ -1356,6 +1367,11 @@ def _unutar(koren: str, rel: str) -> str:
     if r == DESKTOP or r.startswith(DESKTOP + "/"):
         koren = _desktop()
         rel = r[len(DESKTOP):].lstrip("/")
+    elif r.startswith(OMILJENA):
+        kljuc, _, rel = r[len(OMILJENA):].partition("/")
+        koren = next((p for p in _omiljene() if _kljuc_omiljene(p) == kljuc), None)
+        if not koren:
+            raise ValueError("nema te omiljene fascikle")
     k = os.path.abspath(koren)
     pun = os.path.abspath(os.path.join(k, rel or ""))
     if os.path.commonpath([k, pun]) != k:  # ne startswith: "Foto Ramići stare" počinje sa "Foto Ramići"
@@ -1391,6 +1407,59 @@ def biblioteka_skloni():
     profili.sacuvaj(d)
     dnevnik.upisi("biblioteka", "sklonjena iz prikaza " + rel)
     return jsonify({"ok": True})
+
+
+@app.get("/api/biblioteka/omiljene")
+def biblioteka_omiljene():
+    """Omiljene fascikle tekućeg dela, za drvo odmah ispod fascikle sa finalima."""
+    out = [{"ime": os.path.basename(p.rstrip("\\/")) or p, "put": OMILJENA + _kljuc_omiljene(p), "pun": p,
+            "postoji": os.path.isdir(p)} for p in _omiljene()]
+    return jsonify({"ok": True, "omiljene": out})
+
+
+@app.post("/api/biblioteka/omiljena")
+@profili.menja
+def biblioteka_omiljena():
+    """Zvezdica: dodaj fasciklu u omiljene ili je skloni iz njih (na disku se ništa ne menja)."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        pun = _unutar(_koren(), (t.get("put") or "").strip("/\\"))
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not os.path.isdir(pun):
+        return jsonify({"ok": False, "poruka": "Fascikla ne postoji."}), 404
+    d = profili.ucitaj()
+    om = profili.app_iz(d).setdefault("omiljene", {})
+    lista = [p for p in (om.get(_modul()) or []) if _kljuc_puta(p) != _kljuc_puta(pun)]
+    if t.get("dodaj"):
+        lista.append(pun)
+    om[_modul()] = lista
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", ("omiljena " if t.get("dodaj") else "nije više omiljena ") + pun)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/biblioteka/nova_fascikla")
+def biblioteka_nova_fascikla():
+    """Nova fascikla u biblioteci (pravi se i na disku, vidi se u Exploreru)."""
+    t = request.get_json(force=True, silent=True) or {}
+    ime = biblioteka._bezbedno(t.get("ime") or "")
+    if not (t.get("ime") or "").strip():
+        return jsonify({"ok": False, "poruka": "Upiši ime fascikle."}), 400
+    try:
+        gde = _unutar(_koren(), (t.get("put") or "").strip("/\\"))
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    nova = os.path.join(gde, ime)
+    if os.path.exists(nova):
+        return jsonify({"ok": False, "poruka": "Fascikla „%s“ već postoji." % ime}), 409
+    try:
+        os.makedirs(nova)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "nova fascikla " + nova)
+        return jsonify({"ok": False, "poruka": "Fascikla nije napravljena."}), 500
+    dnevnik.upisi("biblioteka", "nova fascikla " + nova)
+    return jsonify({"ok": True, "ime": ime})
 
 
 @app.get("/api/biblioteka/sklonjene")
@@ -1438,6 +1507,7 @@ def pregledaj():
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
     sklonjene = _sklonjene()
+    omiljene = {_kljuc_puta(x) for x in _omiljene()}
     priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
                 or os.path.isfile(os.path.join(pun, "solja.json"))     # sačuvana šolja se otvara cela
                 or os.path.isfile(os.path.join(pun, "prelom.json"))    # i prelom
@@ -1452,6 +1522,7 @@ def pregledaj():
                     continue  # sklonjena iz prikaza (fascikla ostaje na disku)
                 fascikle.append({"ime": ime,
                                  "put": os.path.join(rel, ime).replace("\\", "/"),
+                                 "omiljena": _kljuc_puta(p) in omiljene,
                                  "priprema": os.path.isfile(os.path.join(p, "priprema.json")),
                                  "solja": os.path.isfile(os.path.join(p, "solja.json")),
                                  "prelom": os.path.isfile(os.path.join(p, "prelom.json")),

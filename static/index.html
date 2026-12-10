@@ -248,6 +248,12 @@ html{overflow-x:hidden}
 .grana .strelica{color:var(--prigusen);transition:transform .14s;width:13px;height:13px}
 .grana .fas{color:var(--naglasak);width:15px;height:15px}
 .grana b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grana .zvezda{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;color:var(--prigusen);opacity:0}
+.grana:hover .zvezda,.grana .zvezda.puna{opacity:1}
+.grana .zvezda.puna{color:var(--naglasak)}
+.grana .zvezda:hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent)}
+.grana .zvezda .ik{width:14px;height:14px}
+.grana.nema{opacity:.5}
 .deca{display:flex;flex-direction:column;gap:2px;margin-left:11px;
   padding-left:6px;border-left:1px solid var(--ivica)}
 .list{display:flex;align-items:center;gap:7px;width:100%;text-align:left;cursor:pointer;
@@ -414,7 +420,7 @@ input.kratko{width:80px;text-align:right}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .kopije.korak{width:100%;box-sizing:border-box}
-.kopije.korak input{flex:1;min-width:0;width:auto;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
+.kopije.korak input{flex:1;min-width:0;width:0;border:none;padding:0 2px;background:none;text-align:center;border-radius:0}
 .kopije.korak button{width:28px;height:30px;flex:none}
 .kopije button{display:grid;place-items:center;line-height:0}
 .kopije:focus-within{border-color:var(--naglasak)}
@@ -452,7 +458,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 .celo{grid-column:1/-1}
 .polje{display:flex;flex-direction:column;gap:4px}
 .polje span{font-size:11px;color:var(--prigusen)}
-.dvoje{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dvoje{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
 .lista-ramova{display:flex;flex-direction:column;gap:4px}
 .ram-red{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--ivica);
   border-radius:8px;cursor:pointer;background:var(--ploca);color:inherit;text-align:left}
@@ -549,6 +555,20 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <!-- tabler: folder -->
   <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/>
+</symbol>
+<symbol id="i-zvezda" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: star -->
+  <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+</symbol>
+<symbol id="i-zvezda-puna" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <!-- tabler: star-filled -->
+  <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/>
+</symbol>
+<symbol id="i-fascikla-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tabler: folder-plus -->
+  <path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/><path d="M16 19h6"/><path d="M19 16v6"/>
 </symbol>
 <symbol id="i-strelica" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -1771,13 +1791,21 @@ async function sadrzaj(put){
   try { return await (await fetch('/api/pregledaj?put='+encodeURIComponent(put||''))).json(); }
   catch(e){ return {ok:false}; }
 }
-function granaZa(ime, put, nivo){
+function granaZa(ime, put, nivo, omiljena){
+  /* omiljena: undefined = bez zvezdice (koren finala, Desktop), true/false = zvezdica puna/prazna (1.24.0) */
   const omot=document.createElement('div');
   const g=document.createElement('button');
   g.className='grana';
   g.innerHTML=ikona('i-strelica').replace('class="ik"','class="ik strelica"')
              + ikona('i-fascikla').replace('class="ik"','class="ik fas"')
              + '<b>'+ucini(ime)+'</b>';
+  if(omiljena!==undefined){
+    const z=document.createElement('span');
+    z.className='zvezda'+(omiljena?' puna':''); z.dataset.savet=omiljena?'Skloni iz omiljenih':'Dodaj u omiljene';
+    z.innerHTML=ikona(omiljena?'i-zvezda-puna':'i-zvezda');
+    z.onclick=e=>{ e.stopPropagation(); postaviOmiljenu(put, !omiljena); };
+    g.appendChild(z);
+  }
   const deca=document.createElement('div');
   deca.className='deca'; deca.hidden=true;
   let ucitano=false;
@@ -1787,8 +1815,21 @@ function granaZa(ime, put, nivo){
     deca.hidden = !otvara;
     if(otvara && !ucitano){ ucitano=true; await napuniGranu(deca, put, nivo+1); }
   };
+  g.osvezi=async ()=>{ ucitano=true; deca.hidden=false; g.classList.add('otvorena'); await napuniGranu(deca, put, nivo+1); };
+  g.oncontextmenu=e=> meniFascikle(e, {ime, put, omiljena, koren:omiljena===undefined || nivo===0}, ()=> g.click(), g);
   omot.appendChild(g); omot.appendChild(deca);
   return {omot, deca, g};
+}
+async function postaviOmiljenu(put, dodaj){
+  const r=await JSONP('/api/biblioteka/omiljena',{put, dodaj});
+  if(!r.ok){ poruka(r.poruka||'Nije uspelo.'); return; }
+  await crtajDrvo();
+}
+async function novaFascikla(f, g){   // nova fascikla u izabranoj (pravi se i na disku)
+  const ime=await pitajNaziv('Nova fascikla'); if(!ime) return;
+  const r=await JSONP('/api/biblioteka/nova_fascikla',{put:f.put, ime});
+  if(!r.ok){ poruka(r.poruka||'Fascikla nije napravljena.'); return; }
+  if(g && g.osvezi) await g.osvezi(); else await crtajDrvo();
 }
 async function napuniGranu(gde, put, nivo){
   const d=await sadrzaj(put);
@@ -1814,8 +1855,7 @@ async function napuniGranu(gde, put, nivo){
       b.oncontextmenu=e=> meniFascikle(e, f, b.onclick);
       gde.appendChild(b); return;
     }
-    const {omot, g}=granaZa(f.ime, f.put, nivo);
-    g.oncontextmenu=e=> meniFascikle(e, f, ()=> g.click());
+    const {omot}=granaZa(f.ime, f.put, nivo, !!f.omiljena);
     gde.appendChild(omot);
   });
   (d.slike||[]).forEach(s=>{
@@ -1837,11 +1877,17 @@ async function napuniGranu(gde, put, nivo){
     gde.appendChild(p);
   }
 }
-function meniFascikle(e, f, otvori){   // desni klik na fasciklu ili pripremu u Biblioteci
+function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu u Biblioteci
   e.stopPropagation();
+  const pripr = f.solja || f.prelom || f.priprema || f.list;
   appwin.menu(e, [
-    ['', 'Otvori', otvori], '-',
-    [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f), {danger:true}]]);
+    pripr ? null : [ikona('i-fascikla-plus'), 'Nova fascikla', ()=> novaFascikla(f, g)], pripr ? null : '-',
+    ['', 'Otvori', otvori],
+    (pripr || f.omiljena===undefined) ? null
+      : [ikona(f.omiljena?'i-zvezda-puna':'i-zvezda'), f.omiljena?'Skloni iz omiljenih':'Dodaj u omiljene',
+         ()=> postaviOmiljenu(f.put, !f.omiljena)],
+    f.koren ? null : '-',
+    f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f), {danger:true}]].filter(Boolean));
 }
 async function skloniIzBiblioteke(f){
   const r=await JSONP('/api/biblioteka/skloni',{put:f.put});
@@ -1895,6 +1941,13 @@ async function crtajDrvo(){
   const fin=granaZa(ime, '', 0);
   fin.g.classList.add('finali'); fin.g.dataset.savet=KOREN_BIBL; l.appendChild(fin.omot); pamti(fin.g, MODUL+'-fin');
   if(otvoren(MODUL+'-fin')){ fin.g.click(); }
+  let om; try{ om=await (await fetch('/api/biblioteka/omiljene')).json(); }catch(e){ om={}; }
+  ((om.ok && om.omiljene)||[]).forEach(x=>{          // omiljene odmah ispod fascikle sa finalima (1.24.0)
+    const o=granaZa(x.ime, x.put, 0, true); o.g.classList.add('om'); if(!x.postoji) o.g.classList.add('nema');
+    o.g.dataset.savet=x.pun; l.appendChild(o.omot); pamti(o.g, MODUL+'-om-'+x.put);
+    let bilo=false; try{ bilo=localStorage.getItem('kp-drvo-'+MODUL+'-om-'+x.put)==='1'; }catch(e){}
+    if(x.postoji && bilo) o.g.click();
+  });
   const hr=document.createElement('hr'); hr.className='crta-drveta'; l.appendChild(hr);
   const dk=granaZa('Desktop', '@desktop', 0); l.appendChild(dk.omot); pamti(dk.g, 'desk');
   if(otvoren('desk')) dk.g.click();
