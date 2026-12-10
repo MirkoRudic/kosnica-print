@@ -489,7 +489,7 @@ function granaZa(ime, put, nivo, omiljena){
   /* omiljena: undefined = bez zvezdice (koren finala, Desktop), true/false = zvezdica puna/prazna (1.24.0) */
   const omot=document.createElement('div');
   const g=document.createElement('button');
-  g.className='grana';
+  g.className='grana'; g.dataset.put=put;
   g.innerHTML=ikona('i-strelica').replace('class="ik"','class="ik strelica"')
              + ikona('i-fascikla').replace('class="ik"','class="ik fas"')
              + '<b>'+ucini(ime)+'</b>';
@@ -680,26 +680,44 @@ async function crtajDrvo(){
   const l=$('#drvo'); l.innerHTML='';
   const otvoren=(k,pod=true)=>{ try{ const v=localStorage.getItem('kp-drvo-'+k); return v===null ? pod : v!=='0'; }catch(e){ return pod; } };
   const pamti=(g,k)=> g.addEventListener('click',()=>{ try{ localStorage.setItem('kp-drvo-'+k, g.classList.contains('otvorena')?'1':'0'); }catch(e){} });
-  const dodaj=(o, k, pod)=>{ l.appendChild(o.omot); pamti(o.g, k); if(otvoren(k, pod)) o.g.click(); return o; };
+  const dodaj=async (o, k, pod)=>{ l.appendChild(o.omot); pamti(o.g, k);
+    if(otvoren(k, pod)) await o.g.onclick(); return o; };   // čeka sadržaj, da osveziDrvo nađe dublje fascikle
   if(sis.brendovi){
     const br=granaZa(sis.brendovi.ime, '@brend', 0); br.g.classList.add('brendovi'); br.g.dataset.savet=sis.brendovi.pun||'';
-    dodaj(br, 'brend', false);
+    await dodaj(br, 'brend', false);
   }
   const ime = (KOREN_BIBL.split(/[\\/]/).filter(Boolean).pop()) || 'Finali';
   const fin=granaZa(ime, '', 0);
-  fin.g.classList.add('finali'); fin.g.dataset.savet=KOREN_BIBL; dodaj(fin, MODUL+'-fin', true);
+  fin.g.classList.add('finali'); fin.g.dataset.savet=KOREN_BIBL; await dodaj(fin, MODUL+'-fin', true);
   ((om.ok && om.omiljene)||[]).forEach(x=>{          // omiljene odmah ispod fascikle sa finalima (1.24.0)
     const o=granaZa(x.ime, x.put, 0, true); o.g.classList.add('om'); if(!x.postoji) o.g.classList.add('nema');
     o.g.dataset.savet=x.pun; l.appendChild(o.omot); pamti(o.g, MODUL+'-om-'+x.put);
-    if(x.postoji && otvoren(MODUL+'-om-'+x.put, false)) o.g.click();
   });
+  for(const x of ((om.ok && om.omiljene)||[])){ const g=[...l.querySelectorAll('.grana.om')].find(q=>q.dataset.put===x.put);
+    if(g && x.postoji && otvoren(MODUL+'-om-'+x.put, false)) await g.onclick(); }
   const hr=document.createElement('hr'); hr.className='crta-drveta'; l.appendChild(hr);
   const pc=granaZa('Ovaj računar', '@pc', 0, 'sistem'); pc.g.classList.add('racunar');
-  pc.g.querySelector('.fas').outerHTML=ikona('i-racunar').replace('class="ik"','class="ik fas"'); dodaj(pc, 'pc', false);
-  dodaj(granaZa('Desktop', '@desktop', 0, 'sistem'), 'desk', false);
-  if(sis.moj_disk) dodaj(granaZa('My Drive', sis.moj_disk, 0, 'sistem'), 'mydrive', false);
+  pc.g.querySelector('.fas').outerHTML=ikona('i-racunar').replace('class="ik"','class="ik fas"'); await dodaj(pc, 'pc', false);
+  await dodaj(granaZa('Desktop', '@desktop', 0, 'sistem'), 'desk', false);
+  if(sis.moj_disk) await dodaj(granaZa('My Drive', sis.moj_disk, 0, 'sistem'), 'mydrive', false);
 }
 
+async function osveziDrvo(){
+  /* ponovo pročita disk (npr. posle premeštanja u Exploreru), a otvorene fascikle ostaju otvorene, od vrha ka dnu (1.30.0) */
+  const l=$('#drvo'), skrol=l.scrollTop;
+  const otv=[...l.querySelectorAll('.grana.otvorena')].map(g=>g.dataset.put);
+  const b=$('#osvezi-drvo'); if(b) b.classList.add('vrti');
+  await crtajDrvo();
+  for(const put of otv){
+    const g=[...l.querySelectorAll('.grana')].find(x=>x.dataset.put===put);
+    if(g && !g.classList.contains('otvorena')) await g.onclick();
+  }
+  l.scrollTop=skrol; if(b) b.classList.remove('vrti');
+}
+$('#osvezi-drvo').onclick=()=> osveziDrvo();
+let OSVEZENO=Date.now();
+window.addEventListener('focus', ()=>{ if(Date.now()-OSVEZENO>5000){ OSVEZENO=Date.now(); osveziDrvo(); } });   // povratak iz Explorera
+document.addEventListener('keydown', e=>{ if(e.key==='F5'){ e.preventDefault(); OSVEZENO=Date.now(); osveziDrvo(); } });
 $('#uvezi-fasciklu').onclick = async ()=>{
   const b=$('#uvezi-fasciklu'); b.disabled=true;
   let r;
