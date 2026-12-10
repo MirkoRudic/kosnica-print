@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.30.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.30.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.30.5): birač druge boje (pipeta) stoji pored bojica, ne kao sićušna bojica u mreži; prozorčić boje teksta ima stalnu širinu (bojice su bile 10 px).
 - 10.12 (1.30.4): posle probnog lista za okretanje pitanje sa dve slike; „naopako“ samo podesi 180°. Na L18050 (zadnji ulaz) Mirkov probni list je ispao naopako → treba 180°.
 - 10.12 (1.30.3): probni otisak Preloma sa poleđinom (pregled obe strane, štampa lice → okretanje → poleđina).
 - 10.12 (1.30.2): Tabak prikazuje lice i poleđinu iz PDF-a (ne zavisi od otvorene strane; `<img>` nosi `modul=`); poleđina položenog tabaka sada po dužoj ivici; prozor sa slikom okretanja, probni list za okretanje, „poleđina naopako 180°“; zum se ne menja kad se pojavi traka za tekst. Nije probano na štampaču.

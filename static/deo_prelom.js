@@ -411,9 +411,10 @@ function plBezPozadine(){   // bela pozadina = papir bez boje (prvo polje „bez
   const b=(plCv.backgroundColor||'#FFFFFF').toUpperCase(); return b==='#FFFFFF'||b==='TRANSPARENT' ? '' : b;
 }
 function plBojice(kljuc, tekuca, bez){
-  return '<div class="bojice" data-bk="'+kljuc+'">'+(bez?'<button class="bojica bez'+(!tekuca?' aktivna':'')+'" data-h="" aria-label="Bez boje"></button>':'')
+  return '<div class="bojice-red"><div class="bojice" data-bk="'+kljuc+'">'+(bez?'<button class="bojica bez'+(!tekuca?' aktivna':'')+'" data-h="" aria-label="Bez boje"></button>':'')
     +PL_BOJE.map(([n,h])=>'<button class="bojica'+((tekuca||'').toUpperCase()===h?' aktivna':'')+'" style="background:'+h+'" data-h="'+h+'" aria-label="'+n+'"></button>').join('')
-    +'<input type="color" class="bojica" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></div>';
+    +'</div><label class="birac-boje" data-savet="Druga boja"><svg class="ik"><use href="#i-pipeta"/></svg>'   // izvorni birač pored bojica (1.30.5)
+    +'<input type="color" data-bk-birac="'+kljuc+'" value="'+(/^#[0-9a-f]{6}$/i.test(tekuca||'')?tekuca:'#222221')+'" aria-label="Druga boja"></label></div>';
 }
 /* ---------- kartica Slika (ranije Boja): ista kao u Ramiću (sekcija data-panel="boja"), za izabranu sliku ---------- */
 const plSlikaIz=()=>{ const o=plIz(); return o && o.type==='image' && o.sid ? o : null; };
