@@ -912,8 +912,17 @@ $('#okretanje-probni').onclick=async ()=>{
   if(!await pitajOkretanje('Štampaj dvojku')) return;
   r=await JSONP('/api/prelom/okretanje',{strana:'ledja'});
   if(!r.ok){ poruka(r.poruka||'Nije odštampano.','Obostrana štampa'); return; }
-  poruka('Dvojka treba da bude uspravna i tačno iza jedinice (proveri prema svetlu). Ako je naopako, uključi „Poleđina izlazi naopako“.','Obostrana štampa');
+  await pitajRezultatOkretanja();
 };
+async function pitajRezultatOkretanja(){   // posle probnog lista: jedno pitanje, app sama podesi okretanje (1.30.4)
+  const d=$('#dij-rezultat'); d.showModal();
+  const izbor=await new Promise(res=>{ $('#rez-dobro').onclick=()=>res('dobro'); $('#rez-naopako').onclick=()=>res('naopako'); $('#rez-ne').onclick=()=>res(null); });
+  d.close(); if(!izbor) return;
+  if(izbor==='naopako'){
+    const sad=!!$('#p-ledja-180').checked; $('#p-ledja-180').checked=!sad; await sacuvajApp();
+    poruka('Zapamćeno: poleđina se odsad okreće za 180°. Pusti probni list još jednom da proveriš.','Obostrana štampa');
+  } else poruka('Okretanje je dobro podešeno.','Obostrana štampa');
+}
 /* ---------- štampa: prozor „Pre štampe“ je zajednički (deo_skripta: otvoriStampu); ovde samo redosled strana ---------- */
 let PL_PROV=null;
 $('#pl-stampaj').onclick=()=> otvoriStampu();

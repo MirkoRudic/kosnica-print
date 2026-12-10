@@ -256,6 +256,9 @@ html{overflow-x:hidden}
 .grana .zvezda .ik{width:14px;height:14px}
 .grana.nema{opacity:.5}
 .grana .zvezda.sistem{opacity:.35;cursor:default}
+#dij-rezultat .rez-izbor{display:flex;gap:10px}
+#dij-rezultat .rez-izbor button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px}
+#dij-rezultat .rez-izbor svg{width:70px;height:99px;color:var(--tekst)}
 #dij-okreni .okreni-slika{width:100%;height:auto;color:var(--tekst);margin-bottom:6px}
 #osvezi-drvo.vrti .ik{animation:vrti .6s linear infinite}
 @keyframes vrti{to{transform:rotate(360deg)}}
@@ -1170,6 +1173,18 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <button class="sporedno" id="okreni-ne">Odustani</button>
     <button class="glavno" id="okreni-da">Štampaj poleđinu</button>
   </div>
+</div></dialog>
+
+<dialog id="dij-rezultat"><div class="dij">
+  <div class="dij-glava"><b>Obostrana štampa</b></div>
+  <div class="dij-telo">
+    <p class="poruka" style="font-size:13px">Pogledaj list prema svetlu. Gde je dvojka?</p>
+    <div class="rez-izbor">
+      <button class="sporedno" id="rez-dobro"><svg viewBox="0 0 70 99" aria-hidden="true"><rect x="1" y="1" width="68" height="97" rx="2" fill="#fff" stroke="currentColor"/><text x="20" y="30" font-size="22" fill="#B8AE9C" text-anchor="middle" transform="scale(-1,1) translate(-40,0)">1</text><text x="20" y="30" font-size="22" fill="currentColor" text-anchor="middle">2</text></svg><span>Tačno iza jedinice, uspravna</span></button>
+      <button class="sporedno" id="rez-naopako"><svg viewBox="0 0 70 99" aria-hidden="true"><rect x="1" y="1" width="68" height="97" rx="2" fill="#fff" stroke="currentColor"/><text x="20" y="30" font-size="22" fill="#B8AE9C" text-anchor="middle" transform="scale(-1,1) translate(-40,0)">1</text><text x="50" y="76" font-size="22" fill="currentColor" text-anchor="middle" transform="rotate(180 50 69)">2</text></svg><span>Na drugom kraju lista ili naopako</span></button>
+    </div>
+  </div>
+  <div class="dij-dno"><button class="sporedno" id="rez-ne">Kasnije</button></div>
 </div></dialog>
 
 <!-- ======================================================= probni otisak -->
@@ -4892,8 +4907,17 @@ $('#okretanje-probni').onclick=async ()=>{
   if(!await pitajOkretanje('Štampaj dvojku')) return;
   r=await JSONP('/api/prelom/okretanje',{strana:'ledja'});
   if(!r.ok){ poruka(r.poruka||'Nije odštampano.','Obostrana štampa'); return; }
-  poruka('Dvojka treba da bude uspravna i tačno iza jedinice (proveri prema svetlu). Ako je naopako, uključi „Poleđina izlazi naopako“.','Obostrana štampa');
+  await pitajRezultatOkretanja();
 };
+async function pitajRezultatOkretanja(){   // posle probnog lista: jedno pitanje, app sama podesi okretanje (1.30.4)
+  const d=$('#dij-rezultat'); d.showModal();
+  const izbor=await new Promise(res=>{ $('#rez-dobro').onclick=()=>res('dobro'); $('#rez-naopako').onclick=()=>res('naopako'); $('#rez-ne').onclick=()=>res(null); });
+  d.close(); if(!izbor) return;
+  if(izbor==='naopako'){
+    const sad=!!$('#p-ledja-180').checked; $('#p-ledja-180').checked=!sad; await sacuvajApp();
+    poruka('Zapamćeno: poleđina se odsad okreće za 180°. Pusti probni list još jednom da proveriš.','Obostrana štampa');
+  } else poruka('Okretanje je dobro podešeno.','Obostrana štampa');
+}
 /* ---------- štampa: prozor „Pre štampe“ je zajednički (deo_skripta: otvoriStampu); ovde samo redosled strana ---------- */
 let PL_PROV=null;
 $('#pl-stampaj').onclick=()=> otvoriStampu();
