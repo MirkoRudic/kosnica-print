@@ -165,6 +165,12 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `biblioteka._postojeca`: priprema koje nema u korenu traži se po imenu u podfasciklama (jedinstveno), da „Sačuvaj“ radi i posle premeštanja u podfasciklu.
 - Polja za broj u dve kolone (`.dvoje`): `minmax(0,1fr)` i `width:0` na `input` u `.kopije.korak` — inače `input` drži ~150 px najmanje širine i dugmad izlaze iz panela (1.24.0).
 
+## Brendovi i drvo (1.26.0)
+
+- `brendovi.py`: `pripremi(koren)` napravi `Ožiljak/Pozadine` (JPG A4 300 dpi) i `Ožiljak/Paterni` (PNG pločice 254 dpi = 10 px/mm) samo ako fascikla ne postoji; `poplocaj(izvor, w, h, RADNA)` pravi PNG strane 300 dpi (pločica u pravoj veličini po svom dpi), svaki put nov fajl (`<uuid>_patern_<ime>.png`) da brisanje jedne slike ne obriše drugu.
+- `profili.json` → `app.brendovi` (zajedničko za sve delove); server `BREND = "@brend"` u `_unutar`, `_brendovi()` (poziva `pripremi`), `_moj_disk()` (`<disk>/My Drive`), `/api/biblioteka/diskovi` vraća i `moj_disk` i `brendovi`, `/api/biblioteka/patern {put, w, h}` → `_upisi`. Testovi: `helpers.fresh` postavlja `brendovi` u test fasciklu (inače bi se pravila u Documents).
+- Pregledač: `crtajDrvo` (Brendovi → finali → omiljene → crta → `@pc` Ovaj računar, Desktop, My Drive), `napuniGranu('@pc')` crta `DISKOVI`; `granaZa(..., omiljena)`: `true` puna, `false` prazna na prelaz, `null` bez zvezdice (već u omiljenima), `'sistem'` providna. `naStoIzBiblioteke`: u editoru putanja sa `/Paterni/` → `/api/biblioteka/patern` + `plDodajPozadinu`, sa `/Pozadine/` → `plDodajPozadinu` (pokrije `plW×plH`, `sendToBack`).
+
 ## Ukloni pozadinu (1.18.0)
 
 - Kartica Boja se na ekranu zove **Slika** (iznutra i dalje `data-tab/data-pt="boja"`, `plBoja`).

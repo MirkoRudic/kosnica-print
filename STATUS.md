@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.25.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.26.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.26.0): Brendovi na vrhu Biblioteke (zajednička fascikla, Podešavanja → Biblioteka; Ožiljak sa pozadinama i paternima po brend buku iz simulacije Preloma; u editoru pozadina pokriva stranu, patern se popločava u pravoj veličini); drvo: Ovaj računar / Desktop / My Drive sa providnom zvezdicom, omiljena se ispod crte ne ponavlja, prazna fascikla ima strelicu nadole. Nije probano na Windows-u: My Drive (traži `X:\My Drive`), prvo pravljenje fascikle u Documents.
 - 10.12 (1.25.3): makaze u Prelomu i Šolji stoje na liniji reza (crtaju se u sloju lenjira, i kad je linija na ivici platna).
 - 10.12 (1.25.2): Prelom i Šolja — 4 mm papira oko strane na ekranu (linija reza više nije na ivici).
 - 10.12 (1.25.1): linije — napust šrafiran (Prelom, Ramić), makaze na liniji reza (Prelom, Šolja, Ramić), Printer „Mesta za slike“ radi i za jednu sliku, prazno mesto bez sive, jače margine lista.

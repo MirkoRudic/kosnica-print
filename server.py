@@ -27,6 +27,7 @@ from flask import (Flask, jsonify, request, send_file, send_from_directory)
 from PIL import Image, ImageDraw
 
 import biblioteka
+import brendovi
 import localguard
 import dnevnik
 import profili
@@ -1156,7 +1157,7 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "svi_papiri", "obrezi_rub",
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "brendovi", "svi_papiri", "obrezi_rub",
               "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "prelom", "magneti", "solja"):
             continue
@@ -1266,8 +1267,12 @@ def izaberi_fasciklu():
     na istoj masini kao i korisnik; da je na mrezi, ovo ne bi imalo smisla.
     """
     za = request.args.get("za")
-    put, greska = _izbor_fascikle("Izaberi fasciklu sa finalima",
-                                  _koren(za if za in ("printer", "solja", "prelom") else "ramic"))
+    if za == "brendovi":
+        put, greska = _izbor_fascikle("Izaberi fasciklu sa brendovima",
+                                      profili.app_iz(profili.ucitaj()).get("brendovi"))
+    else:
+        put, greska = _izbor_fascikle("Izaberi fasciklu sa finalima",
+                                      _koren(za if za in ("printer", "solja", "prelom") else "ramic"))
     if greska:
         dnevnik.upisi("biblioteka", "izbor fascikle nije uspeo", razlog=greska)
         return jsonify({"ok": False, "poruka":
@@ -1336,6 +1341,7 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 
 DESKTOP = "@desktop"   # putanja u biblioteci koja počinje ovim ide na Desktop (Biblioteka kao Explorer, 1.21.0)
 OMILJENA = "@om-"      # @om-<ključ>/... = omiljena fascikla tekućeg dela app (zvezdica u Biblioteci, 1.24.0)
+BREND = "@brend"      # @brend/... = zajednička fascikla brendova (Ožiljak, CIM, Svratište…), ista za sve delove app (1.26.0)
 APS = "@abs:"          # @abs:<puna putanja>/... = bilo gde na računaru (diskovi, prečice sa Desktopa, 1.25.0)
 
 
@@ -1405,6 +1411,9 @@ def _unutar(koren: str, rel: str) -> str:
     if r == DESKTOP or r.startswith(DESKTOP + "/"):
         koren = _desktop()
         rel = r[len(DESKTOP):].lstrip("/")
+    elif r == BREND or r.startswith(BREND + "/"):
+        koren = _brendovi()
+        rel = r[len(BREND):].lstrip("/")
     elif r.startswith(APS):
         ostatak = r[len(APS):]
         if not ostatak.strip("/\\"):          # prazno bi bilo radni folder app (os.path.abspath("")) — nikad
@@ -1422,6 +1431,28 @@ def _unutar(koren: str, rel: str) -> str:
     if os.path.commonpath([k, pun]) != k:  # ne startswith: "Foto Ramići stare" počinje sa "Foto Ramići"
         raise ValueError("izlazak iz biblioteke")
     return pun
+
+
+def _brendovi() -> str:
+    """Fascikla brendova; pri prvom korišćenju se napravi sa Ožiljkom (pozadine i paterni po brend buku)."""
+    k = profili.app_iz(profili.ucitaj()).get("brendovi") or ""
+    try:
+        brendovi.pripremi(k)
+    except Exception as e:
+        dnevnik.greska("biblioteka", e, "fascikla brendova " + k)
+    return k
+
+
+def _moj_disk() -> str | None:
+    """Google Drive za računar: „My Drive“ na disku Google Drive-a (G: ili drugo slovo)."""
+    if sys.platform != "win32":
+        return None
+    for d in _diskovi():
+        for ime in ("My Drive", "Moj disk", "Moja disk jedinica"):
+            p = os.path.join(d["put"], ime)
+            if os.path.isdir(p):
+                return p
+    return None
 
 
 def _kljuc_puta(p: str) -> str:
@@ -1522,8 +1553,13 @@ def _sistemska(ime: str, p: str) -> bool:
 
 @app.get("/api/biblioteka/diskovi")
 def biblioteka_diskovi():
+    md = _moj_disk()
+    br = _brendovi()
     return jsonify({"ok": True, "diskovi": [{"ime": d["ime"], "put": APS + d["put"].replace("\\", "/")}
-                                            for d in _diskovi()]})
+                                            for d in _diskovi()],
+                    "moj_disk": (APS + md.replace("\\", "/")) if md else None,
+                    "brendovi": {"ime": os.path.basename(os.path.normpath(br)) if br else "Brendovi",
+                                 "pun": br, "postoji": bool(br) and os.path.isdir(br)}})
 
 
 @app.post("/api/biblioteka/premesti")
@@ -1781,6 +1817,27 @@ def otvori_iz_biblioteke():
                                                       "bez_pozadine": bool(x.get("original"))}})
     nova = _upisi(ime if oznaka else os.path.basename(pun), pun, pod, oznaka)
     dnevnik.upisi("biblioteka", "otvoreno " + os.path.basename(pun))
+    return jsonify({"ok": True, "slika": nova})
+
+
+@app.post("/api/biblioteka/patern")
+def biblioteka_patern():
+    """Patern iz brendova preko cele strane editora (w × h mm, sa napustom): nova slika u pamćenju radnog stola."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        pun = _unutar(_koren(), t.get("put", ""))
+        w, h = float(t.get("w")), float(t.get("h"))
+    except (ValueError, TypeError):
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not os.path.isfile(pun) or not (5 <= w <= 1000 and 5 <= h <= 1000):
+        return jsonify({"ok": False, "poruka": "Nema tog paterna."}), 404
+    try:
+        put = brendovi.poplocaj(pun, w, h, RADNA)
+    except Exception as e:
+        dnevnik.greska("biblioteka", e, "patern " + pun)
+        return jsonify({"ok": False, "poruka": "Patern nije napravljen: " + str(e)}), 500
+    nova = _upisi(os.path.splitext(os.path.basename(pun))[0], put)
+    _sacuvaj_red()
     return jsonify({"ok": True, "slika": nova})
 
 

@@ -58,6 +58,7 @@ PODRAZUMEVANO = {
         "biblioteka_printer": None,  # Printer ima svoju (07.12.2026)
         "biblioteka_solja": None,    # i Šolja
         "biblioteka_prelom": None,   # i Prelom
+        "brendovi": None,            # zajednička fascikla brendova za sve delove app, na vrhu Biblioteke (1.26.0)
         "video_fascikla": None,      # gde je poslednji put sačuvan video šolje (1.22.0)
         "svi_papiri": False,         # prikazi ceo spisak iz drajvera
         "obrezi_rub": False,         # skidanje belog ruba skenera
@@ -145,12 +146,13 @@ def app_iz(d: dict) -> dict:
     for k, v in PODRAZUMEVANO["app"].items():
         a.setdefault(k, v)
     if not a.get("biblioteka") or not a.get("biblioteka_printer") or not a.get("biblioteka_solja") \
-            or not a.get("biblioteka_prelom"):
+            or not a.get("biblioteka_prelom") or not a.get("brendovi"):
         import biblioteka
         a["biblioteka"] = a.get("biblioteka") or biblioteka.podrazumevana_fascikla()
         a["biblioteka_printer"] = a.get("biblioteka_printer") or biblioteka.podrazumevana_fascikla("Košnica Printer")
         a["biblioteka_solja"] = a.get("biblioteka_solja") or biblioteka.podrazumevana_fascikla("Košnica Šolje")
         a["biblioteka_prelom"] = a.get("biblioteka_prelom") or biblioteka.podrazumevana_fascikla("Košnica Prelom")
+        a["brendovi"] = a.get("brendovi") or biblioteka.podrazumevana_fascikla("Košnica Brendovi")
     return a
 
 

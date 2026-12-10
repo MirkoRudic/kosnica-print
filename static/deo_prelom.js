@@ -377,6 +377,16 @@ function plDodajSliku(sid, ime){
   });
 }
 
+function plDodajPozadinu(sid, ime){   // pozadina i patern iz Brendova: pokriva celu stranu sa napustom, ide na dno (1.26.0)
+  if(!plCv) return;
+  fabric.Image.fromURL('/api/solja/slika/'+sid+'?w=2400', im=>{
+    if(!im || !im.width) { poruka('Slika nije učitana.', plSol()?'Šolja':'Prelom'); return; }
+    const s=Math.max(plW()/im.width, plH()/im.height), c=plSredina();
+    im.set({left:c.x, top:c.y, originX:'center', originY:'center', scaleX:s, scaleY:s, sid, ime});
+    plCv.add(im); plCv.sendToBack(im); plCv.setActiveObject(im); plCv.requestRenderAll(); plZabelezi();
+  });
+}
+
 /* ---------- desna kolona ---------- */
 const plIz=()=>plCv && plCv.getActiveObject();
 const plBr=(v,d=1)=>{ const x=Math.round(v*10**d)/10**d; return String(x).replace('.',','); };
