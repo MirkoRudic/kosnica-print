@@ -1,4 +1,4 @@
-# VAJB testovi 1.0 — svaki push pokrene testove app na Windows-u (RULES.md R20, T: „testira se tamo gde app radi“).
+# VAJB testovi 1.1 — svaki push pokrene testove app na Windows-u (RULES.md R20, T: „testira se tamo gde app radi“).
 # Kopirati u <app>/.github/workflows/testovi.yml i podesiti env ispod. Ništa drugo ne treba menjati.
 # Ne smeta radu: ide na GitHub-u u pozadini, preskače commit-e koji menjaju samo .md, stari run se prekida kad stigne nov.
 # Kad padne, GitHub pošalje mejl; QA (R20) uvek prvo pogleda poslednji run: `gh run list -w testovi -L 5`.
@@ -58,5 +58,9 @@ jobs:
       - name: provera pravila
         if: always()
         run: |
-          git clone -q --depth 1 https://github.com/MirkoRudic/vajb-osnova "$RUNNER_TEMP/vo"
-          python "$RUNNER_TEMP/vo/moduli/provera.py" . || echo "::warning::provera.py ima GREŠKE (ne obara run)"
+          # vajb-osnova je privatan: bez pristupa se provera pravila preskače (radi je Claude pre predaje, R10)
+          if GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 https://github.com/MirkoRudic/vajb-osnova "$RUNNER_TEMP/vo" 2>/dev/null; then
+            python "$RUNNER_TEMP/vo/moduli/provera.py" . || echo "::warning::provera.py ima GREŠKE (ne obara run)"
+          else
+            echo "::notice::vajb-osnova nije dostupan ovom repou — provera pravila preskočena"
+          fi
