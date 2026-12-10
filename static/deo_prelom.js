@@ -120,6 +120,8 @@ function plNapraviPlatno(){
     snapAngle:90, snapThreshold:3});          // rotacija: mali magnet na 0, ±90, 180
   plCv=new fabric.Canvas('pl-platno',{preserveObjectStacking:true, selection:true});
   plCv.on('after:render', plVodice);
+  ['selection:created','selection:updated','selection:cleared','text:editing:entered','text:editing:exited'].forEach(ev=> plCv.on(ev, ()=> plTekstTraka()));
+  plCv.on('text:selection:changed', ()=>{ clearTimeout(PL.tTraka); PL.tTraka=setTimeout(plTekstTraka, 80); });
   plCv.on('after:render', e=>{ if(e && e.ctx && e.ctx!==plCv.getContext()) return;   // okvir izabranog i van strane (1.26.1)
     if(!PL.tOkvir) PL.tOkvir=requestAnimationFrame(()=>{ PL.tOkvir=0; plLenjir(); }); });
   ['object:modified','object:added','object:removed'].forEach(ev=> plCv.on(ev, ()=>{ if(!PL.ucitava) plZabelezi(); }));
@@ -175,8 +177,9 @@ function plDeloviReda(o, i){
   for(let j=0;j<l.length;j++){
     const ch=l[j];
     if(/\s/.test(ch)){ d=null; continue; }
-    const s=o.getCompleteStyleDeclaration(i,j), k=[s.fontFamily,s.fontWeight,s.fontStyle,s.fontSize,s.fill].join('|');
-    if(!d || k!==kljuc){ d={t:'', x:lev+gr[j].left, font:s.fontFamily, b:s.fontWeight==='bold', i:s.fontStyle==='italic', vel:s.fontSize, boja:s.fill};
+    const s=o.getCompleteStyleDeclaration(i,j), k=[s.fontFamily,s.fontWeight,s.fontStyle,s.fontSize,s.fill,!!s.underline,!!s.linethrough].join('|');
+    if(!d || k!==kljuc){ d={t:'', x:lev+gr[j].left, font:s.fontFamily, b:s.fontWeight==='bold', i:s.fontStyle==='italic', vel:s.fontSize, boja:s.fill,
+      u:!!s.underline, s:!!s.linethrough};
       out.push(d); kljuc=k; }
     d.t+=ch;
   }
@@ -197,7 +200,7 @@ function plIzvoz(){
     if(o.type==='textbox'){
       let y=-o.height/2; const redovi=o._textLines.map((l,i)=>{ const H=o.getHeightOfLine(i);
         const r={t:l.join(''), y:y+H/o.lineHeight*(1-o._fontSizeFraction), delovi:plDeloviReda(o,i)}; y+=H; return r; });
-      return {...b, t:'tekst', w:o.width, h:o.height, font:o.fontFamily, b:o.fontWeight==='bold', i:o.fontStyle==='italic',
+      return {...b, t:'tekst', w:o.width, h:o.height, font:o.fontFamily, b:o.fontWeight==='bold', i:o.fontStyle==='italic', u:!!o.underline, s:!!o.linethrough,
               vel:o.fontSize, boja:o.fill, poravnanje:o.textAlign, razmak:(o.charSpacing||0)/1000*o.fontSize, redovi};
     }
     return null;
@@ -466,7 +469,7 @@ function plPanel(){
   if(!PL.dok) return;
   const t=$('#pl-telo');
   plVratiBoju(); plBojaDugme();
-  plTrakaIzmene();
+  plTrakaIzmene(); plTekstTraka();
   if(PL.tab==='boja') return plBoja(t);
   if(PL.tab==='strana') return plSol() ? plStranaSolje(t) : plStrana(t);
   if(PL.tab==='tabak') return plSol() ? plTabakSolje(t) : plTabak(t);
@@ -479,17 +482,7 @@ function plPanel(){
     +'<div><div class="red"><label>Providnost</label><span class="mono" id="pl-prov-v"></span></div>'
     +'<input type="range" min="0" max="100" step="5" data-g="p"></div></section>';
   if(!vise && o.type==='textbox'){
-    const f=plFontInfo(o.fontFamily);
-    h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'
-      +'<div class="red" style="gap:6px"><button class="pl-font-dugme" id="pl-font" style="font-family:'+plCss(plStilKursora(o,'fontFamily'))+'"><span>'+ucini(plStilKursora(o,'fontFamily')||'')+'</span>'+ikona('i-dole')+'</button>'
-      +'<button class="sporedno" id="pl-dodaj-font" data-savet="Dodaj font" aria-label="Dodaj font">'+ikona('i-plus')+'</button></div>'
-      +'<div class="dvoje"><label class="polje"><span>Veličina (pt)</span><input type="number" min="4" max="400" step="0.5" data-t="vel"></label>'
-      +'<label class="polje"><span>Prored</span><input type="number" min="0.6" max="3" step="0.05" data-t="prored"></label></div>'
-      +'<div class="dvoje"><label class="polje"><span>Razmak slova</span><input type="number" min="-200" max="1000" step="10" data-t="razmak"></label>'
-      +'<div class="polje"><span>Stil</span><div class="izbor"><button data-stil="b" class="'+(plStilKursora(o,'fontWeight')==='bold'?'aktivan':'')+'"><b>B</b></button>'
-      +'<button data-stil="i" class="'+(plStilKursora(o,'fontStyle')==='italic'?'aktivan':'')+'"><i>I</i></button></div></div></div>'
-      +'<div class="izbor">'+[['left','Levo'],['center','Sredina'],['right','Desno'],['justify','Obostrano']].map(([k,n])=>'<button data-ta="'+k+'" class="'+(o.textAlign===k?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
-      +'<span class="nalepnica">Boja</span>'+plBojice('fill', o.fill)
+    h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Tekst</span>'   // font, veličina, stil, poravnanje: traka iznad platna (1.29.0)
       +'<label class="cek"><input type="checkbox" id="pl-brojac" '+(o.brojac?'checked':'')+'> Brojač: broj raste za svaki komad u korpi</label></section>';
   } else if(!vise && o.type==='image'){                    // boja slike je u kartici Slika (Python, kao Ramić)
     h+='<hr class="crta"><section class="grupa"><span class="nalepnica">Slika</span>'
@@ -686,6 +679,82 @@ plTelo.addEventListener('click', async e=>{
   if(b.id==='pl-dodaj-font') return $('#pl-font-fajl').click();
   if(b.id==='pl-font') return plBirajFont(b);
 });
+/* ---------- traka za tekst (1.29.0): uobičajene ikonice kao u Wordu i Canvi, iznad platna dok je izabran tekst ---------- */
+const PL_TA=[['left','i-ta-l','Levo (Ctrl+L)'],['center','i-ta-c','Sredina (Ctrl+E)'],['right','i-ta-r','Desno (Ctrl+R)'],['justify','i-ta-j','Obostrano (Ctrl+J)']];
+const PL_ST=[['b','i-b','Podebljano (Ctrl+B)'],['i','i-i','Kurziv (Ctrl+I)'],['u','i-u','Podvučeno (Ctrl+U)'],['s','i-s','Precrtano']];
+function plTekstTraka(){
+  const tr=$('#pl-tekst'); if(!tr) return;
+  const o=plIz(), ok=o && o.type==='textbox' && !PL.krop;
+  tr.hidden=!ok; if(!ok){ PL.trakaZa=null; return; }
+  if(PL.trakaZa!==o){
+    PL.trakaZa=o;
+    tr.innerHTML='<button class="pl-font-dugme" id="pl-t-font"><span></span>'+ikona('i-dole')+'</button>'
+      +'<button class="mini" id="pl-t-font-dodaj" data-savet="Dodaj font" aria-label="Dodaj font">'+ikona('i-plus')+'</button>'
+      +'<input type="number" min="4" max="400" step="0.5" data-tt="vel" aria-label="Veličina (pt)" data-savet="Veličina slova (pt)">'
+      +'<span class="crtica"></span>'
+      +'<button class="mini boja-teksta" id="pl-t-boja" data-savet="Boja teksta" aria-label="Boja teksta">'+ikona('i-boja-teksta')+'<i></i></button>'
+      +PL_ST.map(([k,ik,n])=>'<button class="mini" data-ts="'+k+'" data-savet="'+n+'" aria-label="'+n+'">'+ikona(ik)+'</button>').join('')
+      +'<span class="crtica"></span>'
+      +PL_TA.map(([k,ik,n])=>'<button class="mini" data-tta="'+k+'" data-savet="'+n+'" aria-label="'+n+'">'+ikona(ik)+'</button>').join('')
+      +'<span class="crtica"></span>'
+      +'<label class="malo-polje" data-savet="Prored">'+ikona('i-prored')+'<input type="number" min="0.6" max="3" step="0.05" data-tt="prored" aria-label="Prored"></label>'
+      +'<label class="malo-polje" data-savet="Razmak slova">'+ikona('i-razmak-slova')+'<input type="number" min="-200" max="1000" step="10" data-tt="razmak" aria-label="Razmak slova"></label>';
+  }
+  const f=plStilKursora(o,'fontFamily')||'', fb=tr.querySelector('#pl-t-font');
+  fb.querySelector('span').textContent=f; fb.style.fontFamily=plCss(f);
+  const st={b:plStilKursora(o,'fontWeight')==='bold', i:plStilKursora(o,'fontStyle')==='italic',
+            u:!!plStilKursora(o,'underline'), s:!!plStilKursora(o,'linethrough')};
+  tr.querySelectorAll('[data-ts]').forEach(x=> x.classList.toggle('aktivan', st[x.dataset.ts]));
+  tr.querySelectorAll('[data-tta]').forEach(x=> x.classList.toggle('aktivan', o.textAlign===x.dataset.tta));
+  tr.querySelector('#pl-t-boja').style.setProperty('--b', plStilKursora(o,'fill')||'#222221');
+  const v={vel:Math.round(plStilKursora(o,'fontSize')*o.scaleY/PL_PT*10)/10, prored:o.lineHeight, razmak:o.charSpacing||0};
+  tr.querySelectorAll('[data-tt]').forEach(i=>{ if(document.activeElement!==i) i.value=v[i.dataset.tt]; });
+}
+async function plTekstAkcija(k){
+  const o=plIz(); if(!o || o.type!=='textbox') return;
+  if(k==='b'||k==='i') await plUcitajFont(plStilKursora(o,'fontFamily'));
+  if(k==='b') plTekstStil(o,{fontWeight:plStilKursora(o,'fontWeight')==='bold'?'normal':'bold'});
+  if(k==='i') plTekstStil(o,{fontStyle:plStilKursora(o,'fontStyle')==='italic'?'normal':'italic'});
+  if(k==='u') plTekstStil(o,{underline:!plStilKursora(o,'underline')});
+  if(k==='s') plTekstStil(o,{linethrough:!plStilKursora(o,'linethrough')});
+  plZabelezi(); plTekstTraka();
+}
+function plBojaTekstaPop(dugme){
+  const st=document.querySelector('.boja-pop'); if(st){ st.remove(); return; }
+  const o=plIz(); if(!o) return;
+  const p=document.createElement('div'); p.className='boja-pop'; p.innerHTML=plBojice('fill', plStilKursora(o,'fill'));
+  document.body.append(p);
+  const r=dugme.getBoundingClientRect(); p.style.left=Math.min(r.left, innerWidth-p.offsetWidth-8)+'px'; p.style.top=(r.bottom+6)+'px';
+  p.addEventListener('mousedown', e=>{ if(!e.target.closest('input')) e.preventDefault(); });   // tekst ostaje obeležen
+  p.onclick=e=>{ const b=e.target.closest('[data-h]'); if(!b) return; plTekstStil(o,{fill:b.dataset.h||'#222221'}); plZabelezi(); plTekstTraka(); p.remove(); };
+  p.oninput=e=>{ if(e.target.type==='color'){ plTekstStil(o,{fill:e.target.value.toUpperCase()}); plTekstTraka(); } };
+  p.onchange=e=>{ if(e.target.type==='color') plZabelezi(); };
+  setTimeout(()=> document.addEventListener('pointerdown', function z(e){ if(p.contains(e.target)||dugme.contains(e.target)) return;
+    p.remove(); document.removeEventListener('pointerdown', z); }));
+}
+(()=>{ const tr=$('#pl-tekst'); if(!tr) return;
+  tr.addEventListener('mousedown', e=>{ if(e.target.closest('button')) e.preventDefault(); });   // klik na dugme ne gasi obeležen deo teksta
+  tr.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; const o=plIz(); if(!o) return;
+    if(b.dataset.ts) return plTekstAkcija(b.dataset.ts);
+    if(b.dataset.tta){ plPromeni(o,{textAlign:b.dataset.tta}); plZabelezi(); plTekstTraka(); return; }
+    if(b.id==='pl-t-boja') return plBojaTekstaPop(b);
+    if(b.id==='pl-t-font') return plBirajFont(b);
+    if(b.id==='pl-t-font-dodaj') return $('#pl-font-fajl').click(); });
+  tr.addEventListener('input', e=>{ const i=e.target; if(!i.dataset.tt) return; const o=plIz(); if(!o) return;
+    const v=parseFloat(String(i.value).replace(',','.')); if(isNaN(v)) return;
+    if(i.dataset.tt==='vel' && v>0) plTekstStil(o,{fontSize:v*PL_PT/o.scaleY});
+    if(i.dataset.tt==='prored' && v>0) plPromeni(o,{lineHeight:v});
+    if(i.dataset.tt==='razmak') plPromeni(o,{charSpacing:v}); });
+  tr.addEventListener('change', e=>{ if(e.target.dataset.tt) plZabelezi(); });
+})();
+document.addEventListener('keydown', e=>{   // prečice kao u Wordu, dok je izabran tekst u editoru
+  if(!(e.ctrlKey||e.metaKey) || e.altKey || !ED()) return;
+  const o=plIz(); if(!o || o.type!=='textbox') return;
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement!==o.hiddenTextarea) return;
+  const k=e.key.toLowerCase(), st={b:'b',i:'i',u:'u'}[k], ta={l:'left',e:'center',r:'right',j:'justify'}[k];
+  if(st){ e.preventDefault(); plTekstAkcija(st); }
+  else if(ta && !e.shiftKey){ e.preventDefault(); plPromeni(o,{textAlign:ta}); plZabelezi(); plTekstTraka(); }
+}, true);
 async function plFont(ime){
   const o=plIz(); if(!o) return;
   await plUcitajFont(ime);

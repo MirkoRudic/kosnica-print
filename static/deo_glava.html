@@ -322,6 +322,17 @@ svg.ik.malo{width:12px;height:12px}
 .alati .mini:hover:not(:disabled){color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
 .alati .mini:disabled{opacity:.35;cursor:default}
 .alati .mono.mini{font-size:12px;min-width:52px}
+/* traka za tekst (1.29.0): kao u Wordu/Canvi — font, veličina, boja, B I U S, poravnanje, prored, razmak slova */
+.tekst-traka{gap:3px;padding:4px 8px;min-height:40px}
+.tekst-traka .crtica{width:1px;height:20px;background:var(--ivica);margin:0 4px}
+.tekst-traka .mini.aktivan{color:var(--naglasak);background:color-mix(in srgb,var(--naglasak) 16%,transparent);border-color:color-mix(in srgb,var(--naglasak) 35%,transparent)}
+.tekst-traka .pl-font-dugme{min-width:150px;max-width:200px;height:30px}
+.tekst-traka .kopije.korak{width:104px}
+.tekst-traka .malo-polje{display:flex;align-items:center;gap:2px;color:var(--prigusen)}
+.tekst-traka .malo-polje .kopije.korak{width:96px}
+.tekst-traka .boja-teksta{position:relative}
+.tekst-traka .boja-teksta i{position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:2px;background:var(--b,#222)}
+.boja-pop{position:fixed;z-index:60;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
 .alati .seg{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
 .alati .seg button{border:none;background:none;color:var(--prigusen);font-size:12.5px;padding:4px 12px;border-radius:7px;cursor:pointer}
 .alati .seg button.aktivan{background:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}

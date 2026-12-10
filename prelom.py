@@ -360,6 +360,23 @@ def _boja_rl(c, h, alfa=1.0, puni=True):
     return True
 
 
+def _crte(c, tekst: str, font: str, vel: float, razmak: float, podvuci: bool, precrtaj: bool, vel_crte: float | None = None):
+    """Podvučeno i precrtano (1.29.0): crta u boji teksta, u koordinatama sa osnovnom linijom na 0 i y nagore."""
+    if not (podvuci or precrtaj) or not tekst:
+        return
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    sirina = stringWidth(tekst, font, vel) + razmak * max(0, len(tekst) - 1)
+    vel = vel_crte or vel                    # razmak između reči: širina je zadata, debljina i visina po slovima
+    c.saveState()
+    c.setStrokeColor(c._fillColorObj)
+    c.setLineWidth(max(0.05, vel * 0.06))
+    if podvuci:
+        c.line(0, -vel * 0.12, sirina, -vel * 0.12)
+    if precrtaj:
+        c.line(0, vel * 0.3, sirina, vel * 0.3)
+    c.restoreState()
+
+
 def _crtaj_objekat(c, o: dict, slika_fn):
     from reportlab.lib.utils import ImageReader
     t = o.get("t")
@@ -412,6 +429,7 @@ def _crtaj_objekat(c, o: dict, slika_fn):
                 continue
             if isinstance(red.get("delovi"), list) and red["delovi"]:
                 # delovi reda (reči i promene stila) sa x koji je izmerio editor: mešani fontovi, veličine, boje, obostrano
+                pre = None                       # prethodni deo: podvučeno/precrtano ide i preko razmaka između reči
                 for d in red["delovi"][:400]:
                     if not isinstance(d, dict) or not d.get("t"):
                         continue
@@ -427,7 +445,18 @@ def _crtaj_objekat(c, o: dict, slika_fn):
                         to.setCharSpace(razmak)
                     to.textOut(str(d["t"]))
                     c.drawText(to)
+                    _crte(c, str(d["t"]), f, v, razmak, bool(d.get("u")), bool(d.get("s")))
                     c.restoreState()
+                    x0 = _broj(d.get("x"), 0, -1e5, 1e5)
+                    if pre and (pre[1] and d.get("u") or pre[2] and d.get("s")) and x0 > pre[0]:
+                        c.saveState()
+                        c.translate(pre[0], float(red.get("y", 0)))
+                        c.scale(1, -1)
+                        _crte(c, " ", f, (x0 - pre[0]) / max(1e-6, stringWidth(" ", f, 1)), 0,
+                              bool(pre[1] and d.get("u")), bool(pre[2] and d.get("s")), vel_crte=v)
+                        c.restoreState()
+                    pre = (x0 + stringWidth(str(d["t"]), f, v) + razmak * max(0, len(str(d["t"])) - 1),
+                           bool(d.get("u")), bool(d.get("s")))
                 continue
             sirina = stringWidth(tekst, ime, vel) + razmak * max(0, len(tekst) - 1)
             por = o.get("poravnanje")
@@ -441,6 +470,7 @@ def _crtaj_objekat(c, o: dict, slika_fn):
                 to.setCharSpace(razmak)
             to.textOut(tekst)
             c.drawText(to)
+            _crte(c, tekst, ime, vel, razmak, bool(o.get("u")), bool(o.get("s")))
             c.restoreState()
     c.restoreState()
 
