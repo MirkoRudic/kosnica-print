@@ -151,6 +151,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Poleđina: mesta se ogledaju levo-desno, okrenut komad ide -90° umesto 90° (okretanje po dužoj ivici).
 - Prelaz Prelom ↔ Šolja (1.23.5): `ucitajEditor` postavi `PL.prelaz` (+ `PL.zeton` za brze klikove), isprazni platno; `plSnimi`/`plZabelezi` ne rade dok traje, `plZameniSrc` odbaci zakasnelu sliku ako se `PL.dok` promenio.
 - Biblioteka: `_sacuvaj_dok` / `_otvori_dok` su zajednički za Prelom i Šolju. Dokument nosi `ime` (fascikla iz koje je otvoren / u koju je sačuvan); `prepisi` menja tu fasciklu. Pre zamene dokumenta (`plPreZamene`) `clearTimeout(tPrelom)`, inače zakazano slanje vrati stari dokument na server. Otvaranje ne duplira slike koje su već u Nedavno (`_ista_u_redu`: isto ime, sadržaj i boja).
+- Zajednički rez (1.27.0): `tabak.zajednicki` → `raspored` računa sa razmakom `-2·napust` (R `g`, `zaj`, `nap`), `pdf_tabaka` seče svaki komad na liniju reza osim spoljnih ivica bloka (`clipPath`), `_marke` uzima `R['g']`; isto `plRaspored` u pregledaču (samo prikaz).
 - Štampa: PDF jednog tabaka → pymupdf 300 dpi → `odstampaj_listove` (kopije = broj tabaka, drajver); A3 kroz `format_papira=8`.
 
 ## Biblioteka — sklanjanje (1.16.0)

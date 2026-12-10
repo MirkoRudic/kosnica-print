@@ -197,3 +197,21 @@ class SenkaTest(unittest.TestCase):
         self.assertLess(tacka(72, 72), 60)      # senka: ivica pravougaonika 70 + 5 mm pomak
         self.assertGreater(tacka(60, 60), 240)  # sam pravougaonik je beo, preko senke
         self.assertGreater(tacka(28, 28), 240)  # levo-gore nema senke
+
+
+class ZajednickiRezTest(unittest.TestCase):
+    """A6 sa napustom 3 mm: odvojeno 2 na A4, zajednički rez 4 (napust samo oko bloka, 1.27.0)."""
+    def test_a6_on_a4(self):
+        import prelom
+        d = prelom.sredi({"format": {"ime": "A6", "w": 105, "h": 148}, "napust": 3,
+                          "tabak": {"papir": "a4", "margina": 0, "razmak": 0, "marke": False}})
+        self.assertEqual(prelom.raspored(d)["n"], 2)
+        d["tabak"]["zajednicki"] = True
+        R = prelom.raspored(d)
+        self.assertEqual(R["n"], 2)                     # 2×105+6 = 216 > 210: ni zajednički ne staje 4 sa napustom
+        d["format"] = {"ime": "x", "w": 100, "h": 140}
+        R = prelom.raspored(d)
+        self.assertEqual(R["n"], 4)                     # 2×100+6 = 206, 2×140+6 = 286
+        self.assertAlmostEqual(R["mesta"][1][0] - R["mesta"][0][0], 100)   # komadi dele liniju reza
+        b = prelom.pdf_tabaka([(R, d, [d] * 4)], lambda *a: None, ["lice"])
+        self.assertTrue(b.startswith(b"%PDF"))

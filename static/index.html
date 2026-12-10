@@ -4539,9 +4539,8 @@ function plStrana(t){
     +'<label class="polje"><span>Visina (mm)</span><input type="number" min="20" max="450" step="1" data-s="h" value="'+f.h+'"></label></div>'
     +'<div class="izbor"><button data-or="u" class="'+(usp?'aktivan':'')+'">Uspravno</button><button data-or="p" class="'+(!usp?'aktivan':'')+'">Položeno</button></div></section>'
     +'<hr class="crta"><section class="grupa"><span class="nalepnica">Pozadina</span>'+plBojice('poz', plBezPozadine(), true)+'</section>'
-    +'<hr class="crta"><section class="grupa"><span class="nalepnica">Ivice (mm)</span><div class="dvoje">'
-    +'<label class="polje"><span>Napust</span><input type="number" min="0" max="10" step="0.5" data-s="napust" value="'+d.napust+'"></label>'
-    +'<label class="polje"><span>Sigurna zona</span><input type="number" min="0" max="20" step="0.5" data-s="sigurno" value="'+d.sigurno+'"></label></div></section>'
+    +'<hr class="crta"><section class="grupa"><div class="dvoje">'
+    +'<label class="polje"><span>Sigurna zona (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="sigurno" value="'+d.sigurno+'"></label></div></section>'
     +(PL.strana==='ledja' && plCv.getObjects().length?'<hr class="crta"><button class="sporedno" id="pl-bez-ledja">Obriši poleđinu</button>':'');
 }
 async function plPreformatiraj(w, h, ime){
@@ -4566,6 +4565,7 @@ function plPoljeStrane(i, kraj){
   if(!k) return;
   if(k==='vodice'){ d.vodice=i.checked; plCv.requestRenderAll(); plSnimi(); return; }
   if(k==='marke'){ d.tabak.marke=i.checked; plSnimi(); if(kraj) plPanel(); return; }
+  if(k==='zajednicki'){ d.tabak.zajednicki=i.checked; plSnimi(); plPanel(); return; }
   const v=parseFloat(String(i.value).replace(',','.')); if(isNaN(v) || v<0 || !kraj) return;
   if(k==='w' || k==='h'){ if(v>=20) plPreformatiraj(k==='w'?v:d.format.w, k==='h'?v:d.format.h, 'Ručno'); return; }
   if(k==='napust'){ const dd=(v-d.napust)*PL_K; plPomeriSve(dd);
@@ -4573,20 +4573,21 @@ function plPoljeStrane(i, kraj){
     (ds.fabric&&ds.fabric.objects||[]).forEach(o=>{ o.left+=dd; o.top+=dd; });
     (ds.scena.objekti||[]).forEach(o=>{ o.cx+=dd/PL_K; o.cy+=dd/PL_K; });
     d.napust=v;
-    plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plZabelezi(); plSnimi(); plOpis(); return; }
+    plCv.setDimensions({width:plW(), height:plH()}); plUklopi(); plZabelezi(); plSnimi(); plOpis(); if(PL.tab==='tabak') plPanel(); return; }
   if(k==='sigurno'){ d.sigurno=v; plCv.requestRenderAll(); plLenjir(); plSnimi(); return; }
   if(['kolicina','razmak','margina'].includes(k)){ d.tabak[k]= k==='kolicina'?Math.max(1,Math.round(v)):v; plSnimi(); plPanel(); }
 }
 
 /* ---------- kartica Tabak (raspored računa i server; ovo je samo prikaz) ---------- */
 function plRaspored(){
-  const d=PL.dok, P=PL.papiri.find(p=>p.id===d.tabak.papir)||PL.papiri[0], g=d.tabak.razmak, m=d.tabak.margina, n=d.napust;
+  const d=PL.dok, P=PL.papiri.find(p=>p.id===d.tabak.papir)||PL.papiri[0], n=d.napust, m=d.tabak.margina;
+  const g=d.tabak.zajednicki ? -2*n : d.tabak.razmak;      // zajednički rez: komadi dele liniju reza (kao prelom.raspored)
   const w=d.format.w+2*n, h=d.format.h+2*n, rub=d.tabak.marke?5:0; let R=null;
   for(const [pw,ph] of [[P.w,P.h],[P.h,P.w]]) for(const rot of [false,true]){
     const a=rot?h:w, b=rot?w:h, k=Math.floor((pw-2*m-2*rub+g)/(a+g)), r=Math.floor((ph-2*m-2*rub+g)/(b+g));
     if(k>0 && r>0 && (!R || k*r>R.n)) R={pw,ph,rot,k,r,a,b,n:k*r};
   }
-  if(R){ R.ox=(R.pw-(R.k*R.a+(R.k-1)*g))/2; R.oy=(R.ph-(R.r*R.b+(R.r-1)*g))/2; R.tabaka=Math.ceil(d.tabak.kolicina/R.n); }
+  if(R){ R.g=g; R.ox=(R.pw-(R.k*R.a+(R.k-1)*g))/2; R.oy=(R.ph-(R.r*R.b+(R.r-1)*g))/2; R.tabaka=Math.ceil(d.tabak.kolicina/R.n); }
   return R;
 }
 async function plTabak(t){
@@ -4596,7 +4597,7 @@ async function plTabak(t){
   if(R){
     let el='', mk='';
     for(let i=0;i<R.k;i++) for(let j=0;j<R.r;j++){
-      const x=R.ox+i*(R.a+d.tabak.razmak), y=R.oy+j*(R.b+d.tabak.razmak);
+      const x=R.ox+i*(R.a+R.g), y=R.oy+j*(R.b+R.g);
       el+= R.rot ? '<image href="'+src+'" width="'+R.b+'" height="'+R.a+'" preserveAspectRatio="none" transform="translate('+(x+R.a)+' '+y+') rotate(90)"/>'
                  : '<image href="'+src+'" x="'+x+'" y="'+y+'" width="'+R.a+'" height="'+R.b+'" preserveAspectRatio="none"/>';
     }
@@ -4610,8 +4611,10 @@ async function plTabak(t){
     +'<div class="red"><span>Tabaka</span><b class="mono">'+(R?R.tabaka:'—')+(obe?' × 2 strane':'')+'</b></div>'
     +(P && !P.stampa?'<span class="pl-sitno">'+P.ime+' ide samo u PDF (štamparija).</span>':'')+'</section>'
     +'<hr class="crta"><section class="grupa"><div class="dvoje">'
-    +'<label class="polje"><span>Razmak (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="razmak" value="'+d.tabak.razmak+'"></label>'
+    +'<label class="polje"><span>Napust (mm)</span><input type="number" min="0" max="10" step="0.5" data-s="napust" value="'+d.napust+'"></label>'
     +'<label class="polje"><span>Margina (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="margina" value="'+d.tabak.margina+'"></label></div>'
+    +'<label class="cek"><input type="checkbox" data-s="zajednicki" '+(d.tabak.zajednicki?'checked':'')+'> Zajednički rez</label>'
+    +(d.tabak.zajednicki?'':'<div class="dvoje"><label class="polje"><span>Razmak (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="razmak" value="'+d.tabak.razmak+'"></label></div>')
     +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label></section>'
     +'<section class="grupa" id="pl-provera"></section>';
   plSnimi(true);

@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.26.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.27.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 10.12 (1.27.0): Prelom — napust prešao u karticu Tabak; „Zajednički rez“ (komadi dele liniju reza, napust samo oko bloka; PDF seče unutrašnji napust). A6 na A4 i dalje staje 2 sa bilo kojim napustom (2 × 105 = 210 je cela širina A4); 4 samo sa napustom 0.
 - 10.12 (1.26.1): okvir izabranog elementa vidi se i van strane; boje linija bez ponavljanja (rez crvena, sredina/magnet cijan, izbor ljubičasta).
 - 10.12 (1.26.0): Brendovi na vrhu Biblioteke (zajednička fascikla, Podešavanja → Biblioteka; Ožiljak sa pozadinama i paternima po brend buku iz simulacije Preloma; u editoru pozadina pokriva stranu, patern se popločava u pravoj veličini); drvo: Ovaj računar / Desktop / My Drive sa providnom zvezdicom, omiljena se ispod crte ne ponavlja, prazna fascikla ima strelicu nadole. Nije probano na Windows-u: My Drive (traži `X:\My Drive`), prvo pravljenje fascikle u Documents.
 - 10.12 (1.25.3): makaze u Prelomu i Šolji stoje na liniji reza (crtaju se u sloju lenjira, i kad je linija na ivici platna).

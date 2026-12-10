@@ -108,7 +108,8 @@ def sredi(d: dict | None) -> dict:
                   "kolicina": int(_broj(t.get("kolicina"), pt["kolicina"], 1, 9999)),
                   "razmak": _broj(t.get("razmak"), pt["razmak"], 0, 20),
                   "margina": _broj(t.get("margina"), pt["margina"], 0, 20),
-                  "marke": bool(t.get("marke", True))},
+                  "marke": bool(t.get("marke", True)),
+                  "zajednicki": bool(t.get("zajednicki", False))},   # komadi se dodiruju, napust samo spolja (1.27.0)
     }
 
 
@@ -129,7 +130,9 @@ def raspored(d: dict) -> dict | None:
     u kartici Tabak (samo za prikaz) - ovde je merodavno.
     """
     P, t = papir(d["tabak"]["papir"]), d["tabak"]
-    g, m, n = t["razmak"], t["margina"], d["napust"]
+    m, n = t["margina"], d["napust"]
+    zaj = bool(t.get("zajednicki"))
+    g = -2 * n if zaj else t["razmak"]        # zajednički rez: susedni komadi dele liniju reza, napust se preklapa
     w, h = d["format"]["w"] + 2 * n, d["format"]["h"] + 2 * n
     rub = (ZAZOR + MARKA) if t["marke"] else 0.0
     najbolja = None
@@ -140,7 +143,7 @@ def raspored(d: dict) -> dict | None:
             k, r = int((uw + g) // (a + g)), int((uh + g) // (b + g))
             if k <= 0 or r <= 0:
                 continue
-            o = {"pw": pw, "ph": ph, "rot": rot, "k": k, "r": r, "a": a, "b": b, "n": k * r}
+            o = {"pw": pw, "ph": ph, "rot": rot, "k": k, "r": r, "a": a, "b": b, "n": k * r, "g": g, "zaj": zaj, "nap": n}
             if najbolja is None or o["n"] > najbolja["n"]:
                 najbolja = o
     if not najbolja:
@@ -477,7 +480,7 @@ def crtaj_stranu(c, d: dict, strana: str, slika_fn):
 
 def _marke(c, R, d):
     n = d["napust"]
-    g = d["tabak"]["razmak"]
+    g = R.get("g", d["tabak"]["razmak"])
     gx = R["ox"] + R["k"] * R["a"] + (R["k"] - 1) * g
     gy = R["oy"] + R["r"] * R["b"] + (R["r"] - 1) * g
     c.setStrokeColorRGB(0, 0, 0)
@@ -495,8 +498,8 @@ def _marke(c, R, d):
 
 
 def _kljuc_rasporeda(d: dict) -> tuple:
-    return (d["format"]["w"], d["format"]["h"], d["napust"],
-            d["tabak"]["papir"], d["tabak"]["razmak"], d["tabak"]["margina"], d["tabak"]["marke"])
+    return (d["format"]["w"], d["format"]["h"], d["napust"], d["tabak"]["papir"], d["tabak"]["razmak"],
+            d["tabak"]["margina"], d["tabak"]["marke"], bool(d["tabak"].get("zajednicki")))
 
 
 def tabaci(stavke: list, popuni: bool = False) -> list:
@@ -564,10 +567,17 @@ def pdf_tabaka(listovi: list, slika_fn, strane: list[str] | None = None) -> byte
             c.saveState()
             c.translate(0, R["ph"] * mm)
             c.scale(mm, -mm)                            # mm, y nadole, kao u pregledaču
-            for (x, y), ime in zip(R["mesta"], imena):
+            for idx, ((x, y), ime) in enumerate(zip(R["mesta"], imena)):
                 c.saveState()
                 if s == "ledja":
                     x = R["pw"] - x - R["a"]
+                if R.get("zaj") and R.get("nap"):       # zajednički rez: napust ostaje samo na spoljnim ivicama bloka
+                    n, i, j = R["nap"], idx % R["k"], idx // R["k"]
+                    if s == "ledja":
+                        i = R["k"] - 1 - i
+                    x0, x1 = x + (0 if i == 0 else n), x + R["a"] - (0 if i == R["k"] - 1 else n)
+                    y0, y1 = y + (0 if j == 0 else n), y + R["b"] - (0 if j == R["r"] - 1 else n)
+                    p = c.beginPath(); p.rect(x0, y0, x1 - x0, y1 - y0); c.clipPath(p, stroke=0, fill=0)
                 if not R["rot"]:
                     c.translate(x, y)
                 elif s == "ledja":
