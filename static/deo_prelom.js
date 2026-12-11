@@ -1038,14 +1038,22 @@ async function plOtvori(put){
   await povuci(); crtajRed(); await plPostaviStranu('lice', true);
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
 }
-$('#pl-nova').onclick=async ()=>{
-  if(PL.menja>=0) await plKrajIzmene(false);
-  if(!await plPreZamene()) return;
+async function plPrazanEditor(){   // prazna priprema, bez pitanja (1.31.1: posle izbacivanja stavke koja je otvorena)
   const d=PL.dok, prazna=()=>({scena:{pozadina:'#FFFFFF', objekti:[]}, fabric:null});
   PL.dok={...d, ime:'', strane:{lice:prazna(), ledja:prazna()}, tabak:{...d.tabak, kolicina:1}};
   delete PL.dok.stari;
   PL.undo={}; PL.redo={}; PL.izm[PL.mod]=false; $('#pl-kop').value=1;
-  clearTimeout(tPrelom); await plPostaviStranu('lice', true); await plSnimi(true);
+  clearTimeout(tPrelom); await plPostaviStranu('lice', true); plDugmad(); await plSnimi(true);
+}
+async function plIzbaciOtvorenu(){   // stavka korpe koja je u editoru: izbaci je i ostavi prazan editor (1.31.1)
+  const i=PL.menja; if(i<0) return;
+  KORPA.splice(i,1); PL.menja=-1; PL.pre=null;
+  await sacuvajKorpu(); await plPrazanEditor();
+}
+$('#pl-nova').onclick=async ()=>{
+  if(PL.menja>=0) await plKrajIzmene(false);
+  if(!await plPreZamene()) return;
+  await plPrazanEditor();
 };
 /* komada pored Štampaj, kao u svim delovima (Prelom: količina iz dokumenta) */
 function plKopije(n){ n=Math.max(1,Math.min(999,Math.round(+n)||1)); $('#pl-kop').value=n;

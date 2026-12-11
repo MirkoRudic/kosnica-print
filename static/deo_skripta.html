@@ -890,7 +890,7 @@ function meniKorpe(e, i, menja){
     ['', 'Jedan komad manje', ()=>{ x.kom=Math.max(1,(x.kom||1)-1); sacuvajKorpu(); }, {disabled:(x.kom||1)<=1}], '-',
     ['', 'Na početak korpe', ()=>{ KORPA.splice(i,1); KORPA.unshift(x); sacuvajKorpu(); }, {disabled:i===0||menja>=0}],
     ['', 'Na kraj korpe', ()=>{ KORPA.splice(i,1); KORPA.push(x); sacuvajKorpu(); }, {disabled:i===KORPA.length-1||menja>=0}], '-',
-    [ikona('i-x'), 'Izbaci iz korpe', ()=>{ KORPA.splice(i,1); sacuvajKorpu(); }, {danger:true, disabled:i===menja||menja>=0}]]);
+    [ikona('i-x'), 'Izbaci iz korpe', ()=>{ if(i===menja) return plIzbaciOtvorenu(); KORPA.splice(i,1); sacuvajKorpu(); }, {danger:true, disabled:menja>=0&&i!==menja}]]);
 }
 async function sacuvajIzKorpe(x){   // 1.31.0: stavka Preloma/Šolje iz korpe ide u finale kao priprema
   const odg=await pitajNaziv(nazivStavke(x), null, 'priprema'); if(!odg) return;
@@ -1761,7 +1761,7 @@ function crtajKorpu(){
       +(x.kom>1?'<span class="mono kom">× '+x.kom+'</span>':'')
       +'<button class="x" aria-label="Izbaci iz korpe">'+ikona('i-x')+'</button>';
     r.onclick=e=>{
-      if(e.target.closest('.x')){ e.stopPropagation(); if(i===menja) return; KORPA.splice(i,1); if(menja>i) PL.menja--; sacuvajKorpu(); return; }
+      if(e.target.closest('.x')){ e.stopPropagation(); if(i===menja) return plIzbaciOtvorenu(); KORPA.splice(i,1); if(menja>i) PL.menja--; sacuvajKorpu(); return; }
       otvoriIzKorpe(i);
     };
     r.oncontextmenu=e=> meniKorpe(e, i, menja);
@@ -1773,11 +1773,12 @@ function crtajKorpu(){
     l.append(r);
   });
   if(!KORPA.length) l.innerHTML='<div class="poruka" style="padding:3px 6px">prazna</div>';
-  $('#korpa-isprazni').hidden=!KORPA.length || menja>=0;
+  $('#korpa-isprazni').hidden=!KORPA.length;
   const t=tekuca(); $('#dugme-stampaj').disabled=!(t || KORPA.length);
 }
 $('#korpa-isprazni').onclick=async ()=>{
   if(!await potvrdi('Da li sigurno želiš da isprazniš korpu?','Korpa','Isprazni')) return;
+  if(typeof PL!=='undefined' && PL.menja>=0){ KORPA=[]; PL.menja=-1; PL.pre=null; await sacuvajKorpu(); await plPrazanEditor(); return; }   // 1.31.1
   KORPA=[]; sacuvajKorpu();
 };
 function otvoriIzKorpe(i){

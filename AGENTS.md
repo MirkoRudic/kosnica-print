@@ -121,6 +121,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Posao: `izvor = ova | korpa | deo` (+ `od`, `do`, `kom`); server `_posao(t, modul)` → (stavke, popuni). `ova` popunjava tabake (`popuni=True`), korpa se pakuje redom (`prelom.tabaci`, `solja.tabaci`, `_printer_listovi(redom=True)`).
 - Jedan prozor `#dij-stampa`: `posao()`, `idsPosla()`, `osveziSazetak()`; „Sačuvaj kao PDF“ (`#stampa-pdf`) šalje isti posao na `/pdf` rute. Editor štampa kroz `plStampajPosao`.
 - Iz korpe u biblioteku (1.31.0): `meniKorpe` → `sacuvajIzKorpe(x)` (samo stavke sa `dok`) šalje `dok` na `/api/solja|prelom/sacuvaj`; ruta bez `dok` čuva tekući dokument kao pre.
+- Izbacivanje stavke koja je u editoru (1.31.1): `plIzbaciOtvorenu` (splice, `PL.menja=-1`, `PL.pre=null`) → `plPrazanEditor` (isto što Nova, bez pitanja).
 - Brojač: tekst sa `brojac:true`; „Dodaj u korpu“ sa N pravi N snimaka sa brojevima redom.
 - Nova slika dobija `NEUTRALNO` u `_upisi` (svi delovi).
 
