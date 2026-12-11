@@ -884,12 +884,19 @@ function meniKorpe(e, i, menja){
   appwin.menu(e, [
     ['', 'Preimenuj…', async ()=>{ const n=await pitajNaziv(nazivStavke(x), null, 'Preimenuj'); if(n){ x.naziv=n; x.preimenovana=true; sacuvajKorpu(); } }],
     ['', 'Otvori', ()=> otvoriIzKorpe(i), {disabled:menja>=0}],
+    x.dok ? [ikona('i-sacuvaj'), 'Sačuvaj u biblioteku…', ()=> sacuvajIzKorpe(x)] : '',
     ['', 'Dupliraj stavku', ()=>{ KORPA.splice(i+1,0,{...JSON.parse(JSON.stringify(x)), id:uid()}); sacuvajKorpu(); }, {disabled:menja>=0}],
     ['', 'Jedan komad više', ()=>{ x.kom=(x.kom||1)+1; sacuvajKorpu(); }],
     ['', 'Jedan komad manje', ()=>{ x.kom=Math.max(1,(x.kom||1)-1); sacuvajKorpu(); }, {disabled:(x.kom||1)<=1}], '-',
     ['', 'Na početak korpe', ()=>{ KORPA.splice(i,1); KORPA.unshift(x); sacuvajKorpu(); }, {disabled:i===0||menja>=0}],
     ['', 'Na kraj korpe', ()=>{ KORPA.splice(i,1); KORPA.push(x); sacuvajKorpu(); }, {disabled:i===KORPA.length-1||menja>=0}], '-',
     [ikona('i-x'), 'Izbaci iz korpe', ()=>{ KORPA.splice(i,1); sacuvajKorpu(); }, {danger:true, disabled:i===menja||menja>=0}]]);
+}
+async function sacuvajIzKorpe(x){   // 1.31.0: stavka Preloma/Šolje iz korpe ide u finale kao priprema
+  const odg=await pitajNaziv(nazivStavke(x), null, 'priprema'); if(!odg) return;
+  const r=await JSONP(MODUL==='solja'?'/api/solja/sacuvaj':'/api/prelom/sacuvaj', {naziv:odg.naziv, prepisi:odg.prepisi, projekat:odg.projekat, dok:x.dok});
+  if(!r.ok){ poruka(r.poruka||'Priprema nije sačuvana.'); return; }
+  oznaciUBiblioteci(r.fascikla, odg.projekat);
 }
 function spustiIzNedavno(sid, e){
   const s=RED.find(q=>q.id===sid); if(!s) return;

@@ -2768,7 +2768,7 @@ def solja_kontrolni():
 def solja_sacuvaj():
     """Šolja u biblioteku: fascikla sa solja.json, slikama i pregledom; otvara se klikom u Biblioteci."""
     t = request.get_json(force=True, silent=True) or {}
-    dok = _solja_dizajn()
+    dok = solja.sredi(t["dok"]) if isinstance(t.get("dok"), dict) else _solja_dizajn()   # `dok`: stavka iz korpe (1.31.0)
     return _sacuvaj_dok(dok, _koren("solja"), t.get("naziv") or "Šolja", "solja.json",
                         lambda: solja.papir(dok, _obojena, 60), t.get("prepisi"))
 
@@ -3151,7 +3151,7 @@ def prelom_stampaj():
 def prelom_sacuvaj():
     """Prelom u biblioteku: fascikla sa prelom.json, slikama i pregledom lica."""
     t = request.get_json(force=True, silent=True) or {}
-    dok = _prelom_dok()
+    dok = prelom.sredi(t["dok"]) if isinstance(t.get("dok"), dict) else _prelom_dok()   # `dok`: stavka iz korpe (1.31.0)
     return _sacuvaj_dok(dok, _koren("prelom"), t.get("naziv") or "Prelom", "prelom.json",
                         lambda: prelom.iscrtaj(prelom.pdf_komada(dok, _prelom_slika), 50)[0], t.get("prepisi"))
 

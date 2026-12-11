@@ -109,6 +109,13 @@ class RuteTest(unittest.TestCase):
         self.assertIn(el[0]["sid"], self.s.SLIKE)
         self.assertEqual(el[0]["sid"], sid)   # ista slika je već u Nedavno: bez duplikata (1.9.1)
         self.assertEqual(r["dok"]["strane"]["lice"]["fabric"]["objects"][0]["sid"], el[0]["sid"])
+        # iz korpe (1.31.0): snimak dokumenta ide u biblioteku, tekući dokument se ne dira
+        snimak = r["dok"]
+        self.c.post("/api/solja", json={"dok": {}}, headers=S)
+        f2 = self.c.post("/api/solja/sacuvaj", json={"naziv": "Iz korpe", "projekat": "Klijent", "dok": snimak},
+                         headers=S).get_json()["fascikla"]
+        r2 = self.c.post("/api/solja/otvori", json={"put": "Klijent/" + f2}, headers=S).get_json()
+        self.assertEqual(len(r2["dok"]["strane"]["lice"]["scena"]["objekti"]), 1)
         import shutil
         shutil.rmtree(os.path.join(koren["koren"], "Klijent"))
 
