@@ -1858,7 +1858,7 @@ function idsPosla(p){    // Ramić i Printer: slike redom, svaka onoliko puta ko
 async function otvoriStampu(){
   const ed=ED(), sol=MODUL==='solja';
   if(ed){ plSnimi(false); await plSnimi(true); }
-  const imaOva = ed ? plImaSadrzaj() : !!tekuca();
+  const imaOva = ed ? (plImaSadrzaj() && PL.menja<0) : !!tekuca();   // otvorena stavka korpe nije na serveru: štampa se korpa
   if(!imaOva && !KORPA.length) return;
   const o=$('#s-opseg'); o.innerHTML='';
   const nOva = ed ? (+$('#pl-kop').value||1) : (+$('#kop-broj').value||1);

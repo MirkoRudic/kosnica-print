@@ -241,7 +241,7 @@ function plDugmad(){
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
   $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
-  $('#pl-stampaj').disabled=(prazno && !KORPA.length) || PL.menja>=0;
+  $('#pl-stampaj').disabled=(prazno && !KORPA.length);   // 1.31.3: štampa i dok je otvorena stavka iz korpe
 }
 function plImaSadrzaj(){
   const druga=PL.strana==='lice'?'ledja':'lice';
@@ -1002,7 +1002,7 @@ $('#pl-korpa').onclick=()=>{
   if(PL.menja>=0){   // 1.31.2: otvorena stavka korpe ostaje kakva je bila, izmena ide kao nova stavka i ona je sad otvorena
     const dok=plKlon(PL.dok);
     KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok});
-    PL.menja=KORPA.length-1; sacuvajKorpu(); crtajKorpu(); plDugmad(); return;
+    PL.menja=KORPA.length-1; sacuvajKorpu(); crtajKorpu(); plTrakaIzmene(); plDugmad(); return;
   }
   const naziv=osnova;
   if(!br){ const dok=plKlon(PL.dok); KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok}); }

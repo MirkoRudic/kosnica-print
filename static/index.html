@@ -3364,7 +3364,7 @@ function idsPosla(p){    // Ramić i Printer: slike redom, svaka onoliko puta ko
 async function otvoriStampu(){
   const ed=ED(), sol=MODUL==='solja';
   if(ed){ plSnimi(false); await plSnimi(true); }
-  const imaOva = ed ? plImaSadrzaj() : !!tekuca();
+  const imaOva = ed ? (plImaSadrzaj() && PL.menja<0) : !!tekuca();   // otvorena stavka korpe nije na serveru: štampa se korpa
   if(!imaOva && !KORPA.length) return;
   const o=$('#s-opseg'); o.innerHTML='';
   const nOva = ed ? (+$('#pl-kop').value||1) : (+$('#kop-broj').value||1);
@@ -4263,7 +4263,7 @@ function plDugmad(){
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
   $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
-  $('#pl-stampaj').disabled=(prazno && !KORPA.length) || PL.menja>=0;
+  $('#pl-stampaj').disabled=(prazno && !KORPA.length);   // 1.31.3: štampa i dok je otvorena stavka iz korpe
 }
 function plImaSadrzaj(){
   const druga=PL.strana==='lice'?'ledja':'lice';
@@ -5024,7 +5024,7 @@ $('#pl-korpa').onclick=()=>{
   if(PL.menja>=0){   // 1.31.2: otvorena stavka korpe ostaje kakva je bila, izmena ide kao nova stavka i ona je sad otvorena
     const dok=plKlon(PL.dok);
     KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok});
-    PL.menja=KORPA.length-1; sacuvajKorpu(); crtajKorpu(); plDugmad(); return;
+    PL.menja=KORPA.length-1; sacuvajKorpu(); crtajKorpu(); plTrakaIzmene(); plDugmad(); return;
   }
   const naziv=osnova;
   if(!br){ const dok=plKlon(PL.dok); KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok}); }
