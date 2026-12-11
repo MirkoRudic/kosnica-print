@@ -374,6 +374,40 @@ _SACUVAJ = ("PaperSize", "PaperWidth", "PaperLength", "Orientation", "PrintQuali
 
 def zapamti_podesavanja(ime: str) -> dict | None:
     """
+    1.31.5: Epsonov prozor se otvara u ZASEBNOM procesu. Pozvan iz Flask niti sa prozorom
+    aplikacije kao vlasnikom (WebView2 je u drugoj niti) prozor je zaključavao/rušio celu app.
+    """
+    import subprocess, sys
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)   # ASFW_ANY: dečji proces sme da izađe napred
+    except Exception:
+        pass
+    import tempfile
+    fd, put = tempfile.mkstemp(suffix=".json", prefix="kp_drajver_")   # pythonw nema stdout: rezultat ide u fajl
+    os.close(fd)
+    try:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--zapamti", ime, put],
+                           timeout=600, cwd=os.path.dirname(os.path.abspath(__file__)),
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        with open(put, "r", encoding="utf-8") as f:
+            tekst = f.read().strip()
+        if r.returncode != 0 or not tekst:
+            raise RuntimeError("Epsonov prozor nije uspeo (kod %s)" % r.returncode)
+        z = json.loads(tekst)
+        if isinstance(z, dict) and z.get("greska"):
+            raise RuntimeError(z["greska"])
+        return z or None
+    finally:
+        try:
+            os.remove(put)
+        except OSError:
+            pass
+
+
+def _zapamti_u_procesu(ime: str) -> dict | None:
+    """
     Otvori Epsonov prozor „Preferences“ (Mirko izabere preset „Šolja A4“: ogledalo, High,
     bez korekcije boja) i zapamti CEO DEVMODE, i privatni deo drajvera u kom su ogledalo i boje.
     Iz koda se ti delovi ne mogu nametnuti, a ovako se samo ponove. None = Odustani.
@@ -382,7 +416,7 @@ def zapamti_podesavanja(ime: str) -> dict | None:
     h = _otvori(ime)
     try:
         dm = win32print.GetPrinter(h, 2)["pDevMode"]
-        r = win32print.DocumentProperties(win32gui.GetForegroundWindow(), h, ime, dm, dm,
+        r = win32print.DocumentProperties(0, h, ime, dm, dm,           # bez vlasnika: zaseban proces
                                           win32con.DM_IN_PROMPT | win32con.DM_IN_BUFFER
                                           | win32con.DM_OUT_BUFFER)
         if r != 1:                             # IDOK
@@ -539,3 +573,14 @@ def odstampaj_kontrolni(ram, t, faktor=1.0, stampac=None, probno=False,
     l.kraj_strane()
     l.zavrsi()
     return izv
+
+
+if __name__ == "__main__":                       # pythonw stampa_win.py --zapamti <štampač> <izlaz.json>
+    import sys
+    if len(sys.argv) == 4 and sys.argv[1] == "--zapamti":
+        try:
+            rez = _zapamti_u_procesu(sys.argv[2])
+        except Exception as e:
+            rez = {"greska": str(e)}
+        with open(sys.argv[3], "w", encoding="utf-8") as f:
+            json.dump(rez, f)

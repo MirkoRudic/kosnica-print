@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.31.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.31.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 11.12 (1.31.5): Epsonov prozor za preset šolje se otvara u zasebnom procesu — iz Flask niti sa prozorom app kao vlasnikom zamrznuo je app na računaru u radionici.
 - 11.12 (1.31.4): u prozoru Pre štampe (Šolja) dugme „Podesi drajver šolje…“ kad drajver nije zapamćen.
 - 11.12 (1.31.3): Štampaj radi i dok je otvorena stavka iz korpe; traka „Menjaš stavku“ prati novu stavku posle Dodaj u korpu.
 - 11.12 (1.31.2): „Dodaj u korpu“ radi i dok je otvorena stavka iz korpe (izmena ide kao nova stavka, stara ostaje); ime stavke dobija tekst po kome se razlikuje od prethodne iste pripreme („Šolja · 17“).

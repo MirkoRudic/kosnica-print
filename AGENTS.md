@@ -137,6 +137,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 ## Šolja — zamke
 
+- `zapamti_podesavanja` (1.31.5) pokreće `pythonw stampa_win.py --zapamti <štampač> <izlaz.json>` (`_zapamti_u_procesu`, `DocumentProperties` bez vlasnika, `AllowSetForegroundWindow(-1)` pre toga). Ne zvati Epsonov prozor iz Flask niti sa `GetForegroundWindow()` kao vlasnikom — zamrzne/sruši app.
 - Ogledalo i boje za sublimaciju su u **privatnom delu DEVMODE-a** Epsona i ne mogu se nametnuti iz koda: `stampa_win.zapamti_podesavanja` (DocumentProperties sa DM_IN_PROMPT) pamti javna polja + `DriverData` (base64) u `profili.json` → `solja.drajver`; `devmode_iz` ih vraća. Druga verzija drajvera (druga dužina `DriverData`) → samo javni deo; tada ponovo zapamtiti.
 - `_je_solja_stampac`: Ramić, Printer i kontrolni list odbijaju štampač za šolje. Prepoznavanje po imenu je „L8050“, ne „8050“ (L18050 je Ramićev).
 - Od 1.8.1 Šolja nema svoj crtač: isti editor, scena i `prelom.crtaj_stranu` kao Prelom. Rute `/api/solja*` nose `dok` (ne `dizajn`).
