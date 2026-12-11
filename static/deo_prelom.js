@@ -240,7 +240,7 @@ async function plVrati(iz, u){
 function plDugmad(){
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno || PL.menja>=0;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length) || PL.menja>=0;
 }
 function plImaSadrzaj(){
@@ -980,12 +980,32 @@ function plNazivStavke(){
   const sl=plCv.getObjects().find(o=>o.type==='image' && o.ime);
   return sl ? sl.ime : (plSol()?'Šolja':PL.dok.format.ime);
 }
+function plTekstovi(dok){   // tekstovi obe strane (za ime stavke u korpi)
+  const t=[]; ['lice','ledja'].forEach(s=>((dok.strane[s].fabric||{}).objects||[]).forEach(o=>{ if(o.text) t.push(o.text.replace(/\s+/g,' ').trim()); }));
+  return t;
+}
+function plRazlika(a, b){ const u=new Set(plTekstovi(b)); const r=plTekstovi(a).find(x=>x && !u.has(x)); return r ? (r.length>24 ? r.slice(0,23)+'…' : r) : ''; }
+function plDodajUKorpu(osnova, dok){   // 1.31.2: ime nosi ono po čemu se razlikuje od prethodne stavke iste pripreme
+  const pre=[...KORPA].reverse().find(x=>x.osnova===osnova && x.dok);
+  let naziv=osnova;
+  if(pre){
+    const r=plRazlika(dok, pre.dok); if(r) naziv=osnova+' · '+r;
+    if(!pre.preimenovana && pre.naziv===osnova){ const r0=plRazlika(pre.dok, dok); if(r0) pre.naziv=osnova+' · '+r0; }
+  }
+  if(KORPA.some(x=>x.naziv===naziv)){ let k=2; while(KORPA.some(x=>x.naziv===naziv+' ('+k+')')) k++; naziv+=' ('+k+')'; }
+  return naziv;
+}
 $('#pl-korpa').onclick=()=>{
-  if(PL.menja>=0) return;
   const n=Math.max(1,+$('#pl-kop').value||1), br=plCv.getObjects().find(o=>o.brojac && /\d/.test(o.text||''));
   plSnimi(false);
-  const naziv=plNazivStavke();
-  if(!br) KORPA.push({id:uid(), kom:n, naziv, dok:plKlon(PL.dok)});
+  const osnova=plNazivStavke();
+  if(PL.menja>=0){   // 1.31.2: otvorena stavka korpe ostaje kakva je bila, izmena ide kao nova stavka i ona je sad otvorena
+    const dok=plKlon(PL.dok);
+    KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok});
+    PL.menja=KORPA.length-1; sacuvajKorpu(); crtajKorpu(); plDugmad(); return;
+  }
+  const naziv=osnova;
+  if(!br){ const dok=plKlon(PL.dok); KORPA.push({id:uid(), kom:n, osnova, naziv:plDodajUKorpu(osnova, dok), dok}); }
   else {                                  // brojač: svaki komad je svoja stavka sa svojim brojem
     const m=br.text.match(/\d+/), sirina=m[0].length, start=parseInt(m[0],10), fmt=v=>String(v).padStart(sirina,'0');
     for(let i=0;i<n;i++){

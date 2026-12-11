@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.31.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.31.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 11.12 (1.31.2): „Dodaj u korpu“ radi i dok je otvorena stavka iz korpe (izmena ide kao nova stavka, stara ostaje); ime stavke dobija tekst po kome se razlikuje od prethodne iste pripreme („Šolja · 17“).
 - 11.12 (1.31.1): stavka korpe koja je otvorena u editoru može da se izbaci (i „Isprazni“ radi tada); editor ostaje prazan.
 - 11.12 (1.31.0): desni klik na stavku korpe Šolje/Preloma → „Sačuvaj u biblioteku…“ (projekat i naziv), tekući dizajn se ne dira.
 - 10.12 (1.30.9): Podešavanja se pri otvaranju čitaju sa servera. Na računaru u radionici uključeno „Poleđina izlazi naopako“ (L18050, flajer LimuNada izašao naopako).
