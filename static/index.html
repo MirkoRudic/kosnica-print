@@ -1257,6 +1257,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
       <div><span>Tabaka</span><b id="s-tabaka">—</b></div>
     </div>
     <p class="poruka" id="s-poruka"></p>
+    <button class="sporedno" id="s-drajver" hidden>Podesi drajver šolje…</button>
   </div>
   <div class="dij-dno">
     <button class="sporedno" id="stampa-pdf" style="margin-right:auto">Sačuvaj kao PDF</button>
@@ -3392,7 +3393,7 @@ async function otvoriStampu(){
 }
 async function osveziSazetak(){
   const p=posao(), ok=!!(STAMPAC && STAMPAC.ok), q='izvor='+p.izvor+'&kom='+p.kom+'&od='+p.od+'&do='+p.do;
-  let poruke=[], dozvoli=ok, komada=0, listova='', src='';
+  let poruke=[], dozvoli=ok, komada=0, listova='', src='', drajver=false;
   $('#s-oddo').hidden = p.izvor!=='deo';
   if(!ok) poruke.push('Štampa nije dostupna na ovoj mašini — sačuvaj kao PDF.');
   if(MODUL==='ramic'){
@@ -3421,7 +3422,7 @@ async function osveziSazetak(){
     komada=r.komada; listova=r.tabaka;
     src='/api/solja/pregled?'+q+'&t='+Date.now();
     if(ok && !(PL.sol && PL.sol.drajver)){
-      poruke.push('Prvo u Podešavanja → Šolja → Štampač klikni „Zapamti podešavanja drajvera…“ i izaberi preset Šolja A4.'); dozvoli=false; }
+      poruke.push('Drajver još ne zna ogledalo i boje za sublimaciju: klikni „Podesi drajver šolje…“ i izaberi preset Šolja A4.'); dozvoli=false; drajver=true; }
   }
   if(!komada) dozvoli=false;
   const ova=$('#s-opseg option[value=ova]');
@@ -3431,7 +3432,16 @@ async function osveziSazetak(){
   if(src) $('#pregled-stampe').src=src;
   $('#s-poruka').textContent=poruke.join('\n');
   $('#stampa-potvrdi').disabled=!dozvoli; $('#stampa-pdf').disabled=!komada;
+  $('#s-drajver').hidden=!drajver;
 }
+$('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz prozora Pre štampe (isto što Podešavanja → Šolja)
+  const b=$('#s-drajver'); b.disabled=true;
+  let r; try{ r=await (await fetch('/api/solja/drajver',{method:'POST'})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
+  b.disabled=false;
+  if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.stampac=r.stampac; }
+  else if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.');
+  osveziSazetak();
+};
 ['#s-opseg','#s-od','#s-do','#s-strane'].forEach(x=> $(x).onchange=osveziSazetak);
 $('#dugme-stampaj').onclick=otvoriStampu;
 $('#stampa-odustani').onclick=()=> $('#dij-stampa').close();
