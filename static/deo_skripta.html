@@ -619,6 +619,11 @@ async function preimenujUBiblioteci(f){   // samo u finalima (1.25.0); brisanja 
   if(!ime || ime===predlog) return;
   const r=await JSONP('/api/biblioteka/preimenuj',{put:f.put, ime});
   if(!r.ok){ poruka(r.poruka||'Nije preimenovano.'); return; }
+  if(r.ime && f.bajtova===undefined){   // 1.33.1: otvorena priprema (i tabovi) prate novo ime fascikle
+    for(const m of ['prelom','solja']) (TABOVI[m]&&TABOVI[m].lista||[]).forEach(x=>{ if(x.dok && x.dok.ime===f.ime) x.dok.ime=r.ime; });
+    if(ED() && PL.dok && PL.dok.ime===f.ime){ PL.dok.ime=r.ime; plOpis(); plSnimi(true); }
+    tabSacuvaj(); tabCrtaj();
+  }
   await crtajDrvo();
 }
 async function skloniIzBiblioteke(f){
