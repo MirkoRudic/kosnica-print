@@ -4213,6 +4213,7 @@ function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripre
 function plDeloviReda(o, i){
   /* red teksta u delove: svaka reč i svaka promena stila posebno, sa x koji je izmerio Fabric
      (pa server ne meri ništa: isto poravnanje, i obostrano, isti mešani fontovi i veličine) */
+  if(o._textLines && o._textLines[i] && !(o.__charBounds && o.__charBounds[i])){ if(!o.__charBounds) o.__charBounds=[]; o.measureLine(i); }   // 1.32.2: mere slova još nisu izračunate (tekst nije nacrtan) -> bez ovoga delova nema i PDF dobije osnovni font
   const l=o._textLines[i], gr=o.__charBounds && o.__charBounds[i]; if(!l || !gr) return [];
   const lev=-o.width/2+o._getLineLeftOffset(i), out=[]; let d=null, kljuc='';
   for(let j=0;j<l.length;j++){
