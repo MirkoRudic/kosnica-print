@@ -1335,6 +1335,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <button class="sporedno" id="so-drajver">Zapamti podešavanja drajvera…</button>
           <span class="poruka" id="so-drajver-stanje"></span>
         </div>
+        <label class="cek"><input type="checkbox" id="so-korekcija"> Korekcija sive za sublimaciju</label>
       </div>
     </div>
     <div data-sn="Kalibracija" data-moduli="solja">
@@ -4005,10 +4006,12 @@ function sSolja3d(){
 
 /* ---------- podešavanja: štampač za šolje ---------- */
 async function sPodesavanja(){
-  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, opis:r.drajver_opis, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
+  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, opis:r.drajver_opis, korekcija:r.korekcija_sive!==false, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
   $('#so-kal-faktor').value=(PL.sol.kalibracija/100).toFixed(4)+'  ('+(+PL.sol.kalibracija).toFixed(2)+' %)';
   const st=STAMPAC && STAMPAC.ok ? STAMPAC.stampaci : [];
   puniSelect($('#so-izbor-stampaca'), st, PL.sol.stampac||'', 'ime', 'ime');
+  $('#so-korekcija').checked = PL.sol.korekcija!==false;
+  $('#so-korekcija').onchange = async e=>{ const r=await JSONP('/api/solja/korekcija',{ukljuceno:e.target.checked}); if(r.ok) PL.sol.korekcija=r.korekcija_sive; };
   const op=PL.sol.opis;   // 1.33.4: ono što je bitno, bez otvaranja Epsonovog prozora
   $('#so-drajver-stanje').textContent = !PL.sol.drajver ? 'nije zapamćeno'
     : 'zapamćeno'+(op ? (op.a4 ? ' · A4' : ' · papir NIJE A4')+(op.privatno ? '' : ' · bez ogledala i boja') : '');

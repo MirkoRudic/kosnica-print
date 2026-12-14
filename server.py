@@ -2609,7 +2609,7 @@ def solja_stanje():
                     "drajver": bool(drj) and drj.get("stampac") == st,
                     "drajver_opis": _opis_drajvera(drj) if drj.get("stampac") == st else None,
                     "kalibracija": float(sp.get("kalibracija") or 100.0),
-                    "maks_kom": solja.MAKS_KOM})
+                    "maks_kom": solja.MAKS_KOM, "korekcija_sive": bool(sp.get("korekcija_sive", True))})
 
 
 @app.post("/api/solja")
@@ -2667,6 +2667,16 @@ def solja_pregled():
     odg = send_file(io.BytesIO(b.getvalue()), mimetype="image/jpeg")
     odg.headers["Cache-Control"] = "no-store"
     return odg
+
+
+@app.post("/api/solja/korekcija")
+@profili.menja
+def solja_korekcija():
+    t = request.get_json(force=True, silent=True) or {}
+    d = profili.ucitaj()
+    d.setdefault("solja", {})["korekcija_sive"] = bool(t.get("ukljuceno", True))
+    profili.sacuvaj(d)
+    return solja_stanje()
 
 
 @app.post("/api/solja/kalibracija")
@@ -2775,11 +2785,11 @@ def solja_stampaj():
     try:
         if popuni:                       # iste šolje: jedan list, kopije pravi drajver
             b = solja.pdf_tabaka(stranice[:1], _obojena, tek["sol"]["linije"])
-            izv = stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), kopija)
+            izv = stampa_win.odstampaj_list_solja(ime, drj, _za_solju(prelom.iscrtaj(b, 300)[0], f, d), kopija)
         else:                            # korpa: svaki tabak je drugačiji
             for st in stranice:
                 b = solja.pdf_tabaka([st], _obojena, tek["sol"]["linije"])
-                izv = stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), 1)
+                izv = stampa_win.odstampaj_list_solja(ime, drj, _za_solju(prelom.iscrtaj(b, 300)[0], f, d), 1)
     except Exception as e:
         dnevnik.greska("stampa", e, "šolja na " + ime)
         return jsonify({"ok": False, "poruka": str(e)}), 500
@@ -2788,6 +2798,13 @@ def solja_stampaj():
                   sekundi_ukupno=round(time.time() - t0, 1), kopije_drajver=izv.get("kopije_drajver"))
     izv["ok"] = True
     return jsonify(izv)
+
+
+def _za_solju(im, f, d):
+    """List za L8050: korekcija sive (sublimaciono mastilo, Podešavanja → Šolja), pa kalibracija veličine."""
+    if _solja_podesavanja(d).get("korekcija_sive", True):
+        im = solja.korekcija_sive(im)
+    return solja.kalibrisi(im, f)
 
 
 @app.post("/api/solja/kontrolni")
@@ -2808,7 +2825,7 @@ def solja_kontrolni():
     prazna = solja.sredi({})
     try:
         b = solja.pdf_tabaka([[prazna] * solja.MAKS_KOM], _obojena, True)
-        stampa_win.odstampaj_list_solja(ime, drj, solja.kalibrisi(prelom.iscrtaj(b, 300)[0], f), 1)
+        stampa_win.odstampaj_list_solja(ime, drj, _za_solju(prelom.iscrtaj(b, 300)[0], f, d), 1)
     except Exception as e:
         dnevnik.greska("stampa", e, "kontrolni list šolje")
         return jsonify({"ok": False, "poruka": str(e)}), 500

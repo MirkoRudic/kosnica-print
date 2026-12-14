@@ -135,3 +135,16 @@ class RuteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KorekcijaSiveTest(unittest.TestCase):
+    def test_siva_dobije_plavu_boja_ne(self):
+        from PIL import Image
+        import solja
+        im = Image.new("RGB", (4, 1))
+        im.putdata([(128, 128, 128), (217, 217, 217), (230, 30, 30), (255, 255, 255)])
+        o = list(solja.korekcija_sive(im).getdata())
+        self.assertGreater(o[0][2] - 128, 50)          # 50 % siva: oko +58 plave
+        self.assertGreater(o[1][2] - 217, 25)          # 15 %: oko +32
+        self.assertEqual(o[2], (230, 30, 30))          # zasićena crvena ostaje
+        self.assertEqual(o[3], (255, 255, 255))        # belo ostaje belo

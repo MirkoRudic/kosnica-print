@@ -129,6 +129,40 @@ def list_pdf(dok: dict, slika_fn) -> bytes:
     return pdf_tabaka([[dok] * dok["sol"]["kom"]], slika_fn, dok["sol"]["linije"])
 
 
+def _kriva_sive():
+    """Koliko plave (i malo manje zelene) dobija siva po tonu — izmereno na šoljama (Test 2 i 3,
+    14.12.2026, L8050 sa sublimacionim mastilom, preset Šolja A4): bez toga siva izlazi žuto-maslinasta."""
+    import math
+    t = [i / 255 for i in range(256)]                  # 0 = belo, 1 = crno (zatamnjenje)
+    t = [1 - v for v in t]
+    plava = [58 * math.sin(math.pi * min(1.0, z / 0.95)) ** 0.8 for z in t]
+    return plava
+
+
+_PLAVA = None
+
+
+def korekcija_sive(im: Image.Image) -> Image.Image:
+    """Sive i skoro sive (senke, olovka, crno-beli crteži) dobiju plavu prema krivoj; zasićene boje
+    skoro ništa — inače bi žuta izbledela, a nebo otišlo u ljubičasto. Samo za štampu šolje (1.34.0)."""
+    import numpy as np
+    global _PLAVA
+    if _PLAVA is None:
+        _PLAVA = np.array(_kriva_sive(), dtype=np.float32)
+    a = np.asarray(im.convert("RGB"), dtype=np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx, mn = a.max(axis=2), a.min(axis=2)
+    hrom = (mx - mn) / 255.0                            # 0 = siva
+    w = np.clip(1.0 - hrom / 0.30, 0.0, 1.0)            # od 30 % hrome naviše korekcije nema
+    sv = np.clip((r + g + b) / 3.0, 0, 255).astype(np.uint8)
+    p = _PLAVA[sv] * w
+    out = np.empty_like(a)
+    out[..., 0] = r
+    out[..., 1] = g - 3.0 * w * (p > 0.5)
+    out[..., 2] = b + p
+    return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8), "RGB")
+
+
 def kalibrisi(im: Image.Image, faktor: float) -> Image.Image:
     """Ceo A4 skaliran oko sredine: L8050 koji štampa 1 % veće dobije 1 % manju sliku."""
     if abs(faktor - 1.0) < 1e-4:
