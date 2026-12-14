@@ -109,6 +109,7 @@ def sredi(d: dict | None) -> dict:
                   "razmak": _broj(t.get("razmak"), pt["razmak"], 0, 20),
                   "margina": _broj(t.get("margina"), pt["margina"], 0, 20),
                   "marke": bool(t.get("marke", True)),
+                  "marke_unutra": bool(t.get("marke_unutra", True)),   # uglovi između komada (1.33.0)
                   "zajednicki": bool(t.get("zajednicki", False)),
                   "skala": _broj(t.get("skala"), 1.0, 0.3, 1.0)},   # komadi se dodiruju, napust samo spolja (1.27.0)
     }
@@ -594,11 +595,33 @@ def _marke(c, R, d):
         for y in (y0 + n, y0 + R["b"] - n):
             c.line(R["ox"] - ZAZOR, y, R["ox"] - ZAZOR - MARKA, y)
             c.line(gx + ZAZOR, y, gx + ZAZOR + MARKA, y)
+    if d["tabak"].get("marke_unutra", True) and not R.get("zaj"):
+        _marke_unutra(c, R, n, g)
+
+
+UGAO = 1.5     # unutrašnja marka: krak ugla, mm
+
+
+def _marke_unutra(c, R, n, g):
+    """Kratko L na svakom uglu komada koji gleda u razmak između komada (spolja su obične marke).
+    Krak ide od ugla reza napolje, kroz napust u razmak, i ne prelazi polovinu razmaka."""
+    L = min(UGAO, n + g / 2 - 0.2)
+    if L < 0.4:
+        return
+    for i in range(R["k"]):
+        for j in range(R["r"]):
+            x0, y0 = R["ox"] + i * (R["a"] + g), R["oy"] + j * (R["b"] + g)
+            for sx, x in ((-1, x0 + n), (1, x0 + R["a"] - n)):
+                for sy, y in ((-1, y0 + n), (1, y0 + R["b"] - n)):
+                    if (sx < 0 and i > 0) or (sx > 0 and i < R["k"] - 1):
+                        c.line(x, y, x + sx * L, y)          # nastavak vodoravnog reza u razmak levo/desno
+                    if (sy < 0 and j > 0) or (sy > 0 and j < R["r"] - 1):
+                        c.line(x, y, x, y + sy * L)          # nastavak uspravnog reza gore/dole
 
 
 def _kljuc_rasporeda(d: dict) -> tuple:
     return (d["format"]["w"], d["format"]["h"], d["napust"], d["tabak"]["papir"], d["tabak"]["razmak"],
-            d["tabak"]["margina"], d["tabak"]["marke"], bool(d["tabak"].get("zajednicki")), d["tabak"].get("skala", 1.0))
+            d["tabak"]["margina"], d["tabak"]["marke"], d["tabak"].get("marke_unutra", True), bool(d["tabak"].get("zajednicki")), d["tabak"].get("skala", 1.0))
 
 
 def tabaci(stavke: list, popuni: bool = False) -> list:

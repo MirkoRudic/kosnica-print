@@ -852,6 +852,7 @@ function plPoljeStrane(i, kraj){
   if(!k) return;
   if(k==='vodice'){ d.vodice=i.checked; plCv.requestRenderAll(); plSnimi(); return; }
   if(k==='marke'){ d.tabak.marke=i.checked; plSnimi(); if(kraj) plPanel(); return; }
+  if(k==='marke_unutra'){ d.tabak.marke_unutra=i.checked; plSnimi(); if(kraj) plPanel(); return; }
   if(k==='zajednicki'){ d.tabak.zajednicki=i.checked; plSnimi(); plPanel(); return; }
   const v=parseFloat(String(i.value).replace(',','.')); if(isNaN(v) || v<0 || !kraj) return;
   if(k==='w' || k==='h'){ if(v>=20) plPreformatiraj(k==='w'?v:d.format.w, k==='h'?v:d.format.h, 'Ručno'); return; }
@@ -921,7 +922,8 @@ async function plTabak(t){
       ? '<div class="red"><span>Umanjeno na '+plBr((d.tabak.skala)*100,1)+' %</span><button class="sporedno" id="pl-skala-vrati">Vrati 100 %</button></div>'
       : '<button class="sporedno" id="pl-uklopi-list">Uklopi u list</button>')
     +(d.tabak.zajednicki?'':'<div class="dvoje"><label class="polje"><span>Razmak (mm)</span><input type="number" min="0" max="20" step="0.5" data-s="razmak" value="'+d.tabak.razmak+'"></label></div>')
-    +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label></section>'
+    +'<label class="cek"><input type="checkbox" data-s="marke" '+(d.tabak.marke?'checked':'')+'> Marke za sečenje</label>'
+    +(d.tabak.marke && !d.tabak.zajednicki ? '<label class="cek"><input type="checkbox" data-s="marke_unutra" '+(d.tabak.marke_unutra!==false?'checked':'')+'> Uglovi i između komada</label>' : '')+'</section>'
     +'<section class="grupa" id="pl-provera"></section>';
   await plSnimi(true);
   const il=$('#pl-tabak-sl');         // lice i poleđina iz PDF-a, tačno kako idu u štampač — ne zavisi od strane otvorene u editoru

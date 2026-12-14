@@ -236,3 +236,21 @@ class UklopiUListTest(unittest.TestCase):
         self.assertIsNone(prelom.raspored(d))          # prevelik komad: uklapanje ga umanji da stane bar jedan
         d["tabak"]["skala"] = prelom.uklopi_skala(d)
         self.assertEqual(prelom.raspored(d)["n"], 1)
+
+
+class UnutrasnjeMarkeTest(unittest.TestCase):
+    def test_uglovi_izmedju_komada(self):
+        import fitz
+        d = prelom.sredi({"format": {"ime": "A7", "w": 74, "h": 105}, "napust": 2,
+                          "tabak": {"papir": "A4", "razmak": 4, "marke": True}})
+        L = prelom.tabaci([(d, 4)], True)
+        def linije(dd):
+            pdf = prelom.pdf_tabaka([prelom.tabaci([(dd, 4)], True)[0]], lambda s: None, ["lice"])
+            with fitz.open("pdf", pdf) as doc:
+                return len([x for x in doc[0].get_drawings() for _ in x["items"]])
+        sa = linije(d)
+        d2 = prelom.sredi({**d, "tabak": {**d["tabak"], "marke_unutra": False}})
+        bez = linije(d2)
+        self.assertGreater(sa, bez)
+        R = L[0][0]
+        self.assertGreater(R["k"] * R["r"], 1)
