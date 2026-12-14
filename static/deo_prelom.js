@@ -168,7 +168,9 @@ async function plPostaviStranu(s, prvi){
 }
 function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripreme levo, mera desno
   const f=PL.dok.format;
-  $('#ime-fajla').textContent=PL.dok.ime||'';
+  const el=$('#ime-fajla'), x=PL.menja>=0 ? KORPA[PL.menja] : null;   // 1.31.6: uvek se vidi šta je otvoreno
+  el.textContent = x ? 'Iz korpe: '+nazivStavke(x) : PL.dok.ime ? PL.dok.ime+(PL.izm[PL.mod]?' •':'') : 'Nova priprema · nije sačuvana';
+  el.classList.toggle('nesacuvano', !x && !PL.dok.ime);
   $('#opis-lista').textContent= plSol() ? '210 × 100 mm' : f.ime+' · '+f.w+' × '+f.h+' mm'+(PL.dok.napust?' · napust '+plBr(PL.dok.napust)+' mm':'');
 }
 function plDeloviReda(o, i){
@@ -238,6 +240,7 @@ async function plVrati(iz, u){
   PL.ucitava=false; plCv.requestRenderAll(); plSnimi(); plDugmad(); plPanel();
 }
 function plDugmad(){
+  plOpis();
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
   $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
