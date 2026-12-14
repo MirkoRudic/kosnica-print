@@ -1330,7 +1330,9 @@ async function vratiPod(iz, u){
 $('#r-sacuvaj-ik').onclick=klikni('#dugme-sacuvaj'); $('#pl-sacuvaj-ik').onclick=klikni('#pl-sacuvaj');
 document.addEventListener('keydown',e=>{      // Ctrl+S: Sačuvaj pripremu u svakom delu app
   if(!(e.ctrlKey||e.metaKey) || e.key.toLowerCase()!=='s' || document.querySelector('dialog[open]')) return;
-  e.preventDefault(); klikni(ED() ? '#pl-sacuvaj' : '#dugme-sacuvaj')();
+  e.preventDefault();
+  if(ED() && e.shiftKey){ if(!$('#pl-sacuvaj').disabled) plSacuvaj(true); return; }   // Ctrl+Shift+S: Sačuvaj kao…
+  klikni(ED() ? '#pl-sacuvaj' : '#dugme-sacuvaj')();
 });
 $('#r-undo').onclick=()=>vratiPod('undo','redo'); $('#r-redo').onclick=()=>vratiPod('redo','undo');
 document.addEventListener('keydown',e=>{
@@ -2324,6 +2326,16 @@ async function tabNovaPriprema(){
   if(TAB_RADI || !await tabNovi()) return;
   TAB_RADI=true; try{ await tabOtvori(MODUL, tabAkt()); } finally{ TAB_RADI=false; tabCrtaj(); }
 }
+async function tabDupliraj(i){   // 1.35.1: kopija pripreme u novi tab, bez imena (prvo čuvanje pita za naziv)
+  if(TAB_RADI || !tabEd(MODUL)) return;
+  const t=tabT(); if(i===undefined) i=t.akt;
+  if(t.lista.length>=TAB_NAJVISE){ poruka('Otvoreno je '+TAB_NAJVISE+' tabova. Zatvori neki, pa dupliraj.'); return; }
+  await tabZavrsiKorpu(); tabUhvati();
+  const izv=t.lista[i]; if(!izv || !izv.dok) return;
+  const d=plKlon(izv.dok); d.ime=''; const x={id:tabNovId(), dok:d, izm:true};
+  t.lista.splice(i+1, 0, x); t.akt=i+1;
+  TAB_RADI=true; try{ await tabOtvori(MODUL, x); tabSacuvaj(); } finally{ TAB_RADI=false; tabCrtaj(); }
+}
 async function tabZatvori(i){
   if(TAB_RADI) return;
   const t=tabT();
@@ -2359,7 +2371,10 @@ function tabCrtaj(){
   }).join('') + (t.lista.length<TAB_NAJVISE ? '<button class="dok-tab-novi" data-savet="Novi tab" aria-label="Novi tab"><svg class="ik"><use href="#i-plus"/></svg></button>' : '');
   el.querySelectorAll('.dok-tab').forEach(d=>{ const i=+d.dataset.i;
     d.onclick=e=>{ if(e.target.closest('.x')) tabZatvori(i); else tabIdi(i); };
-    d.onauxclick=e=>{ if(e.button===1){ e.preventDefault(); tabZatvori(i); } }; });
+    d.onauxclick=e=>{ if(e.button===1){ e.preventDefault(); tabZatvori(i); } };
+    d.oncontextmenu=e=>{ e.preventDefault(); appwin.menu(e, [
+      tabEd(MODUL) && [ikona('i-kopija'), 'Dupliraj', ()=> tabDupliraj(i), {disabled:t.lista.length>=TAB_NAJVISE}],
+      [ikona('i-x'), 'Zatvori', ()=> tabZatvori(i)]]); }; });
   const n=el.querySelector('.dok-tab-novi'); if(n) n.onclick=()=> tabNovaPriprema();
 }
 function tabPratiSto(){        // Ramić: slika otvorena iz biblioteke ide u svoj tab (ili u tab gde je već otvorena)

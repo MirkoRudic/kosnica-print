@@ -245,7 +245,7 @@ function plDugmad(){
   plOpis();
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno || PL.menja>=0; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length);   // 1.31.3: štampa i dok je otvorena stavka iz korpe
 }
 function plImaSadrzaj(){
@@ -1114,15 +1114,17 @@ async function plKrajIzmene(vrati){
   await sacuvajKorpu(); await plPostaviStranu('lice', true); plDugmad(); plSnimi(true);
 }
 
-async function plSacuvaj(){         // true kad je sačuvano
+async function plSacuvaj(kao){      // true kad je sačuvano; već sačuvana priprema se čuva bez pitanja (1.35.1), „kao“ = Sačuvaj kao…
   if(!plImaSadrzaj()) return false;
-  const odg=await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.dok.ime||null, 'priprema'); if(!odg) return false;
+  const odg=(PL.dok.ime && !kao && PL.menja<0) ? {naziv:PL.dok.ime, prepisi:PL.dok.ime, projekat:null}
+    : await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.menja<0 ? PL.dok.ime||null : null, 'priprema'); if(!odg) return false;
   const {naziv, prepisi, projekat}=odg;
   plSnimi(false); await plSnimi(true);
   const r=await JSONP(PL.api+'/sacuvaj',{naziv, prepisi, projekat});
   if(!r.ok){ poruka(r.poruka||'Priprema nije sačuvana.'); return false; }
   PL.dok.ime=r.fascikla; PL.izm[PL.mod]=false; plOpis(); plSnimi(true);
-  oznaciUBiblioteci(r.fascikla, projekat); return true;
+  oznaciUBiblioteci(r.fascikla, projekat);
+  tabCrtaj(); return true;
 }
 $('#pl-sacuvaj').onclick=()=> plSacuvaj();
 async function plPreZamene(){       // pre nego što se tekuća priprema zameni drugom: sme li?
@@ -1227,13 +1229,17 @@ function plKropKraj(primeni){
 $('#pl-krop').onclick=()=> plKrop();
 
 /* ---------- desni klik (meni kao u Canvi) i međuspremnik ---------- */
-function plKopiraj(){ const o=plIz(); if(!o || o.isEditing) return; o.clone(c=>{ PL.klip=c; }, PL_PROPS); }
+const plGdeKlip=()=> PL.mod+'|'+((tabAkt(PL.mod)||{}).id||'')+'|'+PL.strana;
+function plKopiraj(){ const o=plIz(); if(!o || o.isEditing) return; o.clone(c=>{ PL.klip=c; PL.klipIz=plGdeKlip(); }, PL_PROPS); }
 function plNalepi(){
   if(!PL.klip) return;
+  // 1.35.1: u drugu pripremu ili na drugu stranu ide na isto mesto (kao Canva); na istu stranu pomereno 5 mm da se vidi
+  const pomak=PL.klipIz===plGdeKlip() ? 5*PL_K : 0;
   PL.klip.clone(c=>{
-    c.set({left:c.left+5*PL_K, top:c.top+5*PL_K, evented:true}); PL.klip.set({left:PL.klip.left+5*PL_K, top:PL.klip.top+5*PL_K});
+    c.set({left:c.left+pomak, top:c.top+pomak, evented:true}); PL.klip.set({left:PL.klip.left+pomak, top:PL.klip.top+pomak});
     if(c.type==='activeSelection'){ c.canvas=plCv; c.forEachObject(x=>plCv.add(x)); c.setCoords(); plCv.setActiveObject(c); plCv.requestRenderAll(); plZabelezi(); }
     else plUbaci(c);
+    PL.klipIz=plGdeKlip();          // sledeće lepljenje na ovu stranu se pomera
   }, PL_PROPS);
 }
 function plSve(){
@@ -1264,6 +1270,8 @@ $('#pl-povrs').addEventListener('contextmenu', e=>{
   if(nema) return appwin.menu(e, [
     [ik('i-nova'), 'Nova', ()=>$('#pl-nova').click()],
     [ik('i-sacuvaj'), 'Sačuvaj pripremu', ()=>{ const b=$('#pl-sacuvaj'); if(!b.disabled) b.click(); }, {key:'Ctrl+S', disabled:$('#pl-sacuvaj').disabled}],
+    [ik('i-sacuvaj'), 'Sačuvaj kao…', ()=>{ if(!$('#pl-sacuvaj').disabled) plSacuvaj(true); }, {key:'Ctrl+Shift+S', disabled:$('#pl-sacuvaj').disabled}],
+    [ik('i-kopija'), 'Dupliraj pripremu', ()=> tabDupliraj(), {disabled:!plImaSadrzaj()}],
     [ik('i-stampac'), 'Probni otisak…', otvoriProbni], '-',
     nal, ['', 'Izaberi sve', plSve, {key:'Ctrl+A', disabled:!plCv.getObjects().length}], '-',
     [ik('i-ponisti'), 'Poništi', ()=>plVrati('undo','redo'), {key:'Ctrl+Z', disabled:!(PL.undo[plKljuc()]||[]).length}],

@@ -102,6 +102,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `deo_skripta.html` blok „Tabovi“: `TABOVI[modul] = {lista, akt}` (Ramić `{id, sid}`, Printer `{id, sid, pod}` — `pod` = `PR.podesavanja` + `mesta: PR.ids`, Prelom/Šolja `{id, dok, izm}`), `TAB_MEM[id]` = Poništi/Ponovi samo u memoriji. Server `/api/tabovi` GET/POST → `podaci/tabovi.json` (najviše 8 po delu, `TABOVA_NAJVISE`); `_potkresi_red` čita i taj fajl da slike iz tabova ne nestanu.
 - Aktivni tab = radni prostor (TEKUCA / PR / `PL.dok` i tekuća priprema na serveru). `tabUhvati(m)` radni prostor → tab, `tabOtvori(m, x)` tab → radni prostor, `tabIdi`, `tabNovi`, `tabNovaPriprema` (`#r-nova`, `#pl-nova`, „+“), `tabZatvori` (editor: `plPreZamene`). `TAB_RADI` brani preklapanje.
 - Ramić: `tabPratiSto` u `crtajRed` — nova slika na stolu dok tab već ima drugu = novi tab (ili postojeći tab te slike). Editor: `plOtvori` otvara u novom tabu ako tekući nije prazan, a ako je priprema istog imena već u tabu, prelazi na njega. `postaviModul` pre promene dela `tabZavrsiKorpu` + `tabUhvati`, posle `ucitajEditor` `tabUhvati(m)`.
+- 1.35.1: `tabDupliraj(i)` (klon `dok` bez `ime`, `izm:true`, ubacuje se iza izvora), meni na desni klik taba; `plSacuvaj(kao)` — sa `PL.dok.ime` i bez `kao`/`menja` šalje `{prepisi: ime}` bez dijaloga. `plNalepi`: `PL.klipIz` (`plGdeKlip` = deo|tab|strana) — pomak 5 mm samo na istu stranu.
 - `#ime-fajla` je sakriven kad ima tabova (`#dok-tabovi` u `.traka-ed`).
 
 ## Desni klik (1.11.0)
