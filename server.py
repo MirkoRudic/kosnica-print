@@ -3186,6 +3186,8 @@ def prelom_stampaj():
         dnevnik.greska("stampa", e, "prelom %s na %s" % (strana, ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
+    # napust i marke uvek idu u rub štampača; to nije greška pa se ne javlja (1.32.3)
+    izv["upozorenja"] = [u for u in izv.get("upozorenja") or [] if not u.startswith("deo slike pada u rub")]
     dnevnik.upisi("stampa", "prelom %s: %d tabaka, %s" % (strana, izv.get("listova", 0), ime),
                   sekundi_ukupno=round(time.time() - t0, 1), sekundi_priprema=round(mer["priprema"], 1),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)

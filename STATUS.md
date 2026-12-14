@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.32.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.32.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (1.32.3): štampa Preloma brža — slike se umanjuju jednom (keš) i neprovidne idu u PDF kao JPEG (poleđina sa Kraft pozadinom preko celog lista: 4,3 s pripreme kod Mirka); bez poruke „deo slike pada u rub“ posle štampe Preloma.
 - 14.12 (1.32.2): font u štampi kao u editoru — tekst sa fontom iz stila (ceo tekst Special Elite, osnovni IBM Plex Sans) izlazio je osnovnim fontom jer Fabric još nije izmerio slova pa red nije imao delove.
 - 14.12 (1.32.1): nova slika za poleđinu (3 koraka za zadnji ulaz L18050, označena ivica prema „Poleđina izlazi naopako“); dnevnik štampe Preloma i probnog otiska beleži sekunde pripreme i slanja — Mirko javlja da je štampa spora, čeka se merenje.
 - 14.12 (1.32.0): tabovi u svim delovima (Ramić, Printer, Prelom, Šolja), najviše 8 po delu; Nova = novi tab, otvaranje iz biblioteke ide u novi tab (ili u tab gde je već otvoreno); čuvaju se u `podaci/tabovi.json`.

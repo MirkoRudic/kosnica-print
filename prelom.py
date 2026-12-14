@@ -330,10 +330,46 @@ def _isecena(im, k):
     return im.crop(box)
 
 
+_KES_SLIKA: dict = {}   # 1.32.2: umanjena slika i spremna za PDF, po (slika, isečak, mera, filteri)
+
+
 def _slika_za(o: dict, slika_fn):
     im = slika_fn(o.get("sid"))
     if im is None:
         return None
+    kljuc = (id(im), json.dumps(o.get("krop"), sort_keys=True), round(abs(float(o.get("w", 1)) * float(o.get("sx", 1))), 2),
+             round(abs(float(o.get("h", 1)) * float(o.get("sy", 1))), 2), json.dumps(o.get("filteri"), sort_keys=True))
+    z = _KES_SLIKA.get(kljuc)
+    if z is not None and z[0] is im:
+        return z[1]
+    rez = _slika_za_racunaj(o, im)
+    if len(_KES_SLIKA) > 40:
+        _KES_SLIKA.clear()
+    _KES_SLIKA[kljuc] = (im, rez)          # drži i original, da id() ne pripadne drugoj slici
+    return rez
+
+
+def _za_pdf(im):
+    """Neprovidna slika ide u PDF kao JPEG (mali PDF, brzo), providna kao PNG sa maskom."""
+    from reportlab.lib.utils import ImageReader
+    z = getattr(im, "_kp_pdf", None)
+    if z is not None:
+        return z
+    if im.mode in ("RGBA", "LA", "P"):
+        a = im.convert("RGBA").getchannel("A")
+        if a.getextrema()[0] < 255:
+            z = ImageReader(im)
+            im._kp_pdf = z
+            return z
+    b = io.BytesIO()
+    im.convert("RGB").save(b, "JPEG", quality=93, subsampling=0)
+    b.seek(0)
+    z = ImageReader(b)
+    im._kp_pdf = z
+    return z
+
+
+def _slika_za_racunaj(o: dict, im):
     im = _isecena(im, o.get("krop"))
     w_mm = abs(float(o.get("w", 1)) * float(o.get("sx", 1)))
     h_mm = abs(float(o.get("h", 1)) * float(o.get("sy", 1)))
@@ -414,7 +450,7 @@ def _crtaj_objekat(c, o: dict, slika_fn):
             c.scale(1, -1)                    # slika se crta u y-nagore, ovde je y nadole
             if prov < 1:
                 c.setFillAlpha(prov)
-            c.drawImage(ImageReader(im), 0, 0, w, h, mask="auto")
+            c.drawImage(_za_pdf(im), 0, 0, w, h, mask="auto")
             c.restoreState()
     elif t == "tekst":
         from reportlab.pdfbase.pdfmetrics import stringWidth
