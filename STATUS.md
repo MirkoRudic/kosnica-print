@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.33.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.33.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (1.33.2): izbačen opis ispod podešavanja štampača Šolje (UI9).
 - 14.12 (1.33.1): preimenovanje pripreme u biblioteci menja ime i u otvorenom tabu.
 - 14.12 (1.33.0): unutrašnje marke na tabaku — kratko L (1,5 mm) na svakom uglu komada prema razmaku; uključeno uz marke, isključuje se u Tabak („Uglovi i između komada“); nema ih kod zajedničkog reza.
 - 14.12 (1.32.3): štampa Preloma brža — slike se umanjuju jednom (keš) i neprovidne idu u PDF kao JPEG (poleđina sa Kraft pozadinom preko celog lista: 4,3 s pripreme kod Mirka); bez poruke „deo slike pada u rub“ posle štampe Preloma.
