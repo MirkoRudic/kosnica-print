@@ -277,6 +277,19 @@ html{overflow-x:hidden}
 
 /* ---- sredina ---- */
 .sredina{gap:8px}
+.dok-tabovi{display:flex;align-items:flex-end;gap:2px;flex:1;min-width:0;overflow:hidden;align-self:stretch}
+.dok-tab{display:flex;align-items:center;gap:4px;min-width:0;max-width:220px;flex:0 1 auto;padding:3px 4px 3px 10px;
+  border:1px solid var(--ivica);border-bottom:none;border-radius:8px 8px 0 0;background:var(--ploca);cursor:pointer;opacity:.7}
+.dok-tab:hover{opacity:1}
+.dok-tab.aktivan{opacity:1;background:var(--scena);border-color:var(--naglasak)}
+.dok-tab .ime{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dok-tab.bez-imena .ime{font-style:italic;opacity:.75}
+.dok-tab .x{flex:none;width:18px;height:18px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:4px;padding:0;cursor:pointer}
+.dok-tab .x:hover{background:var(--ivica)}
+.dok-tab .x .ik{width:12px;height:12px}
+.dok-tab-novi{flex:none;width:24px;height:24px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:6px;cursor:pointer;margin-left:2px}
+.dok-tab-novi:hover{background:var(--ivica)}
+.dok-tab-novi .ik{width:14px;height:14px}
 .traka-ed .ime.nesacuvano{opacity:.6;font-style:italic}
 .traka-ed{display:flex;align-items:center;gap:8px;padding:0 3px;min-height:24px}
 .traka-ed .ime{font-size:12.5px;font-weight:600;overflow:hidden;

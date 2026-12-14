@@ -277,6 +277,19 @@ html{overflow-x:hidden}
 
 /* ---- sredina ---- */
 .sredina{gap:8px}
+.dok-tabovi{display:flex;align-items:flex-end;gap:2px;flex:1;min-width:0;overflow:hidden;align-self:stretch}
+.dok-tab{display:flex;align-items:center;gap:4px;min-width:0;max-width:220px;flex:0 1 auto;padding:3px 4px 3px 10px;
+  border:1px solid var(--ivica);border-bottom:none;border-radius:8px 8px 0 0;background:var(--ploca);cursor:pointer;opacity:.7}
+.dok-tab:hover{opacity:1}
+.dok-tab.aktivan{opacity:1;background:var(--scena);border-color:var(--naglasak)}
+.dok-tab .ime{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dok-tab.bez-imena .ime{font-style:italic;opacity:.75}
+.dok-tab .x{flex:none;width:18px;height:18px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:4px;padding:0;cursor:pointer}
+.dok-tab .x:hover{background:var(--ivica)}
+.dok-tab .x .ik{width:12px;height:12px}
+.dok-tab-novi{flex:none;width:24px;height:24px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:6px;cursor:pointer;margin-left:2px}
+.dok-tab-novi:hover{background:var(--ivica)}
+.dok-tab-novi .ik{width:14px;height:14px}
 .traka-ed .ime.nesacuvano{opacity:.6;font-style:italic}
 .traka-ed{display:flex;align-items:center;gap:8px;padding:0 3px;min-height:24px}
 .traka-ed .ime{font-size:12.5px;font-weight:600;overflow:hidden;
@@ -890,7 +903,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <!-- ===================================================== editor -->
     <main class="sredina">
       <div id="vv-bars"></div>
-      <div class="traka-ed"><span class="ime" id="ime-fajla"></span><span class="mono" id="opis-lista" hidden></span></div>
+      <div class="traka-ed"><div class="dok-tabovi" id="dok-tabovi" hidden></div><span class="ime" id="ime-fajla"></span><span class="mono" id="opis-lista" hidden></span></div>
       <div class="scena scena-ed" id="scena">
         <div class="alati" id="alatke">
           <div class="alati-servis">
@@ -1936,6 +1949,7 @@ $('#t-ram').onchange=async ()=>{     // ram se bira tu gde se radi; mere i nov r
 /* ============================================ red */
 function crtajRed(){
   if(TEKUCA!==undefined) try{ localStorage.setItem('kp-sto-'+MODUL, TEKUCA||''); }catch(e){}
+  if(typeof tabPratiSto==='function'){ tabPratiSto(); tabCrtaj(); }
   const l=$('#red');                      // spiska Nedavno nema od 1.20.0: RED je samo pamćenje slika radnog stola
   if(l) l.innerHTML='';
   if(l) RED.forEach(s=>{
@@ -2331,7 +2345,7 @@ function novaRamic(){          // Ramić/Printer: prazan radni sto; slike ostaju
   if(MODUL==='printer' && PR && PR.ids.length) posaljiPrinter({mesta:PR.ids.map(()=>null)});
   crtajRed(); osveziPresete();
 }
-$('#r-nova').onclick=novaRamic;
+$('#r-nova').onclick=()=> tabNovaPriprema();   // 1.32.0: Nova = novi tab
 async function nalepiSliku(){  // slika iz međuspremnika (Ctrl+V ili meni) ide na radni sto kao uvezena
   try{
     for(const st of await navigator.clipboard.read()){
@@ -3018,6 +3032,7 @@ $('#dugme-maks').onclick = async ()=>{
 /* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
 async function postaviModul(m, cuvaj){
   if(!['ramic','printer','prelom','magneti','solja'].includes(m)) m='ramic';
+  if(MODUL!==m && typeof TAB_SPREMNO!=='undefined' && TAB_SPREMNO){ await tabZavrsiKorpu(); tabUhvati(MODUL); tabSacuvaj(); }   // 1.32.0
   if(MODUL!==m){ TEKUCA_PO[MODUL]=TEKUCA; TEKUCA=(m in TEKUCA_PO) ? TEKUCA_PO[m] : undefined; }   // undefined: iz zapamćenog stola
   const bilo=MODUL; MODUL=m;
   $$('#vrste button').forEach(b=>b.classList.toggle('aktivan', b.dataset.modul===m));
@@ -3040,7 +3055,8 @@ async function postaviModul(m, cuvaj){
   if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
   if(!prazan && bilo!==m && cuvaj!==false){ await povuci(); crtajRed(); osveziPresete(); crtajDrvo(); }
   if(!prazan) await povuciKorpu();                     // korpa je po delu app
-  if(ed){ await ucitajEditor(m); return; }
+  if(ed){ await ucitajEditor(m); if(TAB_SPREMNO && tabAkt(m).izm) PL.izm[m]=true; tabUhvati(m); tabCrtaj(); return; }
+  tabCrtaj();
   IZVOR_ZA=null; if(!prazan) ucitajIzvor();   // Printer slika je cela, Ramić skida beli rub ako je uključeno
   if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
   setTimeout(()=>{ osveziLinije(); prikaziZum(); }, 40);
@@ -3072,6 +3088,7 @@ function posaljiPrinter(izmena){
   },150);
 }
 function primiPrinter(r){
+  setTimeout(()=>{ if(typeof tabCrtaj==='function') tabCrtaj(); });   // ime taba = slike na listu
   if(!r || !r.ok) return;
   PR=r;
   if(SEL>=r.ids.length) SEL=0;
@@ -4204,6 +4221,7 @@ function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripre
   const el=$('#ime-fajla'), x=PL.menja>=0 ? KORPA[PL.menja] : null;   // 1.31.6: uvek se vidi šta je otvoreno
   el.textContent = x ? 'Iz korpe: '+nazivStavke(x) : PL.dok.ime ? PL.dok.ime+(PL.izm[PL.mod]?' •':'') : 'Nova priprema · nije sačuvana';
   el.classList.toggle('nesacuvano', !x && !PL.dok.ime);
+  if(typeof tabCrtaj==='function') tabCrtaj();
   $('#opis-lista').textContent= plSol() ? '210 × 100 mm' : f.ime+' · '+f.w+' × '+f.h+' mm'+(PL.dok.napust?' · napust '+plBr(PL.dok.napust)+' mm':'');
 }
 function plDeloviReda(o, i){
@@ -5084,8 +5102,11 @@ async function plPreZamene(){       // pre nego što se tekuća priprema zameni 
   return false;
 }
 async function plOtvori(put){
-  if(PL.menja>=0) await plKrajIzmene(false);
-  if(!await plPreZamene()) return;
+  const ime=String(put||'').split(/[\\/]/).pop(), t=tabT(PL.mod);   // 1.32.0: već otvorena priprema -> njen tab
+  const j=ime ? t.lista.findIndex((x,i)=> (i===t.akt ? PL.dok.ime : (x.dok||{}).ime)===ime) : -1;
+  if(j>=0){ await tabIdi(j); return; }
+  if(plImaSadrzaj() || PL.dok.ime || PL.menja>=0){ if(!await tabNovi()) return; }   // tekuća ostaje u svom tabu
+  else if(!await plPreZamene()) return;
   clearTimeout(tPrelom);                           // zakazano slanje starog dokumenta ne sme da ga vrati
   const r=await JSONP(PL.api+'/otvori',{put});
   if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu pripremu.'); return; }
@@ -5093,6 +5114,7 @@ async function plOtvori(put){
   $('#pl-kop').value=PL.dok.tabak.kolicina||1;
   await povuci(); crtajRed(); await plPostaviStranu('lice', true);
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
+  tabUhvati(); tabSacuvaj(); tabCrtaj();
 }
 async function plPrazanEditor(){   // prazna priprema, bez pitanja (1.31.1: posle izbacivanja stavke koja je otvorena)
   const d=PL.dok, prazna=()=>({scena:{pozadina:'#FFFFFF', objekti:[]}, fabric:null});
@@ -5106,11 +5128,7 @@ async function plIzbaciOtvorenu(){   // stavka korpe koja je u editoru: izbaci j
   KORPA.splice(i,1); PL.menja=-1; PL.pre=null;
   await sacuvajKorpu(); await plPrazanEditor();
 }
-$('#pl-nova').onclick=async ()=>{
-  if(PL.menja>=0) await plKrajIzmene(false);
-  if(!await plPreZamene()) return;
-  await plPrazanEditor();
-};
+$('#pl-nova').onclick=()=> tabNovaPriprema();   // 1.32.0: Nova = novi tab
 /* komada pored Štampaj, kao u svim delovima (Prelom: količina iz dokumenta) */
 function plKopije(n){ n=Math.max(1,Math.min(999,Math.round(+n)||1)); $('#pl-kop').value=n;
   if(PL.dok && PL.menja<0){ PL.dok.tabak.kolicina=n; plSnimi(); if(PL.tab==='tabak' && PL.mod==='prelom') plPanel(); } }
@@ -5270,8 +5288,124 @@ document.addEventListener('keydown',e=>{
 });
 
 
+/* ============================================ Tabovi (1.32.0): više otvorenih priprema u svakom delu app
+   Tab drži ono što je u radnom prostoru: Ramić sliku (sid), Printer podešavanja lista sa mestima,
+   Prelom/Šolja dokument. Aktivni tab je uvek i „tekuća“ priprema na serveru; ostali su u podaci/tabovi.json. */
+let TABOVI={}, TAB_NAJVISE=8, TAB_SPREMNO=false, TAB_RADI=false, tTabovi=null;
+const TAB_MEM={};                                   // Poništi/Ponovi po tabu, samo u memoriji
+const TAB_DELOVI=['ramic','printer','prelom','solja'];
+const tabEd=m=> m==='prelom'||m==='solja';
+const tabNovId=()=> 't'+Math.random().toString(36).slice(2,9);
+function tabT(m){ m=m||MODUL; if(!TABOVI[m]) TABOVI[m]={lista:[], akt:0}; const t=TABOVI[m];
+  if(!t.lista.length){ t.lista.push({id:tabNovId()}); t.akt=0; } return t; }
+const tabAkt=m=>{ const t=tabT(m); return t.lista[t.akt]; };
+async function tabUcitaj(){
+  try{ const r=await (await fetch('/api/tabovi')).json(); TABOVI=r.tabovi||{}; TAB_NAJVISE=r.najvise||8; }catch(e){ TABOVI={}; }
+  TAB_SPREMNO=true;
+}
+function tabSacuvaj(){
+  clearTimeout(tTabovi);
+  tTabovi=setTimeout(()=> fetch('/api/tabovi',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tabovi:TABOVI})}).catch(()=>{}), 300);
+}
+function tabUhvati(m){        // radni prostor dela m -> njegov aktivni tab
+  m=m||MODUL; if(!TAB_SPREMNO || !TAB_DELOVI.includes(m)) return;
+  const x=tabAkt(m);
+  if(tabEd(m)){
+    if(!plCv || !PL.dok || PL.prelaz || PL.mod!==m || PL.menja>=0) return;
+    plSnimi(false); x.dok=plKlon(PL.dok); x.izm=!!PL.izm[m];
+    TAB_MEM[x.id]={undo:PL.undo, redo:PL.redo};
+  } else {
+    x.sid=TEKUCA||null;
+    if(m==='printer' && PR){ x.pod=JSON.parse(JSON.stringify(PR.podesavanja)); x.pod.mesta=(PR.ids||[]).slice(); }
+  }
+}
+async function tabOtvori(m, x){   // tab -> radni prostor
+  if(tabEd(m)){
+    clearTimeout(tPrelom);
+    if(!x.dok){ await plPrazanEditor(); x.dok=plKlon(PL.dok); x.izm=false; return; }
+    PL.dok=plKlon(x.dok); const mem=TAB_MEM[x.id]||{};
+    PL.undo=mem.undo||{}; PL.redo=mem.redo||{}; PL.izm[m]=!!x.izm;
+    $('#pl-kop').value=PL.dok.tabak.kolicina||1;
+    await plPostaviStranu('lice', true);
+    if(PL.dok.stari) await plIzStarog(PL.dok.stari);
+    plDugmad(); await plSnimi(true);
+  } else {
+    TEKUCA=x.sid||null;
+    if(m==='printer') posaljiPrinter(x.pod ? x.pod : {mesta:((PR&&PR.ids)||[]).map(()=>null)});
+    crtajRed(); osveziPresete();
+  }
+}
+async function tabZavrsiKorpu(){ if(tabEd(MODUL) && PL.menja>=0) await plKrajIzmene(true); }   // izmena stavke korpe ide nazad u korpu
+async function tabIdi(i){
+  const t=tabT(); if(i===t.akt || TAB_RADI || !t.lista[i]) return;
+  TAB_RADI=true;
+  try{ await tabZavrsiKorpu(); tabUhvati(); t.akt=i; await tabOtvori(MODUL, t.lista[i]); tabSacuvaj(); }
+  finally{ TAB_RADI=false; tabCrtaj(); }
+}
+async function tabNovi(){       // otvori prazan tab (ne puni radni prostor); false kad ih je previše
+  const t=tabT();
+  if(t.lista.length>=TAB_NAJVISE){ poruka('Otvoreno je '+TAB_NAJVISE+' tabova. Zatvori neki, pa otvori novi.'); return false; }
+  await tabZavrsiKorpu(); tabUhvati();
+  t.lista.push({id:tabNovId()}); t.akt=t.lista.length-1; tabCrtaj(); tabSacuvaj(); return true;
+}
+async function tabNovaPriprema(){
+  if(TAB_RADI || !await tabNovi()) return;
+  TAB_RADI=true; try{ await tabOtvori(MODUL, tabAkt()); } finally{ TAB_RADI=false; tabCrtaj(); }
+}
+async function tabZatvori(i){
+  if(TAB_RADI) return;
+  const t=tabT();
+  if(i!==t.akt) await tabIdi(i);
+  if(tabEd(MODUL)){ await tabZavrsiKorpu(); if(!await plPreZamene()) return; }
+  TAB_RADI=true;
+  try{
+    delete TAB_MEM[t.lista[t.akt].id];
+    t.lista.splice(t.akt,1);
+    if(!t.lista.length) t.lista.push({id:tabNovId()});
+    t.akt=Math.min(t.akt, t.lista.length-1);
+    await tabOtvori(MODUL, t.lista[t.akt]); tabSacuvaj();
+  } finally{ TAB_RADI=false; tabCrtaj(); }
+}
+function tabIme(m, x, akt){
+  if(tabEd(m)){ const d = akt && PL.mod===m && PL.dok ? PL.dok : x.dok; return d && d.ime ? d.ime : ''; }
+  const ids = m==='printer' ? (akt && PR ? PR.ids : ((x.pod||{}).mesta||[])).filter(Boolean) : [akt ? TEKUCA : x.sid].filter(Boolean);
+  const jed=[...new Set(ids)]; ids.length=0; ids.push(...jed);
+  const s=ids.length && RED.find(q=>q.id===ids[0]);
+  return s ? s.ime+(ids.length>1 ? ' +'+(ids.length-1) : '') : '';
+}
+function tabCrtaj(){
+  const el=$('#dok-tabovi'); if(!el) return;
+  const ima=TAB_SPREMNO && TAB_DELOVI.includes(MODUL);
+  el.hidden=!ima; $('#ime-fajla').hidden=ima; if(!ima) return;
+  const t=tabT();
+  el.innerHTML=t.lista.map((x,i)=>{
+    const akt=i===t.akt, ime=tabIme(MODUL, x, akt), izm=tabEd(MODUL) && (akt ? !!PL.izm[MODUL] && PL.menja<0 : !!x.izm);
+    const prazno = tabEd(MODUL) ? 'Nova priprema' : 'Prazno';
+    return '<div class="dok-tab'+(akt?' aktivan':'')+(ime?'':' bez-imena')+'" data-i="'+i+'">'
+      +'<span class="ime">'+ucini(ime||prazno)+(izm?' •':'')+'</span>'
+      +'<button class="x" aria-label="Zatvori tab"><svg class="ik"><use href="#i-x"/></svg></button></div>';
+  }).join('') + (t.lista.length<TAB_NAJVISE ? '<button class="dok-tab-novi" data-savet="Novi tab" aria-label="Novi tab"><svg class="ik"><use href="#i-plus"/></svg></button>' : '');
+  el.querySelectorAll('.dok-tab').forEach(d=>{ const i=+d.dataset.i;
+    d.onclick=e=>{ if(e.target.closest('.x')) tabZatvori(i); else tabIdi(i); };
+    d.onauxclick=e=>{ if(e.button===1){ e.preventDefault(); tabZatvori(i); } }; });
+  const n=el.querySelector('.dok-tab-novi'); if(n) n.onclick=()=> tabNovaPriprema();
+}
+function tabPratiSto(){        // Ramić: slika otvorena iz biblioteke ide u svoj tab (ili u tab gde je već otvorena)
+  if(!TAB_SPREMNO || TAB_RADI || MODUL!=='ramic' || TEKUCA===undefined) return;
+  const t=tabT(), x=t.lista[t.akt];
+  if(TEKUCA && x.sid && x.sid!==TEKUCA){
+    const j=t.lista.findIndex(y=>y.sid===TEKUCA);
+    if(j>=0) t.akt=j;
+    else if(t.lista.length<TAB_NAJVISE){ t.lista.push({id:tabNovId(), sid:TEKUCA}); t.akt=t.lista.length-1; }
+    else x.sid=TEKUCA;
+    tabSacuvaj();
+  } else if(x.sid!==(TEKUCA||null)){ x.sid=TEKUCA||null; tabSacuvaj(); }
+}
+
 /* ============================================ start */
 (async ()=>{
+  await tabUcitaj();
   await povuci();
   if(['printer','solja','prelom'].includes((PODACI.app||{}).modul)){ MODUL=PODACI.app.modul; TEKUCA=undefined; await povuci(); }   // svoj red i biblioteka
   crtajPresete();

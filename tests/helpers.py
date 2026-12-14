@@ -18,6 +18,7 @@ def fresh():
     import server
     server.RADNA = str(D / "slike")
     server.RED_FAJL = str(D / "red.json")
+    server.TABOVI_FAJL = str(D / "tabovi.json")
     server.SLIKE.clear(); server.REDOSLED.clear()
     os.makedirs(server.RADNA, exist_ok=True)
     d = profili.ucitaj(); profili.app_iz(d)["brendovi"] = str(D / "brendovi"); profili.sacuvaj(d)   # ne u Documents

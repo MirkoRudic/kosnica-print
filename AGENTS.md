@@ -97,6 +97,13 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Oblačići (1.23.4): `data-savet` crta jedan JS element `#savet` (position:fixed, u otvorenom `<dialog>` ako ga ima), iznad ili ispod dugmeta i stegnut u prozor. CSS `::after` oblačić je izbačen jer ga je sekao `overflow:hidden` (3D šolja) i izlazio je iz prozora.
 - Nova promena izgleda u jednom delu = proveriti i ostale (SPEC „Isto u svim delovima app“).
 
+## Tabovi (1.32.0)
+
+- `deo_skripta.html` blok „Tabovi“: `TABOVI[modul] = {lista, akt}` (Ramić `{id, sid}`, Printer `{id, sid, pod}` — `pod` = `PR.podesavanja` + `mesta: PR.ids`, Prelom/Šolja `{id, dok, izm}`), `TAB_MEM[id]` = Poništi/Ponovi samo u memoriji. Server `/api/tabovi` GET/POST → `podaci/tabovi.json` (najviše 8 po delu, `TABOVA_NAJVISE`); `_potkresi_red` čita i taj fajl da slike iz tabova ne nestanu.
+- Aktivni tab = radni prostor (TEKUCA / PR / `PL.dok` i tekuća priprema na serveru). `tabUhvati(m)` radni prostor → tab, `tabOtvori(m, x)` tab → radni prostor, `tabIdi`, `tabNovi`, `tabNovaPriprema` (`#r-nova`, `#pl-nova`, „+“), `tabZatvori` (editor: `plPreZamene`). `TAB_RADI` brani preklapanje.
+- Ramić: `tabPratiSto` u `crtajRed` — nova slika na stolu dok tab već ima drugu = novi tab (ili postojeći tab te slike). Editor: `plOtvori` otvara u novom tabu ako tekući nije prazan, a ako je priprema istog imena već u tabu, prelazi na njega. `postaviModul` pre promene dela `tabZavrsiKorpu` + `tabUhvati`, posle `ucitajEditor` `tabUhvati(m)`.
+- `#ime-fajla` je sakriven kad ima tabova (`#dok-tabovi` u `.traka-ed`).
+
 ## Desni klik (1.11.0)
 
 - Meni je `appwin.menu` iz `appwindow.js` 1.1 (VAJB modul: `"-"` razdvaja, `key` je prečica desno, prazna stavka se preskače); izgled `.aw-menu` u `deo_glava.html` (paleta app). Editor: `#pl-povrs` contextmenu, `plKopiraj`/`plNalepi` (`PL.klip`), `plRed`, `plZakljucaj` (čuva se samo `zakljucan`; lock* postavlja `plPrimeniZakljucano` posle svakog `loadFromJSON` — lock* se ne čuvaju jer ih Fabric uključi dok se kuca, pa je tekst ostajao zaključan, 1.14.3). Ramić/Printer: contextmenu na `#platno` poziva postojeća dugmad (`klikni`), da ponašanje ostane jedno.

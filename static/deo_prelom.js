@@ -171,6 +171,7 @@ function plOpis(){   // traka iznad platna, kao u Ramiću i Printeru: ime pripre
   const el=$('#ime-fajla'), x=PL.menja>=0 ? KORPA[PL.menja] : null;   // 1.31.6: uvek se vidi šta je otvoreno
   el.textContent = x ? 'Iz korpe: '+nazivStavke(x) : PL.dok.ime ? PL.dok.ime+(PL.izm[PL.mod]?' •':'') : 'Nova priprema · nije sačuvana';
   el.classList.toggle('nesacuvano', !x && !PL.dok.ime);
+  if(typeof tabCrtaj==='function') tabCrtaj();
   $('#opis-lista').textContent= plSol() ? '210 × 100 mm' : f.ime+' · '+f.w+' × '+f.h+' mm'+(PL.dok.napust?' · napust '+plBr(PL.dok.napust)+' mm':'');
 }
 function plDeloviReda(o, i){
@@ -1051,8 +1052,11 @@ async function plPreZamene(){       // pre nego što se tekuća priprema zameni 
   return false;
 }
 async function plOtvori(put){
-  if(PL.menja>=0) await plKrajIzmene(false);
-  if(!await plPreZamene()) return;
+  const ime=String(put||'').split(/[\\/]/).pop(), t=tabT(PL.mod);   // 1.32.0: već otvorena priprema -> njen tab
+  const j=ime ? t.lista.findIndex((x,i)=> (i===t.akt ? PL.dok.ime : (x.dok||{}).ime)===ime) : -1;
+  if(j>=0){ await tabIdi(j); return; }
+  if(plImaSadrzaj() || PL.dok.ime || PL.menja>=0){ if(!await tabNovi()) return; }   // tekuća ostaje u svom tabu
+  else if(!await plPreZamene()) return;
   clearTimeout(tPrelom);                           // zakazano slanje starog dokumenta ne sme da ga vrati
   const r=await JSONP(PL.api+'/otvori',{put});
   if(!r.ok){ poruka(r.poruka||'Ne mogu da otvorim tu pripremu.'); return; }
@@ -1060,6 +1064,7 @@ async function plOtvori(put){
   $('#pl-kop').value=PL.dok.tabak.kolicina||1;
   await povuci(); crtajRed(); await plPostaviStranu('lice', true);
   if(PL.dok.stari) await plIzStarog(PL.dok.stari);
+  tabUhvati(); tabSacuvaj(); tabCrtaj();
 }
 async function plPrazanEditor(){   // prazna priprema, bez pitanja (1.31.1: posle izbacivanja stavke koja je otvorena)
   const d=PL.dok, prazna=()=>({scena:{pozadina:'#FFFFFF', objekti:[]}, fabric:null});
@@ -1073,11 +1078,7 @@ async function plIzbaciOtvorenu(){   // stavka korpe koja je u editoru: izbaci j
   KORPA.splice(i,1); PL.menja=-1; PL.pre=null;
   await sacuvajKorpu(); await plPrazanEditor();
 }
-$('#pl-nova').onclick=async ()=>{
-  if(PL.menja>=0) await plKrajIzmene(false);
-  if(!await plPreZamene()) return;
-  await plPrazanEditor();
-};
+$('#pl-nova').onclick=()=> tabNovaPriprema();   // 1.32.0: Nova = novi tab
 /* komada pored Štampaj, kao u svim delovima (Prelom: količina iz dokumenta) */
 function plKopije(n){ n=Math.max(1,Math.min(999,Math.round(+n)||1)); $('#pl-kop').value=n;
   if(PL.dok && PL.menja<0){ PL.dok.tabak.kolicina=n; plSnimi(); if(PL.tab==='tabak' && PL.mod==='prelom') plPanel(); } }

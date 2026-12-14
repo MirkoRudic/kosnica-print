@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.31.6**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.32.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (1.32.0): tabovi u svim delovima (Ramić, Printer, Prelom, Šolja), najviše 8 po delu; Nova = novi tab, otvaranje iz biblioteke ide u novi tab (ili u tab gde je već otvoreno); čuvaju se u `podaci/tabovi.json`.
 - 14.12 (1.31.6): iznad platna Preloma/Šolje uvek piše šta je otvoreno: ime pripreme (• = nesačuvane izmene), „Iz korpe: …“ ili „Nova priprema · nije sačuvana“. Tabovi za više otvorenih pripremi — predlog, čeka Mirka.
 - 11.12 (1.31.5): Epsonov prozor za preset šolje se otvara u zasebnom procesu — iz Flask niti sa prozorom app kao vlasnikom zamrznuo je app na računaru u radionici.
 - 11.12 (1.31.4): u prozoru Pre štampe (Šolja) dugme „Podesi drajver šolje…“ kad drajver nije zapamćen.

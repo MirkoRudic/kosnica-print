@@ -86,7 +86,8 @@ def _potkresi_red() -> None:
     Prelom/Šolja, mesta Printera) izlaze iz reda; njihove radne kopije zatim briše čišćenje."""
     tekst = ""
     for put in (os.path.join(OVDE, "podaci", "korpa.json"), os.path.join(OVDE, "podaci", "solja.json"),
-                os.path.join(OVDE, "podaci", "prelom.json"), profili.FAJL):
+                os.path.join(OVDE, "podaci", "prelom.json"), os.path.join(OVDE, "podaci", "tabovi.json"),
+                profili.FAJL):
         try:
             with open(put, "r", encoding="utf-8") as f:
                 tekst += f.read()
@@ -2426,6 +2427,8 @@ def korpa_cuvaj():
             n["broj"] = x["broj"]
         if x.get("preimenovana"):
             n["preimenovana"] = True
+        if isinstance(x.get("osnova"), str):
+            n["osnova"] = x["osnova"][:120]
         st.append(n)
     z = _korpe()
     z[_modul()] = st
@@ -2435,6 +2438,42 @@ def korpa_cuvaj():
         json.dump(z, f, ensure_ascii=False)
     os.replace(tmp, KORPA_FAJL)
     return jsonify({"ok": True, "stavke": st})
+
+
+TABOVI_FAJL = os.path.join(OVDE, "podaci", "tabovi.json")
+TABOVA_NAJVISE = 8
+
+
+@app.get("/api/tabovi")
+def tabovi_stanje():
+    """Otvoreni tabovi svih delova app (1.32.0): {modul: {lista: [...], akt: i}}."""
+    try:
+        with open(TABOVI_FAJL, "r", encoding="utf-8") as f:
+            z = json.load(f)
+    except (OSError, ValueError):
+        z = {}
+    return jsonify({"ok": True, "tabovi": z if isinstance(z, dict) else {}, "najvise": TABOVA_NAJVISE})
+
+
+@app.post("/api/tabovi")
+def tabovi_cuvaj():
+    t = request.get_json(force=True, silent=True) or {}
+    z = {}
+    for m, v in (t.get("tabovi") or {}).items():
+        if m not in ("ramic", "printer", "prelom", "solja") or not isinstance(v, dict):
+            continue
+        lista = [x for x in (v.get("lista") or []) if isinstance(x, dict)][:TABOVA_NAJVISE]
+        try:
+            akt = max(0, min(len(lista) - 1, int(v.get("akt", 0))))
+        except (TypeError, ValueError):
+            akt = 0
+        z[m] = {"lista": lista, "akt": akt}
+    os.makedirs(os.path.dirname(TABOVI_FAJL), exist_ok=True)
+    tmp = TABOVI_FAJL + ".cuva"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(z, f, ensure_ascii=False)
+    os.replace(tmp, TABOVI_FAJL)
+    return jsonify({"ok": True})
 
 
 def _posao(t: dict, modul: str) -> tuple[list, bool]:
