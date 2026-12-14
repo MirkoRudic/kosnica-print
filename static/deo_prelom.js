@@ -937,8 +937,35 @@ async function plProvera(){
   plSnimi(false); await plSnimi(true);
   return await (await fetch('/api/prelom/provera',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
 }
-function pitajOkretanje(dugme){   // slika kako se list okreće za poleđinu (1.30.2)
+function okretanjeSlika(){   // 1.32.1: tri koraka za L18050 (zadnji ulaz); označena ivica zavisi od „Poleđina izlazi naopako“
+  const dno=!!($('#p-ledja-180')||{}).checked;            // true: dno stranice ulazi prvo (prirodan pokret: ivica bliža štampaču)
+  const ey=dno?118:20, N='var(--naglasak)';
+  const list=(x, prazna)=>'<rect x="'+x+'" y="20" width="70" height="98" rx="2" fill="#fff" stroke="currentColor" stroke-width="1.5"'+(prazna?' stroke-dasharray="4 3"':'')+'/>'
+    +(prazna?'':'<text x="'+(x+35)+'" y="82" text-anchor="middle" font-size="40" font-weight="700" fill="#2E2A24">1</text>')
+    +'<line x1="'+x+'" y1="'+ey+'" x2="'+(x+70)+'" y2="'+ey+'" stroke="'+N+'" stroke-width="5" stroke-linecap="round"/>';
+  const T=(x,t)=>'<text x="'+x+'" y="146" text-anchor="middle" font-size="11.5" fill="currentColor">'+t+'</text>';
+  const K=(x,n)=>'<circle cx="'+x+'" cy="8" r="8" fill="'+N+'"/><text x="'+x+'" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+n+'</text>';
+  return '<svg class="okreni-slika" viewBox="0 0 470 156" aria-hidden="true">'
+    +K(16,1)+list(20,false)+T(55,'izvadi listove')
+    +'<path d="M104 62c14-14 30-14 44 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M142 55l6 7-9 2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    +'<text x="126" y="84" text-anchor="middle" font-size="10" fill="currentColor">kao stranicu</text><text x="126" y="96" text-anchor="middle" font-size="10" fill="currentColor">knjige</text>'
+    +K(164,2)+list(168,true)+T(203,'prazna strana gore')
+    +'<path d="M252 69h22m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    // 3: L18050 spreda — kućište, zadnji ulaz iza, list stoji u ulazu označenom ivicom dole, prazna strana ka tebi
+    +K(292,3)
+    +'<rect x="296" y="96" width="136" height="32" rx="6" fill="currentColor" opacity=".9"/>'
+    +'<rect x="330" y="119" width="68" height="5" rx="2" fill="var(--papir)" opacity=".6"/>'
+    +'<rect x="335" y="36" width="58" height="58" rx="2" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>'
+    +'<line x1="335" y1="94" x2="393" y2="94" stroke="'+N+'" stroke-width="5" stroke-linecap="round"/>'
+    +'<path d="M364 22v8m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    +T(364,'zadnji ulaz, prazna ka tebi')+'</svg>';
+}
+function pitajOkretanje(dugme){   // slika kako se list okreće za poleđinu (1.30.2, slika 1.32.1)
   return new Promise(res=>{ const d=$('#dij-okreni');
+    const dno=!!($('#p-ledja-180')||{}).checked;
+    $('#okreni-slika').innerHTML=okretanjeSlika();
+    $('#okreni-tekst').textContent='Okreni listove kao stranicu knjige i vrati ih u zadnji ulaz, praznom stranom prema sebi. '
+      +(dno ? 'Prva ulazi označena ivica — dno stranice, ona koja je bila bliže štampaču.' : 'Prva ulazi označena ivica — vrh stranice.');
     $('#okreni-da').textContent=dugme||'Štampaj poleđinu';
     $('#okreni-da').onclick=()=>{ d.close(); res(true); }; $('#okreni-ne').onclick=()=>{ d.close(); res(false); };
     d.showModal(); });

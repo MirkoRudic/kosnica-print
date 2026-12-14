@@ -527,6 +527,7 @@ def probni_stampaj():
         return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu, na mašini sa štampačem."}), 501
     t = request.get_json(force=True, silent=True) or {}
     modul = _modul()
+    t0 = time.time()
     try:
         stavke, R = _probni_stavke(modul, t.get("sid"), bool(t.get("popuni")), bool(t.get("umanji")),
                                    "ledja" if t.get("strana") == "ledja" else "lice")
@@ -547,7 +548,8 @@ def probni_stampaj():
         dnevnik.greska("stampa", e, "probni otisak, %s na %s" % (modul, ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
-    dnevnik.upisi("stampa", "probni otisak: %s, %d kom, %s" % (modul, len(stavke), ime))
+    dnevnik.upisi("stampa", "probni otisak: %s, %d kom, %s" % (modul, len(stavke), ime),
+                  sekundi_ukupno=round(time.time() - t0, 1), sekundi_slanje=izv.get("sekundi_slanje"))
     return jsonify(izv)
 
 
@@ -3145,7 +3147,10 @@ def prelom_stampaj():
     pp = printer.sredi(d.get("printer"))       # Prelom štampa na papir Printera
     f = profili.faktor(d)
 
+    mer = {"priprema": 0.0}
+
     def strana_lista(R, lst):
+        tp = time.time()
         sl = prelom.iscrtaj(prelom.pdf_tabaka([lst], _prelom_slika, [strana]), 300)[0]
         mere = (R["pw"], R["ph"])
         m = printer.kalibrisi([0, 0, mere[0], mere[1]], mere, f)
@@ -3154,6 +3159,7 @@ def prelom_stampaj():
             sl = sl.rotate(90, expand=True)
         if strana == "ledja" and profili.app_iz(d).get("ledja_180"):
             sl = sl.rotate(180)                 # ovaj štampač/ulaz okreće list drugačije (probni list za okretanje)
+        mer["priprema"] += time.time() - tp
         return [(sl, m)]
 
     izv = {"listova": 0, "upozorenja": []}
@@ -3181,7 +3187,7 @@ def prelom_stampaj():
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
     dnevnik.upisi("stampa", "prelom %s: %d tabaka, %s" % (strana, izv.get("listova", 0), ime),
-                  sekundi_ukupno=round(time.time() - t0, 1),
+                  sekundi_ukupno=round(time.time() - t0, 1), sekundi_priprema=round(mer["priprema"], 1),
                   upozorenja="; ".join(izv.get("upozorenja") or []) or None)
     return jsonify(izv)
 
