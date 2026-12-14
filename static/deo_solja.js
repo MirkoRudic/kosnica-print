@@ -242,22 +242,24 @@ function sSolja3d(){
 
 /* ---------- podešavanja: štampač za šolje ---------- */
 async function sPodesavanja(){
-  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
+  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, opis:r.drajver_opis, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
   $('#so-kal-faktor').value=(PL.sol.kalibracija/100).toFixed(4)+'  ('+(+PL.sol.kalibracija).toFixed(2)+' %)';
   const st=STAMPAC && STAMPAC.ok ? STAMPAC.stampaci : [];
   puniSelect($('#so-izbor-stampaca'), st, PL.sol.stampac||'', 'ime', 'ime');
-  $('#so-drajver-stanje').textContent = PL.sol.drajver ? 'zapamćeno' : 'nije zapamćeno';
+  const op=PL.sol.opis;   // 1.33.4: ono što je bitno, bez otvaranja Epsonovog prozora
+  $('#so-drajver-stanje').textContent = !PL.sol.drajver ? 'nije zapamćeno'
+    : 'zapamćeno'+(op ? (op.a4 ? ' · A4' : ' · papir NIJE A4')+(op.privatno ? '' : ' · bez ogledala i boja') : '');
 }
 $('#so-izbor-stampaca').onchange=async ()=>{
   const r=await (await fetch('/api/solja/stampac',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({stampac:$('#so-izbor-stampaca').value})})).json();
-  PL.sol.stampac=r.stampac; PL.sol.drajver=r.drajver; sPodesavanja();
+  PL.sol.stampac=r.stampac; PL.sol.drajver=r.drajver; PL.sol.opis=r.drajver_opis; sPodesavanja();
 };
 $('#so-drajver').onclick=async ()=>{
   const b=$('#so-drajver'); b.disabled=true;
   let r; try{ r=await (await fetch('/api/solja/drajver',{method:'POST'})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
   b.disabled=false;
-  if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.stampac=r.stampac; }
+  if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.opis=r.drajver_opis; PL.sol.stampac=r.stampac; }
   else if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.');
   sPodesavanja();
 };

@@ -1940,7 +1940,7 @@ $('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz proz
   const b=$('#s-drajver'); b.disabled=true;
   let r; try{ r=await (await fetch('/api/solja/drajver',{method:'POST'})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
   b.disabled=false;
-  if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.stampac=r.stampac; }
+  if(r.ok){ PL.sol.drajver=r.drajver; PL.sol.opis=r.drajver_opis; PL.sol.stampac=r.stampac; }
   else if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.');
   osveziSazetak();
 };
@@ -1953,7 +1953,7 @@ async function zapamtiIzDijaloga(){      // štampač i papir iz prozora važe i
   if(MODUL==='solja'){
     if(PL.sol && st!==PL.sol.stampac){
       const r=await (await fetch('/api/solja/stampac',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stampac:st})})).json();
-      PL.sol.stampac=r.stampac; PL.sol.drajver=r.drajver;
+      PL.sol.stampac=r.stampac; PL.sol.drajver=r.drajver; PL.sol.opis=r.drajver_opis;
     }
     return;
   }

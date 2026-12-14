@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.33.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.33.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (1.33.4): Epsonov prozor za šolju se otvara sa već zapamćenim podešavanjima (ne sa Letter/Plain); pored „zapamćeno“ piše A4 ili upozorenje.
 - 14.12 (1.33.3): Epsonov prozor za preset šolje se drži iznad svih prozora (ostajao je skriven iza app, pa je posle 10 min stigla poruka sa komandom); posle 5 min ljudska poruka. Test boja na šolji: svetle sive žuto-maslinaste, tamne smeđe, crvene narandžaste — drajver (Epson Matte) pretvara boje za Epson mastilo; čeka se ICC profil sublimacionog mastila.
 - 14.12 (1.33.2): izbačen opis ispod podešavanja štampača Šolje (UI9).
 - 14.12 (1.33.1): preimenovanje pripreme u biblioteci menja ime i u otvorenom tabu.

@@ -2591,6 +2591,13 @@ def _obojena(sid: str):
     return _KES_OBOJENA[sid][1]
 
 
+def _opis_drajvera(drj: dict) -> dict:
+    """Šta je zapamćeno, da se vidi bez otvaranja Epsonovog prozora (1.33.4)."""
+    p = drj.get("polja") or {}
+    return {"a4": p.get("PaperSize") == 9, "papir": p.get("PaperSize"), "medij": p.get("MediaType"),
+            "kvalitet": p.get("PrintQuality"), "icm": p.get("ICMMethod"), "privatno": bool(drj.get("privatno"))}
+
+
 @app.get("/api/solja")
 def solja_stanje():
     d = profili.ucitaj()
@@ -2600,6 +2607,7 @@ def solja_stanje():
     return jsonify({"ok": True, "dok": _solja_dizajn(), "papir": solja.PAPIR, "solja": solja.SOLJA,
                     "fontovi": prelom.spisak_fontova(), "stampac": st,
                     "drajver": bool(drj) and drj.get("stampac") == st,
+                    "drajver_opis": _opis_drajvera(drj) if drj.get("stampac") == st else None,
                     "kalibracija": float(sp.get("kalibracija") or 100.0),
                     "maks_kom": solja.MAKS_KOM})
 
@@ -2725,8 +2733,11 @@ def solja_drajver():
     ime = _solja_stampac(d)
     if not ime:
         return jsonify({"ok": False, "poruka": "Nema štampača za šolje (Epson L8050)."}), 400
+    staro = _solja_podesavanja(d).get("drajver") or None
+    if staro and staro.get("stampac") != ime:
+        staro = None
     try:
-        z = stampa_win.zapamti_podesavanja(ime)
+        z = stampa_win.zapamti_podesavanja(ime, staro)
     except Exception as e:
         dnevnik.greska("solja", e, "drajver " + ime)
         return jsonify({"ok": False, "poruka": str(e)}), 500

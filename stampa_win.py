@@ -372,7 +372,7 @@ _SACUVAJ = ("PaperSize", "PaperWidth", "PaperLength", "Orientation", "PrintQuali
             "ICMMethod", "ICMIntent", "Fields")
 
 
-def zapamti_podesavanja(ime: str) -> dict | None:
+def zapamti_podesavanja(ime: str, sacuvano: dict | None = None) -> dict | None:
     """
     1.31.5: Epsonov prozor se otvara u ZASEBNOM procesu. Pozvan iz Flask niti sa prozorom
     aplikacije kao vlasnikom (WebView2 je u drugoj niti) prozor je zaključavao/rušio celu app.
@@ -387,8 +387,13 @@ def zapamti_podesavanja(ime: str) -> dict | None:
     fd, put = tempfile.mkstemp(suffix=".json", prefix="kp_drajver_")   # pythonw nema stdout: rezultat ide u fajl
     os.close(fd)
     try:
+        argv = [sys.executable, os.path.abspath(__file__), "--zapamti", ime, put]
+        if sacuvano:                          # 1.33.4: prozor se otvara sa već zapamćenim (ne sa Letter/Plain)
+            with open(put, "w", encoding="utf-8") as f:
+                json.dump(sacuvano, f)
+            argv.append(put)
         try:
-            r = subprocess.run([sys.executable, os.path.abspath(__file__), "--zapamti", ime, put],
+            r = subprocess.run(argv,
                                timeout=300, cwd=os.path.dirname(os.path.abspath(__file__)),
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -409,7 +414,7 @@ def zapamti_podesavanja(ime: str) -> dict | None:
             pass
 
 
-def _zapamti_u_procesu(ime: str) -> dict | None:
+def _zapamti_u_procesu(ime: str, sacuvano: dict | None = None) -> dict | None:
     """
     Otvori Epsonov prozor „Preferences“ (Mirko izabere preset „Šolja A4“: ogledalo, High,
     bez korekcije boja) i zapamti CEO DEVMODE, i privatni deo drajvera u kom su ogledalo i boje.
@@ -420,7 +425,14 @@ def _zapamti_u_procesu(ime: str) -> dict | None:
     stop = threading.Event()
     threading.Thread(target=_napred, args=(stop,), daemon=True).start()   # 1.33.3: prozor bez vlasnika ostajao iza app
     try:
-        dm = win32print.GetPrinter(h, 2)["pDevMode"]
+        dm = None
+        if sacuvano:
+            try:
+                dm = devmode_iz(ime, sacuvano)
+            except Exception:
+                dm = None
+        if dm is None:
+            dm = win32print.GetPrinter(h, 2)["pDevMode"]
         r = win32print.DocumentProperties(0, h, ime, dm, dm,           # bez vlasnika: zaseban proces
                                           win32con.DM_IN_PROMPT | win32con.DM_IN_BUFFER
                                           | win32con.DM_OUT_BUFFER)
@@ -609,9 +621,13 @@ def odstampaj_kontrolni(ram, t, faktor=1.0, stampac=None, probno=False,
 
 if __name__ == "__main__":                       # pythonw stampa_win.py --zapamti <štampač> <izlaz.json>
     import sys
-    if len(sys.argv) == 4 and sys.argv[1] == "--zapamti":
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "--zapamti":
         try:
-            rez = _zapamti_u_procesu(sys.argv[2])
+            ulaz = None
+            if len(sys.argv) == 5:
+                with open(sys.argv[4], "r", encoding="utf-8") as f:
+                    ulaz = json.load(f)
+            rez = _zapamti_u_procesu(sys.argv[2], ulaz)
         except Exception as e:
             rez = {"greska": str(e)}
         with open(sys.argv[3], "w", encoding="utf-8") as f:
