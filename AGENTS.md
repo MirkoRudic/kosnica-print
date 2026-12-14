@@ -39,6 +39,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `localguard.py` | F9 (VAJB 1.0): `before_request` u `server.py` odbija tuđ Host i izmene sa tuđe stranice |
 | `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9 (svoj `podaci/tmp/tests`) |
 | `requirements.txt` | paketi (do 1.3.0 se zvao `zahtevi.txt`; preimenovan da `update.py` pokrene pip kad se promeni) |
+| `Install Kosnica Print.vbs`, `install.pyw` | prva instalacija git kopije (P14, modul `moduli/install/`); `pokreni.bat` ostaje samo za gledanje grešaka |
 | `PripremaMagneta.vbs` | pokretanje bez konzole; prečicu „Košnica Print“ na Desktopu pravi/osvežava pri svakom pokretanju |
 
 ### Interfejs

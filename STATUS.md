@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.35.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.35.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (1.35.2): Instalacija git kopije po P14: `Install Kosnica Print.vbs` + `install.pyw` (modul `moduli/install/`); `PripremaMagneta.vbs` bez `.venv` pokreće nju; `pokreni.bat` ostaje samo za gledanje grešaka. Nije pokretano na Windows-u (ne znam da li radi dok Mirko ne proba).
 - 14.12 (1.35.1): Ctrl+S čuva sačuvanu pripremu bez pitanja, Sačuvaj kao…, Dupliraj pripremu (tab), lepljenje u drugu pripremu na isto mesto.
 - 14.12 (1.35.0): editor — razmaci u mm do suseda/linije reza dok se element vuče, lepljenje na jednak razmak (kao Canva).
 - 14.12 (1.34.0): korekcija sive za sublimaciju na L8050 (Test 3: predložena kriva dala neutralnu sivu na šolji) — samo sive i skoro sive, zasićene boje ne; Podešavanja → Šolja → „Korekcija sive za sublimaciju“ (uključeno).

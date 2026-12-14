@@ -34,6 +34,6 @@ If fso.FileExists(pyw) Then
 ElseIf fso.FileExists(py) Then
     ljuska.Run """" & py & """ """ & mapa & "\server.py""", 0, False
 Else
-    ' Prvo pokretanje u ovom folderu: okruzenje jos ne postoji, bat ga pravi.
-    ljuska.Run """" & mapa & "\pokreni.bat""", 1, False
+    ' Prvo pokretanje u ovom folderu: okruzenje jos ne postoji, instalacija ga pravi (P14).
+    ljuska.Run "wscript.exe """ & mapa & "\Install Kosnica Print.vbs""", 1, False
 End If

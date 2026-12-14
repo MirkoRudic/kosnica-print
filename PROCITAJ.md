@@ -7,6 +7,13 @@ pa između slike i štampača nema ničega što bi je skaliralo. To je ceo razlo
 
 ---
 
+## Instalacija
+
+`git clone https://github.com/MirkoRudic/kosnica-print` u `D:\VAJB\kosnica-print`, pa dvoklik na **`Install Kosnica Print.vbs`**.
+Napravi okruženje, prečicu **Košnica Print** na Desktopu i otvori app.
+
+---
+
 ## Pokretanje i gašenje
 
 Dupli klik na prečicu **Košnica Print** na Desktopu. App se otvara u svom prozoru
