@@ -387,10 +387,13 @@ def zapamti_podesavanja(ime: str) -> dict | None:
     fd, put = tempfile.mkstemp(suffix=".json", prefix="kp_drajver_")   # pythonw nema stdout: rezultat ide u fajl
     os.close(fd)
     try:
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--zapamti", ime, put],
-                           timeout=600, cwd=os.path.dirname(os.path.abspath(__file__)),
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), "--zapamti", ime, put],
+                               timeout=300, cwd=os.path.dirname(os.path.abspath(__file__)),
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("Epsonov prozor nije potvrđen 5 minuta, pa je zatvoren. Klikni ponovo.")
         with open(put, "r", encoding="utf-8") as f:
             tekst = f.read().strip()
         if r.returncode != 0 or not tekst:
@@ -412,8 +415,10 @@ def _zapamti_u_procesu(ime: str) -> dict | None:
     bez korekcije boja) i zapamti CEO DEVMODE, i privatni deo drajvera u kom su ogledalo i boje.
     Iz koda se ti delovi ne mogu nametnuti, a ovako se samo ponove. None = Odustani.
     """
-    import win32gui
+    import threading
     h = _otvori(ime)
+    stop = threading.Event()
+    threading.Thread(target=_napred, args=(stop,), daemon=True).start()   # 1.33.3: prozor bez vlasnika ostajao iza app
     try:
         dm = win32print.GetPrinter(h, 2)["pDevMode"]
         r = win32print.DocumentProperties(0, h, ime, dm, dm,           # bez vlasnika: zaseban proces
@@ -426,7 +431,34 @@ def _zapamti_u_procesu(ime: str) -> dict | None:
                 "privatno": base64.b64encode(bytes(dm.DriverData or b"")).decode("ascii"),
                 "verzija_drajvera": getattr(dm, "DriverVersion", None)}
     finally:
+        stop.set()
         win32print.ClosePrinter(h)
+
+
+def _napred(stop):
+    """Dok je Epsonov prozor otvoren, drži ga iznad svih prozora i jednom ga dovede u fokus."""
+    import time
+    import win32gui
+    import win32process
+    pid, vec = os.getpid(), set()
+    while not stop.is_set():
+        def cb(hw, _):
+            try:
+                if win32gui.IsWindowVisible(hw) and win32process.GetWindowThreadProcessId(hw)[1] == pid:
+                    win32gui.SetWindowPos(hw, win32con.HWND_TOPMOST, 0, 0, 0, 0,
+                                          win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_SHOWWINDOW)
+                    if hw not in vec:
+                        vec.add(hw)
+                        win32gui.ShowWindow(hw, win32con.SW_RESTORE)
+                        win32gui.SetForegroundWindow(hw)
+            except Exception:
+                pass
+            return True
+        try:
+            win32gui.EnumWindows(cb, None)
+        except Exception:
+            pass
+        time.sleep(0.3)
 
 
 def devmode_iz(ime: str, sacuvano: dict, kopija: int = 1):
