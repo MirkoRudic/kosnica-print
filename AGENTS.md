@@ -112,6 +112,8 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Editor: `plMagnet` na `object:moving` (prag `6/PL.zum`; kandidati: sredina strane, ivice i sredine drugih elemenata, pa mreža; `PL.vod.crte`), crta `plCrteSredine` u `after:render` samo na glavnom kontekstu (ne u sličici i 3D teksturi), `PL.vod` se briše na `mouse:up`. Ramić/Printer: `magnet(pomak, slob)` u vučenju, crta `crtajVodiceSredine` posle `crtajPlatno`; `krajVuce` crta platno ponovo da crta nestane.
 
+- Razmaci (1.35.0): `plRazmaci(o, ja, slobX, slobY, prag)` iz `plMagnet` → `PL.vod.razmaci` (susedi koji se preklapaju po drugoj osi, inače linija reza `plN()`; jednak razmak lepi samo kad magnet nije zalepio tu osu), crta `plCrteRazmaka` u `plCrteSredine` posle crte magneta; boja `BOJA_RAZMAKA` (`#E0218A`).
+
 ## Ploča dole: linije i zum (1.13.0)
 
 - `.ploca-dno` u obe scene (`#scena`, `#scena-prelom`); `LINIJE_DELA` (ključ, naziv, uzorak, isprekidano, glavna), `lin(k)` čita izbor tekućeg dela (`localStorage` `kp-linije`, podrazumevano sve osim sredine i mreže), `postaviLin`, `osveziLinije`, `popLinije`. Crtanje: `crtajMrezu`; Ramić/Printer u `crtajPlatno`/`crtajPrinter`, editor u `plVodice` i `plLenjir`. `PL.dok.vodice` se više ne koristi.

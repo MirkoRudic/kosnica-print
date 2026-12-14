@@ -334,7 +334,56 @@ function plMagnet(e){
   const crte=[];
   if(bx){ const k=bx.k; crte.push(k.str ? {x:k.v, a:0, b:H} : {x:k.v, a:Math.min(br.top,k.r.top)-8, b:Math.max(br.top+br.height,k.r.top+k.r.height)+8}); }
   if(by){ const k=by.k; crte.push(k.str ? {y:k.v, a:0, b:W} : {y:k.v, a:Math.min(br.left,k.r.left)-8, b:Math.max(br.left+br.width,k.r.left+k.r.width)+8}); }
-  PL.vod={crte};
+  PL.vod={crte, razmaci:plRazmaci(o, ja, !bx, !by, prag)};
+}
+function plRazmaci(o, ja, slobX, slobY, prag){
+  /* kao Canva: razmak do najbližeg suseda levo, desno, gore, dole (ili do linije reza); jednak razmak sa obe strane se zalepi */
+  const n=plN()*PL_K, W=plW(), H=plH();
+  const ostali=plCv.getObjects().filter(x=> !ja.includes(x) && x.visible!==false).map(x=> x.getBoundingRect(true,true));
+  const susedi=br=>{
+    const pr=(a1,a2,b1,b2)=> Math.min(a2,b2)-Math.max(a1,b1) > 0.5;
+    let L=null, R=null, T=null, B=null;
+    ostali.forEach(r=>{
+      if(pr(br.top, br.top+br.height, r.top, r.top+r.height)){
+        if(r.left+r.width<=br.left+0.5 && (!L || r.left+r.width>L.left+L.width)) L=r;
+        if(r.left>=br.left+br.width-0.5 && (!R || r.left<R.left)) R=r; }
+      if(pr(br.left, br.left+br.width, r.left, r.left+r.width)){
+        if(r.top+r.height<=br.top+0.5 && (!T || r.top+r.height>T.top+T.height)) T=r;
+        if(r.top>=br.top+br.height-0.5 && (!B || r.top<B.top)) B=r; } });
+    return {
+      l: L ? L.left+L.width : n, r: R ? R.left : W-n, t: T ? T.top+T.height : n, b: B ? B.top : H-n,
+      sus:{l:!!L, r:!!R, t:!!T, b:!!B} };
+  };
+  let br=o.getBoundingRect(true,true), s=susedi(br);
+  // jednak razmak između dva suseda (ili do obe ivice strane)
+  const gl=br.left-s.l, gd=s.r-(br.left+br.width), gg=br.top-s.t, gdo=s.b-(br.top+br.height);
+  let jx=false, jy=false;
+  if(slobX && s.sus.l===s.sus.r && gl>0 && gd>0 && Math.abs(gl-gd)<2*prag){ o.left+=(gd-gl)/2; jx=true; }
+  if(slobY && s.sus.t===s.sus.b && gg>0 && gdo>0 && Math.abs(gg-gdo)<2*prag){ o.top+=(gdo-gg)/2; jy=true; }
+  if(jx||jy){ o.setCoords(); br=o.getBoundingRect(true,true); s=susedi(br); }
+  const isto=(a,b,c,d)=> a>0 && b>0 && c===d && Math.abs(a-b)<0.05*PL_K;      // jednako i kad je zalepio magnet
+  jx=isto(br.left-s.l, s.r-br.left-br.width, s.sus.l, s.sus.r); jy=isto(br.top-s.t, s.b-br.top-br.height, s.sus.t, s.sus.b);
+  const cy=br.top+br.height/2, cx=br.left+br.width/2, out=[];
+  const dodaj=(x1,y1,x2,y2,d,jed)=>{ if(d>0.05*PL_K) out.push({x1,y1,x2,y2,mm:d/PL_K,jed}); };
+  dodaj(s.l, cy, br.left, cy, br.left-s.l, jx);
+  dodaj(br.left+br.width, cy, s.r, cy, s.r-(br.left+br.width), jx);
+  dodaj(cx, s.t, cx, br.top, br.top-s.t, jy);
+  dodaj(cx, br.top+br.height, cx, s.b, s.b-(br.top+br.height), jy);
+  return out;
+}
+function plCrteRazmaka(g, z){
+  const r=(PL.vod && PL.vod.razmaci)||[]; if(!r.length) return;
+  g.font='600 11px ui-monospace,"Cascadia Mono",Consolas,monospace'; g.textBaseline='middle';
+  r.forEach(c=>{
+    const x1=c.x1*z, y1=c.y1*z, x2=c.x2*z, y2=c.y2*z, uspr=c.x1===c.x2;
+    g.strokeStyle=BOJA_RAZMAKA; g.lineWidth=1; g.beginPath();
+    if(uspr){ const x=Math.round(x1)+.5; g.moveTo(x,y1); g.lineTo(x,y2); g.moveTo(x-4,y1+.5); g.lineTo(x+4,y1+.5); g.moveTo(x-4,y2-.5); g.lineTo(x+4,y2-.5); }
+    else { const y=Math.round(y1)+.5; g.moveTo(x1,y); g.lineTo(x2,y); g.moveTo(x1+.5,y-4); g.lineTo(x1+.5,y+4); g.moveTo(x2-.5,y-4); g.lineTo(x2-.5,y+4); }
+    g.stroke();
+    const t=(Math.round(c.mm*10)/10).toFixed(1).replace(/\.0$/,'').replace('.',',')+(c.jed?' =':''), w=g.measureText(t).width+10;
+    const mx=(x1+x2)/2, my=(y1+y2)/2, x=uspr? mx+6 : mx-w/2, y=uspr? my-9 : my-22;
+    g.fillStyle=BOJA_RAZMAKA; g.beginPath(); g.roundRect(x,y,w,18,5); g.fill();
+    g.fillStyle='#fff'; g.fillText(t,x+5,y+9.5); });
 }
 function plUgao(e){                // dok se okreće: stepeni pored miša
   if(!PL.ugao || (e && e.ctx && e.ctx!==plCv.getContext())) return;
@@ -349,14 +398,16 @@ function plUgao(e){                // dok se okreće: stepeni pored miša
   g.restore();
 }
 function plCrteSredine(e){
-  if(!PL.vod || !(PL.vod.crte||[]).length || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
+  if(!PL.vod || (e && e.ctx && e.ctx!==plCv.getContext())) return;   // ne u sličici
   const g=plCv.getContext(), z=PL.zum;
   g.save(); g.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);
   g.strokeStyle=BOJA_VODICE; g.lineWidth=1; g.beginPath();
-  PL.vod.crte.forEach(c=>{
+  (PL.vod.crte||[]).forEach(c=>{
     if(c.x!==undefined){ const x=Math.round(c.x*z)+.5; g.moveTo(x,c.a*z); g.lineTo(x,c.b*z); }
     else { const y=Math.round(c.y*z)+.5; g.moveTo(c.a*z,y); g.lineTo(c.b*z,y); } });
-  g.stroke(); g.restore();
+  g.stroke();
+  plCrteRazmaka(g, z);                 // razmaci preko crte magneta
+  g.restore();
 }
 
 /* ---------- alati ---------- */
