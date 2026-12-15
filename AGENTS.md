@@ -123,6 +123,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Font: `plBirajFont` (lista, `IntersectionObserver` učitava `FontFace` tek kad se red vidi). Caveat u `fontovi/` je statički Regular/Bold izveden iz promenljivog fonta (reportlab ne čita promenljive ose).
 - Ramić: sve linije crta `linijeRamica` (i nulti list, 1.23.5). Zajedničko (1.25.1): `srafuraPojasa` (napust), `crtajMakaze` (Tabler scissors na liniji reza; u editoru se crta u `plLenjir` na `#pl-lenjir`, jer je linija reza Šolje na ivici platna).
 - Okvir oko strane (1.25.2): samo CSS — `--okv` (4 mm u px, postavlja `plZumiraj`) daje `margin` i `box-shadow` na `.canvas-container`; platno, izvoz i koordinate se ne menjaju.
+- Van strane (1.35.4): `plVanStrane(e)` — mousedown (capture) na `#pl-povrs` van platna koji pogađa ručku (`_findTargetCorner`) ili telo izabranog elementa prosleđuje se kao sintetički `mousedown` na `upperCanvasEl` sa istim clientX/Y (Fabric posle prati miš na dokumentu); mousemove postavlja kursor ručke.
 - Boje (1.26.1): `BOJA_VODICE` cijan, `BOJA_IZBORA` ljubičasta (u `deo_skripta.html`, Fabric `borderColor`); okvir izabranog van strane crta `plLenjir` (klip: povrs minus platno, `oCoords`), poziva se iz `after:render` kroz `requestAnimationFrame` (`PL.tOkvir`).
 - Šolja: `sigurno` je u dokumentu (podrazumevano 10 mm, `solja.sredi`).
 

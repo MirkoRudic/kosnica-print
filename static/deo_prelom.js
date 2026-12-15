@@ -289,6 +289,31 @@ function plLenjir(){
   if(lin('lenjir')) crtajLenjire(W,H,rez,{x:rez.x+s, y:rez.y+s, w:rez.w-2*s, h:rez.h-2*s},f.w,f.h,g,mm);
 }
 $('#pl-povrs').addEventListener('scroll', plLenjir);
+/* 1.35.4: ručke i telo izabranog elementa van strane se hvataju i sa stola oko strane — klik se prosledi Fabricu
+   sa istim koordinatama (Fabric posle prati miš na celom dokumentu, pa vučenje radi i van platna) */
+function plVanStrane(e){
+  if(!plCv || e.target===plCv.upperCanvasEl || e.target.closest('.canvas-container, .alati, button, input, select')) return null;
+  const cr=plCv.upperCanvasEl.getBoundingClientRect();
+  if(e.clientX>=cr.left && e.clientX<=cr.right && e.clientY>=cr.top && e.clientY<=cr.bottom) return null;
+  const o=plCv.getActiveObject(); if(!o || o.isEditing) return null;
+  const k=cr.width/(plCv.getWidth()||1), p={x:(e.clientX-cr.left)/k, y:(e.clientY-cr.top)/k};
+  const ugao=o.hasControls!==false && o._findTargetCorner(p, false);
+  if(ugao) return {o, ugao};
+  return o.containsPoint(plCv.restorePointerVpt(p)) && !plZakljucan(o) ? {o, ugao:null} : null;
+}
+$('#pl-povrs').addEventListener('mousedown', e=>{
+  if(e.button!==0) return;
+  const h=plVanStrane(e); if(!h) return;
+  e.preventDefault(); e.stopPropagation();
+  plCv.upperCanvasEl.dispatchEvent(new MouseEvent('mousedown', {bubbles:true, cancelable:true, view:window,
+    clientX:e.clientX, clientY:e.clientY, screenX:e.screenX, screenY:e.screenY, button:0, buttons:1,
+    shiftKey:e.shiftKey, ctrlKey:e.ctrlKey, altKey:e.altKey, metaKey:e.metaKey}));
+}, true);
+$('#pl-povrs').addEventListener('mousemove', e=>{
+  if(e.buttons) return;
+  const p=$('#pl-povrs'), h=plVanStrane(e);
+  p.style.cursor = !h ? '' : h.ugao ? (h.ugao==='mtr' ? 'crosshair' : (h.o.controls[h.ugao].cursorStyleHandler(e, h.o.controls[h.ugao], h.o) || 'move')) : 'move';
+});
 const plUklopi=()=> plZumiraj(1, true);
 $('#pl-uklopi').onclick=plUklopi;
 $('#pl-zum-vise').onclick=()=>plZumiraj(PL.zum*1.2); $('#pl-zum-manje').onclick=()=>plZumiraj(PL.zum/1.2);
