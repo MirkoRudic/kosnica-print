@@ -676,14 +676,17 @@ async function crtajSklonjene(){
     red.appendChild(b); l.appendChild(red);
   });
 }
+let DRVO_Z=0;
 async function crtajDrvo(){
-  /* gore: Brendovi (ista fascikla za sve delove), finali dela app, omiljene; crta; pa Ovaj računar, Desktop i My Drive (1.26.0) */
+  /* gore: Brendovi (ista fascikla za sve delove), finali dela app, omiljene; crta; pa Ovaj računar, Desktop i My Drive (1.26.0)
+     1.35.2: gradi se van ekrana i menja tek na kraju, i to samo poslednji poziv — dva poziva u isto vreme (uvoz fascikle + povratak fokusa) su crtala drvo dvaput */
+  const z=++DRVO_Z;
   const [d, sis, om] = await Promise.all([sadrzaj(''),
     fetch('/api/biblioteka/diskovi').then(r=>r.json()).catch(()=>({})),
     fetch('/api/biblioteka/omiljene').then(r=>r.json()).catch(()=>({}))]);
   KOREN_BIBL = d.koren || '';
   DISKOVI = (sis.ok && sis.diskovi) || [];
-  const l=$('#drvo'); l.innerHTML='';
+  const l=document.createElement('div');
   const otvoren=(k,pod=true)=>{ try{ const v=localStorage.getItem('kp-drvo-'+k); return v===null ? pod : v!=='0'; }catch(e){ return pod; } };
   const pamti=(g,k)=> g.addEventListener('click',()=>{ try{ localStorage.setItem('kp-drvo-'+k, g.classList.contains('otvorena')?'1':'0'); }catch(e){} });
   const dodaj=async (o, k, pod)=>{ l.appendChild(o.omot); pamti(o.g, k);
@@ -706,6 +709,8 @@ async function crtajDrvo(){
   pc.g.querySelector('.fas').outerHTML=ikona('i-racunar').replace('class="ik"','class="ik fas"'); await dodaj(pc, 'pc', false);
   await dodaj(granaZa('Desktop', '@desktop', 0, 'sistem'), 'desk', false);
   if(sis.moj_disk) await dodaj(granaZa('My Drive', sis.moj_disk, 0, 'sistem'), 'mydrive', false);
+  if(z!==DRVO_Z) return false;                 // u međuvremenu je krenulo novije crtanje
+  $('#drvo').replaceChildren(...l.childNodes); return true;
 }
 
 async function osveziDrvo(){
@@ -713,7 +718,7 @@ async function osveziDrvo(){
   const l=$('#drvo'), skrol=l.scrollTop;
   const otv=[...l.querySelectorAll('.grana.otvorena')].map(g=>g.dataset.put);
   const b=$('#osvezi-drvo'); if(b) b.classList.add('vrti');
-  await crtajDrvo();
+  if(!await crtajDrvo()){ if(b) b.classList.remove('vrti'); return; }
   for(const put of otv){
     const g=[...l.querySelectorAll('.grana')].find(x=>x.dataset.put===put);
     if(g && !g.classList.contains('otvorena')) await g.onclick();
