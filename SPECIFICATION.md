@@ -177,3 +177,4 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - Pristup spolja preko Cloudflare Tunnel-a + Access — dogovoren pravac, nije počet.
 
 - **Ramić — ručke (1.37.1):** oko slike je ljubičast okvir sa kružićima na uglovima, kao u editoru; vučenje ugla menja veličinu slike srazmerno, a suprotni ugao ostaje na mestu (točkić i dalje radi). Slika se ne razvlači samo po jednoj strani, jer bi se izobličila.
+- **Probni otisak Ramića (1.37.2):** komad je gotov, bez napusta — ivica slike na papiru je linija reza (kao u Prelomu), pa se seče tačno po ivici. Do 1.37.1 je išao sa napustom i bez markera.

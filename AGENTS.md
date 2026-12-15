@@ -144,6 +144,8 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - `crtajPlatno` crta okvir i 4 ugla (`ramicUglovi(geom)`); `ramicUgaoNa(e)` u `pointerdown` pravi `vuce={ugao, fix, g0}`, `pointermove` računa `zum` (0,25–3) i `pomak_x/y` tako da `fix` stoji (isto `geom`/`obrada.smesti`); bez `vuce` postavlja kursor. Kraj ide kroz postojeći `krajVuce` → `posalji`.
 
+- Probni Ramića (1.37.2): `_probni_stavke` seče napust iz `pripremi` i šalje `probni.komadi` meru reza (`puna - 2·napust`).
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.

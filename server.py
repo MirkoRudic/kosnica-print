@@ -491,7 +491,12 @@ def _probni_stavke(modul: str, sid: str | None, popuni: bool, umanji: bool = Fal
     p = _pod(SLIKE[sid]["pod"])
     p.dpi = 300
     im, _ = pripremi(SLIKE[sid]["putanja"], r, p)
-    return probni.komadi(im, r.puna_s, r.puna_v, popuni, umanji)
+    # 1.37.2: kao Prelom — probni je gotov komad bez napusta, ivica slike = linija reza (nije bilo markera)
+    n, W, H = r.napust, r.puna_s, r.puna_v
+    if n:
+        kx, ky = im.width / W, im.height / H
+        im = im.crop((round(n * kx), round(n * ky), round((W - n) * kx), round((H - n) * ky)))
+    return probni.komadi(im, W - 2 * n, H - 2 * n, popuni, umanji)
 
 
 @app.get("/api/probni/pregled")
