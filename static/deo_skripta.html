@@ -405,7 +405,7 @@ async function povuci(){
   PODACI = await (await fetch('/api/podaci')).json();
   document.documentElement.dataset.tema = PODACI.app.tema || 'svetla';
   const t = PODACI.podesavanja.tabak;
-  $('#lenjir').checked = !!t.lenjir;
+  $('#lenjir').checked = !!t.lenjir; $('#t-marke').checked = t.marke!==false;
   $('#t-ivica').value = t.ivica;
   $('#t-razmak').value = t.razmak;
   RED = (PODACI.slike||[]).map(s=>({id:s.id, ime:s.ime, pod:s.pod, priprema:s.priprema, bez_pozadine:!!s.bez_pozadine}));
@@ -917,11 +917,18 @@ function meniKorpe(e, i, menja){
     ['', 'Otvori', ()=> otvoriIzKorpe(i), {disabled:menja>=0}],
     x.dok ? [ikona('i-sacuvaj'), 'Sačuvaj u biblioteku…', ()=> sacuvajIzKorpe(x)] : '',
     ['', 'Dupliraj stavku', ()=>{ KORPA.splice(i+1,0,{...JSON.parse(JSON.stringify(x)), id:uid()}); sacuvajKorpu(); }, {disabled:menja>=0}],
+    ['', 'Broj komada…', ()=> brojKomada(x)],
     ['', 'Jedan komad više', ()=>{ x.kom=(x.kom||1)+1; sacuvajKorpu(); }],
     ['', 'Jedan komad manje', ()=>{ x.kom=Math.max(1,(x.kom||1)-1); sacuvajKorpu(); }, {disabled:(x.kom||1)<=1}], '-',
     ['', 'Na početak korpe', ()=>{ KORPA.splice(i,1); KORPA.unshift(x); sacuvajKorpu(); }, {disabled:i===0||menja>=0}],
     ['', 'Na kraj korpe', ()=>{ KORPA.splice(i,1); KORPA.push(x); sacuvajKorpu(); }, {disabled:i===KORPA.length-1||menja>=0}], '-',
     [ikona('i-x'), 'Izbaci iz korpe', ()=>{ if(i===menja) return plIzbaciOtvorenu(); KORPA.splice(i,1); sacuvajKorpu(); }, {danger:true, disabled:menja>=0&&i!==menja}]]);
+}
+async function brojKomada(x){        // 1.38.0: npr. 40 komada jednog crteža odjednom
+  const n=await pitajNaziv(String(x.kom||1), null, 'Broj komada'); if(n===null || n===undefined || n==='') return;
+  const k=parseInt(String(n).replace(/\D/g,''),10);
+  if(!(k>=1 && k<=9999)){ poruka('Upiši broj od 1 do 9999.'); return; }
+  x.kom=k; sacuvajKorpu();
 }
 async function sacuvajIzKorpe(x){   // 1.31.0: stavka Preloma/Šolje iz korpe ide u finale kao priprema
   const odg=await pitajNaziv(nazivStavke(x), null, 'priprema'); if(!odg) return;
@@ -1563,6 +1570,8 @@ async function upisiTabak(){
   await povuci();
 }
 $('#t-ivica').onchange=upisiTabak;
+$('#t-marke').onchange=async ()=>{ await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({marke:$('#t-marke').checked})}); await povuci(); osveziTabak(); };
 $('#t-razmak').onchange=upisiTabak;
 $('#dugme-maks').onclick = async ()=>{
   const r=await (await fetch('/api/tabak_maks',{method:'POST'})).json();
@@ -1823,10 +1832,11 @@ function crtajKorpu(){
     r.className='korpa-red'+(i===menja?' izabrana':''); r.draggable=true;
     r.innerHTML='<span class="mono br">'+(i+1)+'</span>'
       +'<span class="ime">'+(x.broj!=null?'<span class="mono">'+ucini(String(x.broj))+'</span> · ':'')+ucini(nazivStavke(x))+'</span>'
-      +(x.kom>1?'<span class="mono kom">× '+x.kom+'</span>':'')
+      +'<span class="mono kom" data-savet="Broj komada">× '+(x.kom||1)+'</span>'
       +'<button class="x" aria-label="Izbaci iz korpe">'+ikona('i-x')+'</button>';
     r.onclick=e=>{
       if(e.target.closest('.x')){ e.stopPropagation(); if(i===menja) return plIzbaciOtvorenu(); KORPA.splice(i,1); if(menja>i) PL.menja--; sacuvajKorpu(); return; }
+      if(e.target.closest('.kom')){ e.stopPropagation(); return brojKomada(x); }
       otvoriIzKorpe(i);
     };
     r.oncontextmenu=e=> meniKorpe(e, i, menja);

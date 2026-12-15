@@ -1194,7 +1194,7 @@ def podesi_app():
             continue
         if k in t:
             a[k] = t[k]
-    for k in ("ivica", "razmak", "lenjir", "lenjir_duzina"):
+    for k in ("ivica", "razmak", "lenjir", "lenjir_duzina", "marke"):
         if k in t:
             d["tabak"][k] = t[k]
     profili.sacuvaj(d)
@@ -2176,6 +2176,13 @@ def tabak_pregled():
             crt.rectangle(list(kutija), outline="#4A443A", width=2)
         else:
             crt.rectangle(list(kutija), outline="#D4CCBD", width=2)
+        if t.get("marke", True):                     # marke za sečenje, kao na odštampanom (1.38.0)
+            for x in (tx, tx + rez_w):
+                for y0, y1 in ((ty - 1, ty - 5), (ty + rez_h + 1, ty + rez_h + 5)):
+                    crt.line([mm(x), mm(y0), mm(x), mm(y1)], fill="#000000", width=1)
+            for y in (ty, ty + rez_h):
+                for x0_, x1_ in ((tx - 1, tx - 5), (tx + rez_w + 1, tx + rez_w + 5)):
+                    crt.line([mm(x0_), mm(y), mm(x1_), mm(y)], fill="#000000", width=1)
     if lenjir:
         L = t.get("lenjir_duzina", 150.0) * f
         lx = (t["sirina"] - L) / 2.0

@@ -118,7 +118,8 @@ def slozi_pdf(slike, ram: Ram, t: dict, putanja: str, faktor: float = 1.0,
             c.drawImage(ImageReader(s), bx * mm, by * mm, pw * mm, ph * mm)
             tx0 = bx + (pw - rez_w) / 2.0
             ty0 = by + (ph - rez_h) / 2.0
-            _marke(c, tx0, ty0, tx0 + rez_w, ty0 + rez_h)
+            if t.get("marke", True):
+                _marke(c, tx0, ty0, tx0 + rez_w, ty0 + rez_h)
         if lenjir:
             _lenjir(c, t, t["ivica"] + 10.0, faktor)
         c.showPage()

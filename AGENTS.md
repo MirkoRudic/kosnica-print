@@ -148,6 +148,9 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Linije na probnom (1.37.3): `probni.sa_linijama(stavke)` sklapa ceo A4 na 300 dpi (`_linije` siva 153 pa komadi preko) i `/api/probni` šalje jednu stavku `[0,0,210,297]` (kalibracija oko sredine je ista); `pregled` crta iste linije. Ne za Printer.
 
+- Marke Ramića (1.38.0): `tabak.marke` (podrazumevano True, `/api/app` ga prima) — `stampa_win.odstampaj_tabake`, `tabak.slozi_pdf` i `tabak_pregled` crtaju `_marke` samo kad je uključeno; `#t-marke` u kartici Tabak.
+- Korpa (1.38.0): `brojKomada(x)` (klik na `.kom` ili meni) kroz `pitajNaziv`.
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.

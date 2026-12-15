@@ -355,7 +355,8 @@ def odstampaj_tabake(slike, ram, t, raspored, faktor, stampac=None,
             l.slika(s, bx, by, pw, ph)
             tx0 = bx + (pw - rez_w) / 2.0
             ty0 = by + (ph - rez_h) / 2.0
-            _marke(l, tx0, ty0, tx0 + rez_w, ty0 + rez_h)
+            if t.get("marke", True):
+                _marke(l, tx0, ty0, tx0 + rez_w, ty0 + rez_h)
         if lenjir:
             _lenjir(l, t, t["visina"] - t["ivica"] - 6.0, faktor)
         l.kraj_strane()

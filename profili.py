@@ -48,7 +48,7 @@ PODRAZUMEVANO = {
     ],
     "izabrani_stampac": 0,
     "tabak": {"sirina": 210.0, "visina": 297.0, "ivica": 10.0, "razmak": 12.0,
-              "lenjir": True, "lenjir_duzina": 150.0},
+              "lenjir": True, "lenjir_duzina": 150.0, "marke": True},   # marke za sečenje (1.38.0, kao Šolja)
     "printer": {},                   # modul Printer: printer.sredi() dopunjuje
     "solja": {},                     # modul Šolja: stampac (L8050), drajver (zapamćen DEVMODE)
     "app": {

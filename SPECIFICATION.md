@@ -180,3 +180,5 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - **Probni otisak Ramića (1.37.2):** komad je gotov, bez napusta — ivica slike na papiru je linija reza (kao u Prelomu), pa se seče tačno po ivici. Do 1.37.1 je išao sa napustom i bez markera.
 - **Linije za sečenje na probnom otisku (1.37.3):** tanke sive linije preko celog lista na svakoj ivici reza, kao na listu šolja; komadi idu preko njih, pa se vide samo u razmacima i na marginama. Isto u prozoru pre štampe. Printer (ceo list) ih nema.
 - **Pre štampe u Ramiću (1.37.5):** pregled pokazuje ceo prvi tabak (A4 sa rasporedom komada, kao kartica Tabak), ne samo jednu sliku.
+- **Ramić — marke za sečenje (1.38.0):** u kartici Tabak „Marke za sečenje“ (kao u Šolji) uključuje/isključuje crtice na uglovima reza u štampi, PDF-u i pregledu tabaka; podrazumevano uključeno.
+- **Korpa — broj komada (1.38.0, svi delovi):** uz svaku stavku piše „× n“; klik na to (ili desni klik → Broj komada…) upisuje broj odjednom, npr. 40. Tabaci se pune redom: 40 + 40 ramića = 80 komada na tabacima po 9.
