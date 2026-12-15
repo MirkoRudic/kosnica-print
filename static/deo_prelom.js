@@ -291,6 +291,18 @@ function plLenjir(){
   if(lin('lenjir')) crtajLenjire(W,H,rez,{x:rez.x+s, y:rez.y+s, w:rez.w-2*s, h:rez.h-2*s},f.w,f.h,g,mm);
 }
 $('#pl-povrs').addEventListener('scroll', plLenjir);
+/* 1.36.2: srednje dugme (točkić) drži i vuče = pomeranje pogleda na sve strane; bez Windowsovog auto-skrola */
+$('#pl-povrs').addEventListener('mousedown', e=>{
+  if(e.button!==1) return;
+  e.preventDefault(); e.stopPropagation();
+  const p=$('#pl-povrs'), x0=e.clientX, y0=e.clientY, sl=p.scrollLeft, st=p.scrollTop;
+  document.body.classList.add('pan-mod');
+  const pomeri=ev=>{ p.scrollLeft=sl-(ev.clientX-x0); p.scrollTop=st-(ev.clientY-y0); };
+  const pusti=ev=>{ if(ev.button!==1) return; window.removeEventListener('mousemove', pomeri); window.removeEventListener('mouseup', pusti, true);
+    document.body.classList.remove('pan-mod'); };
+  window.addEventListener('mousemove', pomeri); window.addEventListener('mouseup', pusti, true);
+}, true);
+$('#pl-povrs').addEventListener('auxclick', e=>{ if(e.button===1) e.preventDefault(); });
 /* 1.36.0: vodilje (kao u Photoshopu/Canvi) — vuku se iz levog i gornjeg lenjira, ima ih koliko treba,
    nestaju kad se vrate na lenjir; čuvaju se u dokumentu u mm od linije reza; magnet ih hvata */
 const VODILJE={};          // 1.36.1: važe za ceo deo (svi tabovi), ne za pripremu; Prelom i Šolja svaki svoje

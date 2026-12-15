@@ -72,6 +72,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 /* ---- Prelom ---- */
 .desno-prelom{grid-column:3;grid-row:1}
 #pl-povrs{overflow:auto;padding:46px 24px 24px 46px}
+body.pan-mod, body.pan-mod *{cursor:grabbing!important}
 .lenjir-ed{position:absolute;left:0;top:43px;pointer-events:none}
 .pl-povrs .canvas-container{margin:var(--okv,0px);box-shadow:0 0 0 var(--okv,0px) #ECE6DB,0 0 0 calc(var(--okv,0px) + 1px) rgba(0,0,0,.10),0 2px calc(var(--okv,0px) + 14px) calc(var(--okv,0px)) rgba(0,0,0,.28)}  /* okvir oko strane (1.23.7): papir izvan linije reza, ne štampa se */
 .pl-formati{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
@@ -4343,6 +4344,18 @@ function plLenjir(){
   if(lin('lenjir')) crtajLenjire(W,H,rez,{x:rez.x+s, y:rez.y+s, w:rez.w-2*s, h:rez.h-2*s},f.w,f.h,g,mm);
 }
 $('#pl-povrs').addEventListener('scroll', plLenjir);
+/* 1.36.2: srednje dugme (točkić) drži i vuče = pomeranje pogleda na sve strane; bez Windowsovog auto-skrola */
+$('#pl-povrs').addEventListener('mousedown', e=>{
+  if(e.button!==1) return;
+  e.preventDefault(); e.stopPropagation();
+  const p=$('#pl-povrs'), x0=e.clientX, y0=e.clientY, sl=p.scrollLeft, st=p.scrollTop;
+  document.body.classList.add('pan-mod');
+  const pomeri=ev=>{ p.scrollLeft=sl-(ev.clientX-x0); p.scrollTop=st-(ev.clientY-y0); };
+  const pusti=ev=>{ if(ev.button!==1) return; window.removeEventListener('mousemove', pomeri); window.removeEventListener('mouseup', pusti, true);
+    document.body.classList.remove('pan-mod'); };
+  window.addEventListener('mousemove', pomeri); window.addEventListener('mouseup', pusti, true);
+}, true);
+$('#pl-povrs').addEventListener('auxclick', e=>{ if(e.button===1) e.preventDefault(); });
 /* 1.36.0: vodilje (kao u Photoshopu/Canvi) — vuku se iz levog i gornjeg lenjira, ima ih koliko treba,
    nestaju kad se vrate na lenjir; čuvaju se u dokumentu u mm od linije reza; magnet ih hvata */
 const VODILJE={};          // 1.36.1: važe za ceo deo (svi tabovi), ne za pripremu; Prelom i Šolja svaki svoje
