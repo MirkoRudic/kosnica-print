@@ -4345,8 +4345,14 @@ function plLenjir(){
 $('#pl-povrs').addEventListener('scroll', plLenjir);
 /* 1.36.0: vodilje (kao u Photoshopu/Canvi) — vuku se iz levog i gornjeg lenjira, ima ih koliko treba,
    nestaju kad se vrate na lenjir; čuvaju se u dokumentu u mm od linije reza; magnet ih hvata */
-function plPomocne(){ if(!PL.dok) return {v:[], h:[]}; const p=PL.dok.pomocne=PL.dok.pomocne||{};
-  p.v=p.v||[]; p.h=p.h||[]; return p; }
+const VODILJE={};          // 1.36.1: važe za ceo deo (svi tabovi), ne za pripremu; Prelom i Šolja svaki svoje
+function plPomocne(){
+  const m=PL.mod||'prelom';
+  if(!VODILJE[m]){ let p=null; try{ p=JSON.parse(localStorage.getItem('kp-vodilje-'+m)||'null'); }catch(e){}
+    VODILJE[m]={v:(p&&p.v)||[], h:(p&&p.h)||[]}; }
+  return VODILJE[m];
+}
+function plSacuvajPomocne(){ try{ localStorage.setItem('kp-vodilje-'+(PL.mod||'prelom'), JSON.stringify(plPomocne())); }catch(e){} }
 function plGeom(){       // isto što plLenjir: početak reza na površi i px po mm
   const p=$('#pl-povrs'), pr=p.getBoundingClientRect(), cr=plCv.lowerCanvasEl.getBoundingClientRect(), mm=PL_K*PL.zum, n=plN()*mm;
   return {pr, x0:cr.left-pr.left+n, y0:cr.top-pr.top+n, mm};
@@ -4402,8 +4408,7 @@ $('#pl-povrs').addEventListener('mousedown', e=>{
     window.removeEventListener('mousemove', pomeri); window.removeEventListener('mouseup', pusti);
     const v=PL.vuceVod; PL.vuceVod=null; if(!v) return;
     if(v.brisi || v.mx===undefined && h.nova) pom[v.os].splice(v.i,1); else pom[v.os][v.i]=v.mm;
-    if(PL.menja<0) PL.izm[PL.mod]=true;
-    plSnimi(); plLenjir(); if(typeof tabCrtaj==='function') tabCrtaj();
+    plSacuvajPomocne(); plLenjir();
   };
   window.addEventListener('mousemove', pomeri); window.addEventListener('mouseup', pusti);
   pomeri(e);
