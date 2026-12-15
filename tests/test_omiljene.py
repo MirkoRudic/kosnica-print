@@ -23,11 +23,20 @@ class OmiljeneTest(unittest.TestCase):
         self.assertEqual([f["ime"] for f in p["fascikle"]], ["Mladenci"])
         p = self.c.get("/api/pregledaj?put=Klijent A", headers=H).json
         self.assertTrue(p["fascikle"][0]["omiljena"])
-        # other part of the app has its own favorites
-        self.assertEqual(self.c.get("/api/biblioteka/omiljene", headers={**H, "X-Modul": "solja"}).json["omiljene"], [])
+        # 1.36.3: the same favorites in every part of the app
+        self.assertEqual([x["ime"] for x in self.c.get("/api/biblioteka/omiljene", headers={**H, "X-Modul": "solja"}).json["omiljene"]], ["Venčanja"])
         self.c.post("/api/biblioteka/omiljena", json={"put": om[0]["put"], "dodaj": False}, headers=H)
         self.assertEqual(self.c.get("/api/biblioteka/omiljene", headers=H).json["omiljene"], [])
         self.assertTrue(os.path.isdir(os.path.join(self.kor, "Klijent A", "Venčanja")))   # disk untouched
+
+    def test_shared_favorites_start_from_solja(self):
+        import profili
+        d = profili.ucitaj(); a = profili.app_iz(d)
+        sol = os.path.join(self.kor, "S"); ram = os.path.join(self.kor, "R"); os.makedirs(sol); os.makedirs(ram)
+        a["omiljene"] = {"solja": [sol], "ramic": [ram, sol]}; profili.sacuvaj(d)
+        for m in ("ramic", "printer", "prelom", "solja"):
+            om = self.c.get("/api/biblioteka/omiljene", headers={**H, "X-Modul": m}).json["omiljene"]
+            self.assertEqual([x["pun"] for x in om], [sol, ram])
 
     def test_new_folder_on_disk_no_escape_no_overwrite(self):
         r = self.c.post("/api/biblioteka/nova_fascikla", json={"put": "Klijent A", "ime": "Krštenja"}, headers=H)

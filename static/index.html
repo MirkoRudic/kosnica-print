@@ -2208,10 +2208,10 @@ async function crtajDrvo(){
   fin.g.classList.add('finali'); fin.g.dataset.savet=KOREN_BIBL; await dodaj(fin, MODUL+'-fin', true);
   ((om.ok && om.omiljene)||[]).forEach(x=>{          // omiljene odmah ispod fascikle sa finalima (1.24.0)
     const o=granaZa(x.ime, x.put, 0, true); o.g.classList.add('om'); if(!x.postoji) o.g.classList.add('nema');
-    o.g.dataset.savet=x.pun; l.appendChild(o.omot); pamti(o.g, MODUL+'-om-'+x.put);
+    o.g.dataset.savet=x.pun; l.appendChild(o.omot); pamti(o.g, 'om-'+x.put);
   });
   for(const x of ((om.ok && om.omiljene)||[])){ const g=[...l.querySelectorAll('.grana.om')].find(q=>q.dataset.put===x.put);
-    if(g && x.postoji && otvoren(MODUL+'-om-'+x.put, false)) await g.onclick(); }
+    if(g && x.postoji && otvoren('om-'+x.put, false)) await g.onclick(); }
   const hr=document.createElement('hr'); hr.className='crta-drveta'; l.appendChild(hr);
   const pc=granaZa('Ovaj računar', '@pc', 0, 'sistem'); pc.g.classList.add('racunar');
   pc.g.querySelector('.fas').outerHTML=ikona('i-racunar').replace('class="ik"','class="ik fas"'); await dodaj(pc, 'pc', false);

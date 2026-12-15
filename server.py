@@ -1348,8 +1348,8 @@ def biblioteka_uvezi_fasciklu():
     pun = os.path.abspath(put)
     with profili.BRAVA:
         d = profili.ucitaj()
-        om = profili.app_iz(d).setdefault("omiljene", {})
-        om[_modul()] = [p for p in (om.get(_modul()) or []) if _kljuc_puta(p) != _kljuc_puta(pun)] + [pun]
+        a = profili.app_iz(d)
+        a["omiljene"][SVI] = [p for p in _om_lista(a) if _kljuc_puta(p) != _kljuc_puta(pun)] + [pun]
         profili.sacuvaj(d)
     dnevnik.upisi("biblioteka", "omiljena " + pun)
     return jsonify({"ok": True, "ime": os.path.basename(pun.rstrip("\\/")) or pun})
@@ -1401,9 +1401,24 @@ def _lnk_cilj(p: str) -> str | None:
         return None
 
 
+SVI = "*"     # 1.36.3: omiljene su iste za sve delove app (Mirko, 15.12.2026); ključ u app.omiljene
+
+
+def _om_lista(a: dict) -> list:
+    """Zajednički spisak omiljenih; prvi put se prepiše Šoljin (kako ga je Mirko sredio), inače spoj svih."""
+    om = a.setdefault("omiljene", {})
+    if SVI not in om:
+        l = list(om.get("solja") or [])
+        for m, x in om.items():
+            if m != "solja":
+                l += [p for p in (x or []) if _kljuc_puta(p) not in {_kljuc_puta(q) for q in l}]
+        om[SVI] = l
+    return om[SVI]
+
+
 def _omiljene() -> list:
-    """Omiljene fascikle tekućeg dela app (pune putanje), redom kako su dodate."""
-    return list((profili.app_iz(profili.ucitaj()).get("omiljene") or {}).get(_modul()) or [])
+    """Omiljene fascikle (pune putanje), redom kako su dodate — iste u svim delovima app."""
+    return list(_om_lista(profili.app_iz(profili.ucitaj())))
 
 
 def _kljuc_omiljene(p: str) -> str:
@@ -1526,11 +1541,11 @@ def biblioteka_omiljena():
     if not os.path.isdir(pun):
         return jsonify({"ok": False, "poruka": "Fascikla ne postoji."}), 404
     d = profili.ucitaj()
-    om = profili.app_iz(d).setdefault("omiljene", {})
-    lista = [p for p in (om.get(_modul()) or []) if _kljuc_puta(p) != _kljuc_puta(pun)]
+    a = profili.app_iz(d)
+    lista = [p for p in _om_lista(a) if _kljuc_puta(p) != _kljuc_puta(pun)]
     if t.get("dodaj"):
         lista.append(pun)
-    om[_modul()] = lista
+    a["omiljene"][SVI] = lista
     profili.sacuvaj(d)
     dnevnik.upisi("biblioteka", ("omiljena " if t.get("dodaj") else "nije više omiljena ") + pun)
     return jsonify({"ok": True})
