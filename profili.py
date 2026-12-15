@@ -59,6 +59,7 @@ PODRAZUMEVANO = {
         "biblioteka_solja": None,    # i Šolja
         "biblioteka_prelom": None,   # i Prelom
         "brendovi": None,
+        "omiljeno": None,            # fascikla Omiljeno (kopije omiljenih slika), 1.37.0
         "ledja_180": False,          # obostrana štampa: poleđina se okreće za 180° (štampač/ulaz okreće list drugačije, 1.30.2)            # zajednička fascikla brendova za sve delove app, na vrhu Biblioteke (1.26.0)
         "video_fascikla": None,      # gde je poslednji put sačuvan video šolje (1.22.0)
         "svi_papiri": False,         # prikazi ceo spisak iz drajvera

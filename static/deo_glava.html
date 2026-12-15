@@ -256,6 +256,12 @@ html{overflow-x:hidden}
 .grana .zvezda .ik{width:14px;height:14px}
 .grana.nema{opacity:.5}
 .grana .zvezda.sistem{opacity:.35;cursor:default}
+.list .zvezda{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;color:var(--prigusen);opacity:0}
+.list:hover .zvezda,.list .zvezda.puna{opacity:1}
+.list .zvezda.puna{color:var(--naglasak)}
+.list .zvezda:not(.puna):hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent)}
+.list .zvezda .ik{width:14px;height:14px}
+.grana.omiljeno-f .fas{color:var(--naglasak)}
 #dij-rezultat .rez-izbor{display:flex;gap:10px}
 #dij-rezultat .rez-izbor button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px}
 #dij-rezultat .rez-izbor svg{width:70px;height:99px;color:var(--tekst)}

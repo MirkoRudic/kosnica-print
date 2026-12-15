@@ -256,6 +256,12 @@ html{overflow-x:hidden}
 .grana .zvezda .ik{width:14px;height:14px}
 .grana.nema{opacity:.5}
 .grana .zvezda.sistem{opacity:.35;cursor:default}
+.list .zvezda{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;color:var(--prigusen);opacity:0}
+.list:hover .zvezda,.list .zvezda.puna{opacity:1}
+.list .zvezda.puna{color:var(--naglasak)}
+.list .zvezda:not(.puna):hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent)}
+.list .zvezda .ik{width:14px;height:14px}
+.grana.omiljeno-f .fas{color:var(--naglasak)}
 #dij-rezultat .rez-izbor{display:flex;gap:10px}
 #dij-rezultat .rez-izbor button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px}
 #dij-rezultat .rez-izbor svg{width:70px;height:99px;color:var(--tekst)}
@@ -1395,6 +1401,11 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
             <input type="text" id="p-brendovi" style="flex:1">
             <button class="sporedno" id="izaberi-brendove">Izaberi…</button>
           </div></div>
+        <div class="polje"><span>Fascikla Omiljeno (na samom vrhu Biblioteke, ista za sve delove app)</span>
+          <div class="red" style="gap:6px">
+            <input type="text" id="p-omiljeno" style="flex:1">
+            <button class="sporedno" id="izaberi-omiljeno">Izaberi…</button>
+          </div></div>
         <div class="polje" data-za="ramic"><span>Fascikla sa finalima (na vrhu Biblioteke; tu se čuvaju pripreme)</span>
           <div class="red" style="gap:6px">
             <input type="text" id="p-biblioteka" style="flex:1">
@@ -2026,7 +2037,7 @@ function granaZa(ime, put, nivo, omiljena){
   const om = omiljena===null ? true : (omiljena==='sistem' ? undefined : omiljena);
   g.oncontextmenu=e=> meniFascikle(e, {ime, put, omiljena:om, koren:om===undefined || nivo===0}, ()=> g.click(), g);
   if(nivo>0 && uFinalima(put)) vuciIzBiblioteke(g, put);
-  g.ondragover=e=>{ if(!e.dataTransfer.types.includes('text/kosnica-bib') || !(put==='' || uFinalima(put))) return;
+  g.ondragover=e=>{ if(!e.dataTransfer.types.includes('text/kosnica-bib') || !mozeNova(put)) return;
     e.preventDefault(); g.classList.add('cilj'); };
   g.ondragleave=()=> g.classList.remove('cilj');
   g.ondrop=async e=>{ g.classList.remove('cilj'); const od=e.dataTransfer.getData('text/kosnica-bib'); if(!od) return;
@@ -2047,6 +2058,14 @@ async function postaviOmiljenu(put, dodaj){
   const r=await JSONP('/api/biblioteka/omiljena',{put, dodaj});
   if(!r.ok){ poruka(r.poruka||'Nije uspelo.'); return; }
   await crtajDrvo();
+}
+async function slikaUOmiljeno(s, z){
+  const r=await JSONP('/api/biblioteka/omiljena_slika',{put:s.put});
+  if(!r.ok){ poruka(r.poruka||'Nije dodato u Omiljeno.'); return; }
+  s.omiljena=true;
+  if(z){ z.className='zvezda puna'; z.innerHTML=ikona('i-zvezda-puna'); z.dataset.savet='Već je u Omiljenom'; }
+  const g=[...$('#drvo').querySelectorAll('.grana')].find(x=>x.dataset.put==='@omiljeno');
+  if(g && g.classList.contains('otvorena') && g.osvezi) await g.osvezi();
 }
 async function novaFascikla(f, g){   // nova fascikla u izabranoj (pravi se i na disku)
   const ime=await pitajNaziv('', null, 'Nova fascikla'); if(!ime) return;
@@ -2085,7 +2104,7 @@ async function napuniGranu(gde, put, nivo){
       if(uFinalima(f.put)) vuciIzBiblioteke(b, f.put);
       gde.appendChild(b); return;
     }
-    const {omot}=granaZa(f.ime, f.put, nivo, f.omiljena ? null : false);   // omiljena se vidi samo iznad crte
+    const {omot}=granaZa(f.ime, f.put, nivo, f.put.startsWith('@omiljeno') ? undefined : f.omiljena ? null : false);   // omiljena se vidi samo iznad crte
     gde.appendChild(omot);
   });
   (d.slike||[]).forEach(s=>{
@@ -2097,8 +2116,16 @@ async function napuniGranu(gde, put, nivo){
     b.ondragstart=e=>{ e.dataTransfer.setData('text/kosnica-put', s.put); if(uFinalima(s.put)) e.dataTransfer.setData('text/kosnica-bib', s.put);
       e.dataTransfer.effectAllowed='copyMove'; };
     b.onclick=()=> naStoIzBiblioteke(s.put);
+    if(s.omiljena===true || s.omiljena===false){       // zvezdica na slici: kopija u Omiljeno (1.37.0)
+      const z=document.createElement('span'); z.className='zvezda'+(s.omiljena?' puna':'');
+      z.dataset.savet=s.omiljena?'Već je u Omiljenom':'Dodaj u Omiljeno';
+      z.innerHTML=ikona(s.omiljena?'i-zvezda-puna':'i-zvezda');
+      z.onclick=e=>{ e.stopPropagation(); if(!s.omiljena) slikaUOmiljeno(s, z); };
+      b.appendChild(z);
+    }
     b.oncontextmenu=e=>{ e.stopPropagation();
-      appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)], '-',
+      appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)],
+        s.omiljena===false ? [ikona('i-zvezda'), 'Dodaj u Omiljeno', ()=> slikaUOmiljeno(s, b.querySelector('.zvezda'))] : null, '-',
         uFinalima(s.put) ? ['', 'Preimenuj…', ()=> preimenujUBiblioteci(s)] : null,
         [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s)]].filter(Boolean)); };
     gde.appendChild(b);
@@ -2110,8 +2137,8 @@ function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu
   e.stopPropagation();
   const pripr = f.solja || f.prelom || f.priprema || f.list;
   appwin.menu(e, [
-    (pripr || !(f.put==='' || uFinalima(f.put))) ? null : [ikona('i-fascikla-plus'), 'Nova fascikla', ()=> novaFascikla(f, g)],
-    (pripr || !(f.put==='' || uFinalima(f.put))) ? null : '-',
+    (pripr || !mozeNova(f.put)) ? null : [ikona('i-fascikla-plus'), 'Nova fascikla', ()=> novaFascikla(f, g)],
+    (pripr || !mozeNova(f.put)) ? null : '-',
     ['', 'Otvori', otvori],
     (pripr || f.omiljena===undefined) ? null
       : [ikona(f.omiljena?'i-zvezda-puna':'i-zvezda'), f.omiljena?'Skloni iz omiljenih':'Dodaj u omiljene',
@@ -2120,7 +2147,8 @@ function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu
     (f.koren || !uFinalima(f.put)) ? null : ['', 'Preimenuj…', ()=> preimenujUBiblioteci(f)],
     f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f)]].filter(Boolean));
 }
-const uFinalima = put => !!put && !put.startsWith('@');   // putanje bez prefiksa su u fascikli sa finalima
+const uFinalima = put => !!put && (!put.startsWith('@') || put.startsWith('@omiljeno/'));   // finali (bez prefiksa) i unutar Omiljenog (1.37.0)
+const mozeNova = put => put==='' || put==='@omiljeno' || uFinalima(put);
 async function preimenujUBiblioteci(f){   // samo u finalima (1.25.0); brisanja u app nema (Mirko)
   const predlog = f.bajtova!==undefined ? f.ime.replace(/\.[^.]+$/,'') : f.ime;   // slika: bez nastavka (ostaje isti)
   const ime=await pitajNaziv(predlog, null, 'Preimenuj');
@@ -2199,6 +2227,9 @@ async function crtajDrvo(){
   const pamti=(g,k)=> g.addEventListener('click',()=>{ try{ localStorage.setItem('kp-drvo-'+k, g.classList.contains('otvorena')?'1':'0'); }catch(e){} });
   const dodaj=async (o, k, pod)=>{ l.appendChild(o.omot); pamti(o.g, k);
     if(otvoren(k, pod)) await o.g.onclick(); return o; };   // čeka sadržaj, da osveziDrvo nađe dublje fascikle
+  { const o=granaZa('Omiljeno', '@omiljeno', 0); o.g.classList.add('omiljeno-f');   // na samom vrhu (1.37.0)
+    o.g.querySelector('.fas').outerHTML=ikona('i-zvezda-puna').replace('class="ik"','class="ik fas"');
+    o.g.dataset.savet=(sis.omiljeno&&sis.omiljeno.pun)||''; await dodaj(o, 'omiljeno', false); }
   if(sis.brendovi){
     const br=granaZa(sis.brendovi.ime, '@brend', 0); br.g.classList.add('brendovi'); br.g.dataset.savet=sis.brendovi.pun||'';
     await dodaj(br, 'brend', false);
@@ -3625,7 +3656,7 @@ function napuniPodesavanja(){
   $('#p-biblioteka-printer').value=a.biblioteka_printer||'';
   $('#p-biblioteka-solja').value=a.biblioteka_solja||'';
   $('#p-biblioteka-prelom').value=a.biblioteka_prelom||'';
-  $('#p-brendovi').value=a.brendovi||'';
+  $('#p-brendovi').value=a.brendovi||''; $('#p-omiljeno').value=a.omiljeno||'';
   $('#p-ledja-180').checked=!!a.ledja_180;
   crtajSklonjene();
   $('#p-svi-papiri').checked=!!a.svi_papiri;
@@ -3732,6 +3763,7 @@ $('#izaberi-fasciklu').onclick=()=> izaberiFasciklu('#izaberi-fasciklu','#p-bibl
 $('#izaberi-fasciklu-printer').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-printer','#p-biblioteka-printer','printer');
 $('#izaberi-fasciklu-prelom').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-prelom','#p-biblioteka-prelom','prelom');
 $('#izaberi-brendove').onclick=()=> izaberiFasciklu('#izaberi-brendove','#p-brendovi','brendovi');
+$('#izaberi-omiljeno').onclick=()=> izaberiFasciklu('#izaberi-omiljeno','#p-omiljeno','omiljeno');
 $('#izaberi-fasciklu-solja').onclick=()=> izaberiFasciklu('#izaberi-fasciklu-solja','#p-biblioteka-solja','solja');
 $('#kal-stampaj').onclick = async ()=>{
   const b=$('#kal-stampaj'); b.disabled=true; b.textContent='Šaljem…';
@@ -3761,13 +3793,14 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       biblioteka_solja:$('#p-biblioteka-solja').value.trim()||null,
       biblioteka_prelom:$('#p-biblioteka-prelom').value.trim()||null,
       brendovi:$('#p-brendovi').value.trim()||null,
+      omiljeno:$('#p-omiljeno').value.trim()||null,
       ledja_180:$('#p-ledja-180').checked,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
       lenjir:$('#p-lenjir').checked})});
   await povuci(); await crtajDrvo(); povuciStampac();
 };
-['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi','#p-ledja-180']
+['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi','#p-omiljeno','#p-ledja-180']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));
 
 /* ============================================ Šolja: papir za sublimaciju jedne šolje (SPEC §6)

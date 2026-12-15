@@ -1178,7 +1178,7 @@ def podesi_app():
     t = request.get_json(force=True, silent=True) or {}
     d = profili.ucitaj()
     a = profili.app_iz(d)
-    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "brendovi", "ledja_180", "svi_papiri", "obrezi_rub",
+    for k in ("tema", "biblioteka", "biblioteka_printer", "biblioteka_solja", "biblioteka_prelom", "brendovi", "omiljeno", "ledja_180", "svi_papiri", "obrezi_rub",
               "skupljanje", "modul"):
         if k == "modul" and t.get(k) not in ("ramic", "printer", "prelom", "magneti", "solja"):
             continue
@@ -1291,6 +1291,8 @@ def izaberi_fasciklu():
     if za == "brendovi":
         put, greska = _izbor_fascikle("Izaberi fasciklu sa brendovima",
                                       profili.app_iz(profili.ucitaj()).get("brendovi"))
+    elif za == "omiljeno":
+        put, greska = _izbor_fascikle("Izaberi fasciklu Omiljeno", _omiljeno())
     else:
         put, greska = _izbor_fascikle("Izaberi fasciklu sa finalima",
                                       _koren(za if za in ("printer", "solja", "prelom") else "ramic"))
@@ -1363,6 +1365,7 @@ SLIKOVNI = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".heic", 
 DESKTOP = "@desktop"   # putanja u biblioteci koja počinje ovim ide na Desktop (Biblioteka kao Explorer, 1.21.0)
 OMILJENA = "@om-"      # @om-<ključ>/... = omiljena fascikla tekućeg dela app (zvezdica u Biblioteci, 1.24.0)
 BREND = "@brend"      # @brend/... = zajednička fascikla brendova (Ožiljak, CIM, Svratište…), ista za sve delove app (1.26.0)
+OMILJENO = "@omiljeno"  # @omiljeno/... = fascikla Omiljeno na vrhu biblioteke: kopije omiljenih slika, ista za sve delove (1.37.0)
 APS = "@abs:"          # @abs:<puna putanja>/... = bilo gde na računaru (diskovi, prečice sa Desktopa, 1.25.0)
 
 
@@ -1450,6 +1453,9 @@ def _unutar(koren: str, rel: str) -> str:
     elif r == BREND or r.startswith(BREND + "/"):
         koren = _brendovi()
         rel = r[len(BREND):].lstrip("/")
+    elif r == OMILJENO or r.startswith(OMILJENO + "/"):
+        koren = _omiljeno()
+        rel = r[len(OMILJENO):].lstrip("/")
     elif r.startswith(APS):
         ostatak = r[len(APS):]
         if not ostatak.strip("/\\"):          # prazno bi bilo radni folder app (os.path.abspath("")) — nikad
@@ -1477,6 +1483,43 @@ def _brendovi() -> str:
     except Exception as e:
         dnevnik.greska("biblioteka", e, "fascikla brendova " + k)
     return k
+
+
+def _omiljeno() -> str:
+    """Fascikla Omiljeno (1.37.0): na Google Drive-u („My Drive\\Košnica Omiljeno“) da je ista na svim računarima,
+    bez Drive-a u Documents. Prvi put se upiše u podešavanja, posle se menja u Podešavanja → Biblioteka."""
+    d = profili.ucitaj()
+    a = profili.app_iz(d)
+    k = a.get("omiljeno")
+    if not k:
+        md = _moj_disk()
+        k = os.path.join(md, "Košnica Omiljeno") if md else biblioteka.podrazumevana_fascikla("Košnica Omiljeno")
+        with profili.BRAVA:
+            d = profili.ucitaj(); profili.app_iz(d)["omiljeno"] = k; profili.sacuvaj(d)
+    try:
+        os.makedirs(k, exist_ok=True)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "fascikla Omiljeno " + k)
+    return k
+
+
+def _otisak(p: str):
+    try:
+        return (os.path.basename(p).lower(), os.path.getsize(p))
+    except OSError:
+        return None
+
+
+def _u_omiljenom() -> set:
+    """Ime + veličina svake slike u Omiljenom (sa podfasciklama): po tome original dobija punu zvezdicu."""
+    k, out = _omiljeno(), set()
+    for kor, _, fajlovi in os.walk(k):
+        for f in fajlovi:
+            if os.path.splitext(f)[1].lower() in SLIKOVNI:
+                o = _otisak(os.path.join(kor, f))
+                if o:
+                    out.add(o)
+    return out
 
 
 def _moj_disk() -> str | None:
@@ -1551,6 +1594,33 @@ def biblioteka_omiljena():
     return jsonify({"ok": True})
 
 
+@app.post("/api/biblioteka/omiljena_slika")
+def biblioteka_omiljena_slika():
+    """Zvezdica na slici (1.37.0): kopija ide u koren Omiljenog; original ostaje gde je.
+    Ista slika (ime + veličina) se ne kopira dvaput; drugo sadržaje istog imena dobija „ (2)“."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        izvor = _unutar(_koren(), t.get("put") or "")
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not os.path.isfile(izvor) or os.path.splitext(izvor)[1].lower() not in SLIKOVNI:
+        return jsonify({"ok": False, "poruka": "Toga više nema na disku."}), 404
+    if _otisak(izvor) in _u_omiljenom():
+        return jsonify({"ok": True, "vec": True})
+    k = _omiljeno()
+    osn, nast = os.path.splitext(os.path.basename(izvor))
+    cilj, i = os.path.join(k, osn + nast), 2
+    while os.path.exists(cilj):
+        cilj, i = os.path.join(k, f"{osn} ({i}){nast}"), i + 1
+    try:
+        shutil.copy2(izvor, cilj)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "kopija u Omiljeno " + izvor)
+        return jsonify({"ok": False, "poruka": "Kopiranje u Omiljeno nije uspelo."}), 500
+    dnevnik.upisi("biblioteka", "u Omiljeno " + izvor + " → " + cilj)
+    return jsonify({"ok": True, "ime": os.path.basename(cilj)})
+
+
 @app.post("/api/biblioteka/nova_fascikla")
 def biblioteka_nova_fascikla():
     """Nova fascikla u biblioteci (pravi se i na disku, vidi se u Exploreru)."""
@@ -1594,6 +1664,7 @@ def biblioteka_diskovi():
     return jsonify({"ok": True, "diskovi": [{"ime": d["ime"], "put": APS + d["put"].replace("\\", "/")}
                                             for d in _diskovi()],
                     "moj_disk": (APS + md.replace("\\", "/")) if md else None,
+                    "omiljeno": {"pun": _omiljeno()},
                     "brendovi": {"ime": os.path.basename(os.path.normpath(br)) if br else "Brendovi",
                                  "pun": br, "postoji": bool(br) and os.path.isdir(br)}})
 
@@ -1612,8 +1683,8 @@ def biblioteka_premesti():
         return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
     if not os.path.exists(izvor) or not os.path.isdir(gde):
         return jsonify({"ok": False, "poruka": "Nema te fascikle."}), 404
-    if not _u_finalima(izvor) or not _u_finalima(gde, i_koren=True):
-        return jsonify({"ok": False, "poruka": "Premešta se samo unutar fascikle sa finalima."}), 400
+    if not _u_finalima(izvor) or _oblast(izvor) != _oblast(gde, i_koren=True):
+        return jsonify({"ok": False, "poruka": "Premešta se samo unutar fascikle sa finalima ili unutar Omiljenog."}), 400
     if _kljuc_puta(os.path.dirname(izvor)) == _kljuc_puta(gde):
         return jsonify({"ok": True, "isto": True})
     try:
@@ -1641,15 +1712,25 @@ def biblioteka_premesti():
     return jsonify({"ok": True})
 
 
-def _u_finalima(pun: str, i_koren: bool = False) -> bool:
-    """Izmene na disku (nova fascikla, premeštanje, preimenovanje) samo u fascikli sa finalima (Mirko, 10.12.2026)."""
-    k = _kljuc_puta(_koren())
+def _oblast(pun: str, i_koren: bool = False) -> str | None:
+    """'fin' = fascikla sa finalima, 'om' = Omiljeno (1.37.0); van njih se disk ne menja."""
     p = _kljuc_puta(pun)
-    try:
-        unutra = os.path.commonpath([k, p]) == k
-    except ValueError:                 # drugi disk
-        return False
-    return unutra and (i_koren or p != k)
+    for ime, koren in (("fin", _koren()), ("om", _omiljeno())):
+        if not koren:
+            continue
+        k = _kljuc_puta(koren)
+        try:
+            if os.path.commonpath([k, p]) == k and (i_koren or p != k):
+                return ime
+        except ValueError:             # drugi disk
+            pass
+    return None
+
+
+def _u_finalima(pun: str, i_koren: bool = False) -> bool:
+    """Izmene na disku (nova fascikla, premeštanje, preimenovanje) samo u fascikli sa finalima (Mirko, 10.12.2026)
+    i u Omiljenom (1.37.0)."""
+    return _oblast(pun, i_koren) is not None
 
 
 @app.post("/api/biblioteka/preimenuj")
@@ -1748,6 +1829,8 @@ def pregledaj():
         return jsonify({"ok": True, "koren": koren, "put": "", "fascikle": [],
                         "slike": [], "poruka": "Fascikla ne postoji."})
     fascikle, slike = [], []
+    u_om = _oblast(pun, i_koren=True) == "om"
+    om_slike = set() if u_om else _u_omiljenom()
     sklonjene = _sklonjene()
     omiljene = {_kljuc_puta(x) for x in _omiljene()}
     priprema = (os.path.isfile(os.path.join(pun, "priprema.json"))
@@ -1782,7 +1865,8 @@ def pregledaj():
                     continue
                 slike.append({"ime": ime,
                               "put": os.path.join(rel, ime).replace("\\", "/"),
-                              "bajtova": os.path.getsize(p)})
+                              "bajtova": os.path.getsize(p),
+                              "omiljena": None if u_om else _otisak(p) in om_slike})   # None = već u Omiljenom
     except OSError as e:
         return jsonify({"ok": False, "poruka": str(e)}), 500
     return jsonify({"ok": True, "koren": koren, "put": rel.replace("\\", "/"),

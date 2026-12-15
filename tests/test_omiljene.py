@@ -144,3 +144,34 @@ class SamoFinaliTest(unittest.TestCase):
         self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": a + "/Stvar", "ime": "Y"}, headers=H).status_code, 400)
         self.assertEqual(sorted(os.listdir(van)), ["Stvar"]); self.assertEqual(os.listdir(kor), ["Klijent"])
         self.assertTrue(c.post("/api/biblioteka/nova_fascikla", json={"put": "", "ime": "Novi"}, headers=H).json["ok"])
+
+
+class OmiljenoSlikeTest(unittest.TestCase):
+    """1.37.0: zvezdica na slici kopira je u fasciklu Omiljeno; tamo se prave fascikle i premešta."""
+
+    def setUp(self):
+        self.s = fresh(); self.c = self.s.app.test_client()
+        self.kor = str(D / "finali"); os.makedirs(self.kor, exist_ok=True)
+        d = self.s.profili.ucitaj(); self.s.profili.app_iz(d)["biblioteka"] = self.kor; self.s.profili.sacuvaj(d)
+
+    def test_star_copies_once_and_groups(self):
+        from PIL import Image
+        profili = self.s.profili
+        os.makedirs(os.path.join(self.kor, "Crteži"))
+        Image.new("RGB", (20, 20), "red").save(os.path.join(self.kor, "Crteži", "mačka.png"))
+        sl = self.c.get("/api/pregledaj?put=Crteži", headers=H).json["slike"]
+        self.assertIs(sl[0]["omiljena"], False)
+        self.assertTrue(self.c.post("/api/biblioteka/omiljena_slika", json={"put": "Crteži/mačka.png"}, headers=H).json["ok"])
+        self.assertTrue(self.c.post("/api/biblioteka/omiljena_slika", json={"put": "Crteži/mačka.png"}, headers=H).json["vec"])
+        om = profili.app_iz(profili.ucitaj())["omiljeno"]
+        self.assertEqual(os.listdir(om), ["mačka.png"])
+        self.assertTrue(os.path.isfile(os.path.join(self.kor, "Crteži", "mačka.png")))     # original ostaje
+        self.assertIs(self.c.get("/api/pregledaj?put=Crteži", headers=H).json["slike"][0]["omiljena"], True)
+        # u Omiljenom: nova fascikla i premeštanje rade, zvezdice nema
+        self.assertTrue(self.c.post("/api/biblioteka/nova_fascikla", json={"put": "@omiljeno", "ime": "Mace"}, headers=H).json["ok"])
+        self.assertTrue(self.c.post("/api/biblioteka/premesti", json={"od": "@omiljeno/mačka.png", "u": "@omiljeno/Mace"}, headers=H).json["ok"])
+        p = self.c.get("/api/pregledaj?put=@omiljeno/Mace", headers=H).json
+        self.assertIsNone(p["slike"][0]["omiljena"])
+        # iz Omiljenog se ne premešta u finale
+        r = self.c.post("/api/biblioteka/premesti", json={"od": "@omiljeno/Mace", "u": ""}, headers=H).json
+        self.assertFalse(r["ok"])

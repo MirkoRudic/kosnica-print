@@ -21,7 +21,7 @@ def fresh():
     server.TABOVI_FAJL = str(D / "tabovi.json")
     server.SLIKE.clear(); server.REDOSLED.clear()
     os.makedirs(server.RADNA, exist_ok=True)
-    d = profili.ucitaj(); profili.app_iz(d)["brendovi"] = str(D / "brendovi"); profili.sacuvaj(d)   # ne u Documents
+    d = profili.ucitaj(); a = profili.app_iz(d); a["brendovi"] = str(D / "brendovi"); a["omiljeno"] = str(D / "omiljeno"); profili.sacuvaj(d)   # ne u Documents
     return server
 
 
