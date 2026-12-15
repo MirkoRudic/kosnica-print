@@ -64,17 +64,43 @@ def komadi(slika: Image.Image, w: float, h: float, popuni: bool, umanji: bool = 
     return [(sl, m) for m in R["mesta"]], R
 
 
+SIVA = (153, 153, 153)      # kao linije za sečenje na listu šolja (solja.pdf_tabaka, 0.6)
+
+
+def _linije(d: ImageDraw.ImageDraw, stavke: list, k: float, debljina: int) -> None:
+    """Tanke sive linije preko celog lista na svakoj ivici reza (1.37.3); slike idu preko njih,
+    pa se linije vide samo u razmacima i na marginama — makazama ili nožem se ide od ivice do ivice."""
+    xs = sorted({round(v, 2) for _, (x, y, w, h) in stavke for v in (x, x + w)})
+    ys = sorted({round(v, 2) for _, (x, y, w, h) in stavke for v in (y, y + h)})
+    W, H = LIST[0] * k, LIST[1] * k
+    for x in xs:
+        d.line([(x * k, 0), (x * k, H)], fill=SIVA, width=debljina)
+    for y in ys:
+        d.line([(0, y * k), (W, y * k)], fill=SIVA, width=debljina)
+
+
+def sa_linijama(stavke: list, dpi: int = 300) -> list:
+    """Ceo list kao jedna slika: linije za sečenje pa komadi (za štampu probnog otiska)."""
+    k = dpi / 25.4
+    im = Image.new("RGB", (round(LIST[0] * k), round(LIST[1] * k)), "white")
+    _linije(ImageDraw.Draw(im), stavke, k, max(1, round(0.2 * k)))
+    for sl, (x, y, w, h) in stavke:
+        im.paste(sl.convert("RGB").resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS),
+                 (round(x * k), round(y * k)))
+    return [(im, [0.0, 0.0, LIST[0], LIST[1]])]
+
+
 def pregled(stavke: list, razmera: float = 2.4) -> Image.Image:
-    """List kao slika za prozor pre štampe."""
+    """List kao slika za prozor pre štampe (iste sive linije za sečenje kao na odštampanom)."""
     W, H = int(LIST[0] * razmera), int(LIST[1] * razmera)
     im = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(im)
+    if not (len(stavke) == 1 and stavke[0][1] == [0.0, 0.0, LIST[0], LIST[1]]):   # ceo list (Printer): bez linija
+        _linije(d, stavke, razmera, 1)
     for sl, (x, y, w, h) in stavke:
         m = sl.copy()
         m.thumbnail((max(1, int(w * razmera)), max(1, int(h * razmera))))
         im.paste(m.resize((max(1, int(w * razmera)), max(1, int(h * razmera)))), (int(x * razmera), int(y * razmera)))
-        d.rectangle([int(x * razmera), int(y * razmera), int((x + w) * razmera) - 1, int((y + h) * razmera) - 1],
-                    outline="#D9A58C")
     d.rectangle([0, 0, W - 1, H - 1], outline="#B8AE9C")
     return im
 

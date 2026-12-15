@@ -545,6 +545,8 @@ def probni_stampaj():
     if _je_solja_stampac(d, ime):
         return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     f = profili.faktor(d)
+    if modul != "printer":
+        stavke = probni.sa_linijama(stavke)        # sive linije za sečenje kao na šolji (1.37.3)
     strana = [(sl, printer.kalibrisi(m, probni.LIST, f)) for sl, m in stavke]
     try:
         izv = stampa_win.odstampaj_listove([strana], stampac=ime, medij=1, ulaz=ulaz,

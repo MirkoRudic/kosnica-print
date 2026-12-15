@@ -146,6 +146,8 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Probni Ramića (1.37.2): `_probni_stavke` seče napust iz `pripremi` i šalje `probni.komadi` meru reza (`puna - 2·napust`).
 
+- Linije na probnom (1.37.3): `probni.sa_linijama(stavke)` sklapa ceo A4 na 300 dpi (`_linije` siva 153 pa komadi preko) i `/api/probni` šalje jednu stavku `[0,0,210,297]` (kalibracija oko sredine je ista); `pregled` crta iste linije. Ne za Printer.
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.
