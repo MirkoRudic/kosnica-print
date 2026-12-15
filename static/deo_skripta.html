@@ -1656,7 +1656,7 @@ function napuniList(){
   if(document.activeElement!==$('#p-svoj-s')) $('#p-svoj-s').value=p.svoj[0];
   if(document.activeElement!==$('#p-svoj-v')) $('#p-svoj-v').value=p.svoj[1];
   if(document.activeElement!==$('#p-razmak')) $('#p-razmak').value=p.razmak;
-  $('#p-sve-iste').checked=p.sve_iste;
+  $('#p-sve-iste').checked=p.sve_iste; $('#p-marke').checked=p.marke!==false;
   $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=p.margine[+x.dataset.m]; });
   $('#p-margina').value=p.margine[0]; $('#p-margina').disabled=!p.sve_iste;
   $('#p-velicina').value=p.velicina; $('#p-velicina-v').textContent=p.velicina+' %';
@@ -1683,6 +1683,7 @@ $('#p-format').onchange=()=> posaljiPrinter({format:$('#p-format').value});
 ['#p-svoj-s','#p-svoj-v'].forEach(x=> $(x).oninput=()=>{
   const a=+$('#p-svoj-s').value, b=+$('#p-svoj-v').value;
   if(a>=10 && b>=10) posaljiPrinter({svoj:[a,b]}); });
+$('#p-marke').onchange=()=> posaljiPrinter({marke:$('#p-marke').checked});
 $('#p-razmak').oninput=()=>{ const v=+$('#p-razmak').value; if(v>=0) posaljiPrinter({razmak:v}); };
 function margine(v, i){
   const p=PR.podesavanja, m=p.margine.slice();
@@ -1956,7 +1957,7 @@ async function otvoriStampu(){
       puniSelect($('#s-papir'), pap, medij ?? (pap[0]||{}).sifra, 'sifra','ime');
     }
   } else { $('#s-stampac').innerHTML='<option>—</option>'; $('#s-papir').innerHTML='<option>—</option>'; }
-  await osveziSazetak();
+  await osveziSazetak(); stanjeDrajveraPapira();
   $('#dij-stampa').showModal();
 }
 async function osveziSazetak(){
@@ -2003,6 +2004,23 @@ async function osveziSazetak(){
   $('#stampa-potvrdi').disabled=!dozvoli; $('#stampa-pdf').disabled=!komada;
   $('#s-drajver').hidden=!drajver;
 }
+async function stanjeDrajveraPapira(){   // 1.39.0: Ramić, Printer, Prelom — zapamćen Epsonov prozor po papiru
+  const red=$('#s-drajver-red'), st=$('#s-stampac').value, m=+$('#s-papir').value;
+  red.hidden = MODUL==='solja' || !(STAMPAC && STAMPAC.ok) || !st || st==='—' || !m;
+  if(red.hidden) return;
+  let r; try{ r=await JSONP('/api/stampac/drajver',{stampac:st, medij:m, stanje:true}); }catch(e){ r={}; }
+  const ima=(r.drajveri||[]).includes(m);
+  $('#s-drajver-stanje').textContent = ima ? 'zapamćeno' : '';
+  $('#s-drajver-papir').textContent = ima ? 'Promeni drajver za ovaj papir…' : 'Podesi drajver za ovaj papir…';
+}
+$('#s-drajver-papir').onclick=async ()=>{
+  const b=$('#s-drajver-papir'); b.disabled=true;
+  const r=await JSONP('/api/stampac/drajver',{stampac:$('#s-stampac').value, medij:+$('#s-papir').value});
+  b.disabled=false;
+  if(!r.ok){ if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.'); return; }
+  if(r.drugi_papir) poruka('U Epsonovom prozoru je izabran drugi tip papira nego ovde. Zapamćeno je za papir izabran ovde; proveri da se slažu.');
+  stanjeDrajveraPapira();
+};
 $('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz prozora Pre štampe (isto što Podešavanja → Šolja)
   const b=$('#s-drajver'); b.disabled=true;
   let r; try{ r=await (await fetch('/api/solja/drajver',{method:'POST'})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
@@ -2012,6 +2030,7 @@ $('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz proz
   osveziSazetak();
 };
 ['#s-opseg','#s-od','#s-do','#s-strane'].forEach(x=> $(x).onchange=osveziSazetak);
+['#s-stampac','#s-papir'].forEach(x=> $(x).addEventListener('change', stanjeDrajveraPapira));
 $('#dugme-stampaj').onclick=otvoriStampu;
 $('#stampa-odustani').onclick=()=> $('#dij-stampa').close();
 async function zapamtiIzDijaloga(){      // štampač i papir iz prozora važe i za sledeći put

@@ -151,6 +151,9 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Marke Ramića (1.38.0): `tabak.marke` (podrazumevano True, `/api/app` ga prima) — `stampa_win.odstampaj_tabake`, `tabak.slozi_pdf` i `tabak_pregled` crtaju `_marke` samo kad je uključeno; `#t-marke` u kartici Tabak.
 - Korpa (1.38.0): `brojKomada(x)` (klik na `.kom` ili meni) kroz `pitajNaziv`.
 
+- Drajver po papiru (1.39.0): `profili.json` → `drajveri["<štampač>|<medij>"]` (isti oblik kao `solja.drajver`); server pri uvozu postavi `stampa_win.ZAPAMCENO = _zapamceno_drajver`, pa `_devmode_za` za taj papir kreće od `devmode_iz(zapamćeno)` i tek onda nameće A4/uspravno/kopije/papir. `/api/stampac/drajver {stampac, medij, stanje|zaboravi}`; bez zapamćenog prozor polazi od `stampa_win.pocetno(ime, medij)`. `/api/stampaci` daje `drajveri`. Pregledač: `#s-drajver-red`, `stanjeDrajveraPapira`. Nije probano na Windowsu.
+- Printer marke (1.39.0): `printer.linije_reza(mesta, W, H)`, `pp.marke` (samo više slika, `_printer_marke`); `odstampaj_listove(..., linije=[po strani])` crta sivo pre slika (`List.linija(..., boja)`), PDF i `_printer_slika_lista` isto.
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.

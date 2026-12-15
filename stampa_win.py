@@ -148,6 +148,16 @@ DM_DEFAULTSOURCE = 0x00000200
 DM_COLLATE = 0x00008000
 
 
+ZAPAMCENO = None   # 1.39.0: server postavi fn(ime, medij) -> zapamćen DEVMODE za taj papir (ili None)
+
+
+def pocetno(ime: str, medij=None) -> dict:
+    """Polazna podešavanja za Epsonov prozor kad za ovaj papir još ništa nije zapamćeno: A4 i taj papir."""
+    dm, _ = _devmode_za(ime, medij)
+    return {"stampac": ime, "polja": {k: getattr(dm, k) for k in _SACUVAJ if hasattr(dm, k)},
+            "privatno": base64.b64encode(bytes(dm.DriverData or b"")).decode("ascii")}
+
+
 def _devmode_za(ime: str, medij=None, ulaz=None, papir=None, kopija=1):
     """
     Uzmi TEKUCA podesavanja drajvera i nametni ono sto mora: A4, uspravno,
@@ -158,9 +168,15 @@ def _devmode_za(ime: str, medij=None, ulaz=None, papir=None, kopija=1):
     prepravi, pa uz papir ide i kvalitet koji Epson za njega vezuje.
     Sistemska podesavanja se NE menjaju; izmena zivi samo u ovom poslu.
     """
+    z = None
+    if ZAPAMCENO and medij:
+        try:
+            z = ZAPAMCENO(ime, int(medij))
+        except Exception:
+            z = None
     h = _otvori(ime)
     try:
-        dm = win32print.GetPrinter(h, 2)["pDevMode"]
+        dm = devmode_iz(ime, z) if z else win32print.GetPrinter(h, 2)["pDevMode"]   # kvalitet i ostalo iz Epsonovog prozora
         pre = {k: getattr(dm, k, None) for k in _POLJA}
         dm.PaperSize = int(papir) if papir else DMPAPER_A4
         dm.Orientation = win32con.DMORIENT_PORTRAIT
@@ -181,7 +197,7 @@ def _devmode_za(ime: str, medij=None, ulaz=None, papir=None, kopija=1):
         win32print.DocumentProperties(0, h, ime, dm, dm,
                                       win32con.DM_IN_BUFFER | win32con.DM_OUT_BUFFER)
         posle = {k: getattr(dm, k, None) for k in _POLJA}
-        opis = {"izvor": "tekuca podesavanja drajvera, A4 nametnut",
+        opis = {"izvor": ("zapamćeno za papir %s, A4 nametnut" % medij) if z else "tekuca podesavanja drajvera, A4 nametnut",
                 "trazeno": {"medij": medij, "ulaz": ulaz},
                 "pre": pre, "posle": posle}
         if medij and posle.get("MediaType") != int(medij):
@@ -258,9 +274,9 @@ class List:
         x1, y1 = self.px(x_mm + w_mm, y_mm + h_mm)
         ImageWin.Dib(im.convert("RGB")).draw(self.dc.GetHandleOutput(), (x0, y0, x1, y1))
 
-    def linija(self, x0_mm, y0_mm, x1_mm, y1_mm, debljina_mm=0.09):
+    def linija(self, x0_mm, y0_mm, x1_mm, y1_mm, debljina_mm=0.09, boja=0):
         d = max(1, int(round(debljina_mm / 25.4 * self.dpi_x)))
-        pero = win32ui.CreatePen(win32con.PS_SOLID, d, 0)
+        pero = win32ui.CreatePen(win32con.PS_SOLID, d, boja)
         staro = self.dc.SelectObject(pero)
         self.dc.MoveTo(self.px(x0_mm, y0_mm))
         self.dc.LineTo(self.px(x1_mm, y1_mm))
@@ -518,7 +534,7 @@ def odstampaj_list_solja(ime: str, sacuvano: dict, slika: Image.Image, kopija: i
 
 def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
                       bez_ivica=False, probno=False, kopija=1, format_papira=None,
-                      naziv="Košnica Print - Printer") -> dict:
+                      naziv="Košnica Print - Printer", linije=None) -> dict:
     """
     Modul Printer. `strane` - lista strana, svaka lista (PIL slika, [x, y, w, h] u mm
     na USPRAVNOM A4, kalibracija već primenjena). Kopije su već ponovljene strane.
@@ -558,8 +574,11 @@ def odstampaj_listove(strane, stampac=None, medij=None, ulaz=None,
         l.dc.DeleteDC()
         return izv
     l.pocni(naziv)
-    for strana in strane:
+    siva = 153 | (153 << 8) | (153 << 16)
+    for i, strana in enumerate(strane):
         l.nova_strana()
+        for x0, y0, x1, y1 in ((linije or [])[i % len(linije)] if linije else []):   # 1.39.0: sive linije za sečenje
+            l.linija(x0, y0, x1, y1, 0.2, siva)
         for sl, (x, y, w, h) in strana:
             l.slika(sl, x, y, w, h)
         l.kraj_strane()

@@ -57,3 +57,16 @@ class PoledjinaTest(unittest.TestCase):
         self.assertEqual(s2.getpixel((19, 9)), (255, 0, 0))
         (s3, m3), = probni.poledjina(st, {"okrenut": False}, naopako=True)
         self.assertEqual(m3, [10.0, 247.0, 50.0, 30.0])
+
+
+class PrinterMarkeTest(unittest.TestCase):
+    """1.39.0: linije za sečenje u Printeru (više slika) — svaka ivica mesta, preko celog lista."""
+
+    def test_linije(self):
+        import printer
+        l = printer.linije_reza([[10, 10, 100, 150], [114, 10, 100, 150]], 297, 210)
+        self.assertEqual(sorted({x0 for x0, y0, x1, y1 in l if x0 == x1}), [10, 110, 114, 214])
+        self.assertEqual(sorted({y0 for x0, y0, x1, y1 in l if y0 == y1}), [10, 160])
+        self.assertTrue(all(y1 == 210 for x0, y0, x1, y1 in l if x0 == x1))
+        self.assertTrue(printer.sredi({})["marke"])
+        self.assertFalse(printer.sredi({"marke": 0})["marke"])

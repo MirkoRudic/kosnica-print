@@ -136,6 +136,7 @@ body.pan-mod, body.pan-mod *{cursor:grabbing!important}
 .korpa-red .br{color:var(--prigusen);min-width:26px;font-size:11.5px}
 .korpa-red .ime{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .korpa-red .kom{color:var(--prigusen);font-size:11.5px;cursor:pointer;border-radius:5px;padding:0 4px}
+.drajver-red{gap:8px;align-items:center}
 .korpa-red .kom:hover{background:color-mix(in srgb,var(--naglasak) 14%,transparent);color:var(--tekst)}
 .korpa-red .x{opacity:0;border:none;background:none;color:var(--prigusen);cursor:pointer;padding:2px;line-height:0;border-radius:5px}
 .korpa-red:hover .x{opacity:1}
@@ -1087,6 +1088,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
               <span class="dva-broja"><input type="number" id="p-svoj-s" min="10" max="297" step="1">×<input type="number" id="p-svoj-v" min="10" max="297" step="1"></span></div>
             <div class="red"><label for="p-razmak">Razmak (mm)</label>
               <input type="number" id="p-razmak" min="0" max="30" step="0.5" class="kratko"></div>
+            <label class="cek"><input type="checkbox" id="p-marke"> Marke za sečenje</label>
             <p class="poruka" id="p-vise-savet"></p>
           </div>
           <hr class="crta">
@@ -1254,6 +1256,9 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
     <img id="pregled-stampe" alt="">
     <div class="polje"><span>Štampač</span><select id="s-stampac"></select></div>
     <div class="polje"><span>Papir</span><select id="s-papir"></select></div>
+    <div class="red drajver-red" id="s-drajver-red" hidden>
+      <button class="sporedno" id="s-drajver-papir">Podesi drajver za ovaj papir…</button>
+      <span class="poruka" id="s-drajver-stanje"></span></div>
     <div class="polje" id="s-opseg-red"><span>Šta se štampa</span><select id="s-opseg"></select></div>
     <div class="dvoje" id="s-oddo" hidden>
       <div class="polje"><span>Od (red u korpi)</span><input type="number" id="s-od" min="1" value="1"></div>
@@ -3177,7 +3182,7 @@ function napuniList(){
   if(document.activeElement!==$('#p-svoj-s')) $('#p-svoj-s').value=p.svoj[0];
   if(document.activeElement!==$('#p-svoj-v')) $('#p-svoj-v').value=p.svoj[1];
   if(document.activeElement!==$('#p-razmak')) $('#p-razmak').value=p.razmak;
-  $('#p-sve-iste').checked=p.sve_iste;
+  $('#p-sve-iste').checked=p.sve_iste; $('#p-marke').checked=p.marke!==false;
   $$('.margine input').forEach(x=>{ if(document.activeElement!==x) x.value=p.margine[+x.dataset.m]; });
   $('#p-margina').value=p.margine[0]; $('#p-margina').disabled=!p.sve_iste;
   $('#p-velicina').value=p.velicina; $('#p-velicina-v').textContent=p.velicina+' %';
@@ -3204,6 +3209,7 @@ $('#p-format').onchange=()=> posaljiPrinter({format:$('#p-format').value});
 ['#p-svoj-s','#p-svoj-v'].forEach(x=> $(x).oninput=()=>{
   const a=+$('#p-svoj-s').value, b=+$('#p-svoj-v').value;
   if(a>=10 && b>=10) posaljiPrinter({svoj:[a,b]}); });
+$('#p-marke').onchange=()=> posaljiPrinter({marke:$('#p-marke').checked});
 $('#p-razmak').oninput=()=>{ const v=+$('#p-razmak').value; if(v>=0) posaljiPrinter({razmak:v}); };
 function margine(v, i){
   const p=PR.podesavanja, m=p.margine.slice();
@@ -3477,7 +3483,7 @@ async function otvoriStampu(){
       puniSelect($('#s-papir'), pap, medij ?? (pap[0]||{}).sifra, 'sifra','ime');
     }
   } else { $('#s-stampac').innerHTML='<option>—</option>'; $('#s-papir').innerHTML='<option>—</option>'; }
-  await osveziSazetak();
+  await osveziSazetak(); stanjeDrajveraPapira();
   $('#dij-stampa').showModal();
 }
 async function osveziSazetak(){
@@ -3524,6 +3530,23 @@ async function osveziSazetak(){
   $('#stampa-potvrdi').disabled=!dozvoli; $('#stampa-pdf').disabled=!komada;
   $('#s-drajver').hidden=!drajver;
 }
+async function stanjeDrajveraPapira(){   // 1.39.0: Ramić, Printer, Prelom — zapamćen Epsonov prozor po papiru
+  const red=$('#s-drajver-red'), st=$('#s-stampac').value, m=+$('#s-papir').value;
+  red.hidden = MODUL==='solja' || !(STAMPAC && STAMPAC.ok) || !st || st==='—' || !m;
+  if(red.hidden) return;
+  let r; try{ r=await JSONP('/api/stampac/drajver',{stampac:st, medij:m, stanje:true}); }catch(e){ r={}; }
+  const ima=(r.drajveri||[]).includes(m);
+  $('#s-drajver-stanje').textContent = ima ? 'zapamćeno' : '';
+  $('#s-drajver-papir').textContent = ima ? 'Promeni drajver za ovaj papir…' : 'Podesi drajver za ovaj papir…';
+}
+$('#s-drajver-papir').onclick=async ()=>{
+  const b=$('#s-drajver-papir'); b.disabled=true;
+  const r=await JSONP('/api/stampac/drajver',{stampac:$('#s-stampac').value, medij:+$('#s-papir').value});
+  b.disabled=false;
+  if(!r.ok){ if(!r.otkazano) poruka(r.poruka||'Podešavanja nisu zapamćena.'); return; }
+  if(r.drugi_papir) poruka('U Epsonovom prozoru je izabran drugi tip papira nego ovde. Zapamćeno je za papir izabran ovde; proveri da se slažu.');
+  stanjeDrajveraPapira();
+};
 $('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz prozora Pre štampe (isto što Podešavanja → Šolja)
   const b=$('#s-drajver'); b.disabled=true;
   let r; try{ r=await (await fetch('/api/solja/drajver',{method:'POST'})).json(); }catch(e){ r={ok:false,poruka:String(e)}; }
@@ -3533,6 +3556,7 @@ $('#s-drajver').onclick=async ()=>{   // 1.31.4: drajver šolje se pamti iz proz
   osveziSazetak();
 };
 ['#s-opseg','#s-od','#s-do','#s-strane'].forEach(x=> $(x).onchange=osveziSazetak);
+['#s-stampac','#s-papir'].forEach(x=> $(x).addEventListener('change', stanjeDrajveraPapira));
 $('#dugme-stampaj').onclick=otvoriStampu;
 $('#stampa-odustani').onclick=()=> $('#dij-stampa').close();
 async function zapamtiIzDijaloga(){      // štampač i papir iz prozora važe i za sledeći put

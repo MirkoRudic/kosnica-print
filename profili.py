@@ -36,6 +36,7 @@ PODRAZUMEVANO = {
         }
     ],
     "izabrani_ram": 0,
+    "drajveri": {},                     # "<štampač>|<šifra papira>": zapamćen DEVMODE iz Epsonovog prozora (1.39.0)
     "stampaci": [
         {
             "naziv": "Epson L18050 - magneti",

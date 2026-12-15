@@ -182,3 +182,5 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - **Pre štampe u Ramiću (1.37.5):** pregled pokazuje ceo prvi tabak (A4 sa rasporedom komada, kao kartica Tabak), ne samo jednu sliku.
 - **Ramić — marke za sečenje (1.38.0):** u kartici Tabak „Marke za sečenje“ (kao u Šolji) uključuje/isključuje crtice na uglovima reza u štampi, PDF-u i pregledu tabaka; podrazumevano uključeno.
 - **Korpa — broj komada (1.38.0, svi delovi):** uz svaku stavku piše „× n“; klik na to (ili desni klik → Broj komada…) upisuje broj odjednom, npr. 40. Tabaci se pune redom: 40 + 40 ramića = 80 komada na tabacima po 9.
+- **Drajver po papiru (1.39.0, Ramić, Printer, Prelom, probni):** u prozoru Pre štampe ispod Papira „Podesi drajver za ovaj papir…“ otvara Epsonov prozor (kao kod šolja); šta se tu namesti (kvalitet High, foto papir…) app pamti za taj štampač i taj papir i koristi pri svakoj štampi na njemu. Uz dugme piše „zapamćeno“. Šolja i dalje ima svoje.
+- **Printer — marke za sečenje (1.39.0):** kad je „Više slika“, „Marke za sečenje“ (podrazumevano uključeno) crta sive linije preko celog lista na svakoj ivici slike, kao na listu šolja; u štampi, PDF-u i pregledu.

@@ -40,6 +40,7 @@ PODRAZUMEVANO = {
     "razmak": 4.0,
     "mesta": [],                 # id slike za svako mesto (više slika)
     "medij": 1,                  # Epsonova šifra papira za Printer: 1 = običan papir (Ramić ima svoj)
+    "marke": True,               # 1.39.0: sive linije za sečenje kad je više slika (kao Šolja)
 }
 
 POZADINE = {"papir": "Papir", "boja": "Boja", "zamucena": "Zamućena slika"}
@@ -67,6 +68,7 @@ def sredi(pp: dict | None) -> dict:
     m = p["margine"] if isinstance(p["margine"], (list, tuple)) and len(p["margine"]) == 4 else [6.0] * 4
     p["margine"] = [_broj(x, 6.0, 0.0, 60.0) for x in m]
     p["sve_iste"] = bool(p["sve_iste"])
+    p["marke"] = bool(p["marke"])
     p["velicina"] = int(_broj(p["velicina"], 100, 20, 100))
     if p["format"] not in FORMATI and p["format"] != "svoj":
         p["format"] = "100x150"
@@ -79,6 +81,14 @@ def sredi(pp: dict | None) -> dict:
     except (TypeError, ValueError):
         p["medij"] = 1
     return p
+
+
+def linije_reza(mesta: list, W: float, H: float) -> list:
+    """Sive linije za sečenje preko celog lista na svakoj ivici mesta (1.39.0, isto kao Šolja i probni):
+    [(x0, y0, x1, y1), ...] u mm; slike idu preko njih, pa se vide u razmacima i na marginama."""
+    xs = sorted({round(v, 2) for x, y, w, h in mesta for v in (x, x + w)})
+    ys = sorted({round(v, 2) for x, y, w, h in mesta for v in (y, y + h)})
+    return [(x, 0.0, x, H) for x in xs] + [(0.0, y, W, y) for y in ys]
 
 
 def format_mm(p: dict) -> tuple[float, float]:

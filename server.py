@@ -854,9 +854,72 @@ def stampaci():
                         "stampaci": stampa_win.lista_stampaca(),
                         "papiri": stampa_win.tipovi_papira(ime),
                         "ulazi": stampa_win.izvori_papira(ime),
-                        "medij": medij, "ulaz": ulaz})
+                        "medij": medij, "ulaz": ulaz, "drajveri": _drajveri_za(ime)})
     except Exception as e:
         return jsonify({"ok": False, "poruka": str(e)}), 500
+
+
+def _kljuc_drajvera(ime: str, medij) -> str:
+    return "%s|%d" % (ime, int(medij))
+
+
+def _zapamceno_drajver(ime: str, medij: int):
+    return (profili.ucitaj().get("drajveri") or {}).get(_kljuc_drajvera(ime, medij))
+
+
+def _drajveri_za(ime: str) -> list:
+    return sorted(int(k.rsplit("|", 1)[1]) for k in (profili.ucitaj().get("drajveri") or {})
+                  if k.rsplit("|", 1)[0] == ime)
+
+
+try:                                    # 1.39.0: štampa (Ramić, Prelom, Printer, probni) uzima zapamćeno za papir
+    import stampa_win as _sw
+    _sw.ZAPAMCENO = _zapamceno_drajver
+except Exception:
+    pass
+
+
+@app.post("/api/stampac/drajver")
+def stampac_drajver():
+    """Epsonov prozor za izabrani štampač i papir (kao kod šolja): kvalitet i ostalo što se iz koda
+    ne može nametnuti zapamti se za taj papir. `zaboravi` briše zapamćeno."""
+    try:
+        import stampa_win
+    except ImportError:
+        return jsonify({"ok": False, "poruka": "Štampa radi samo na Windowsu."}), 501
+    t = request.get_json(force=True, silent=True) or {}
+    ime = (t.get("stampac") or "").strip()
+    try:
+        medij = int(t.get("medij"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "poruka": "Prvo izaberi papir."}), 400
+    if not ime:
+        return jsonify({"ok": False, "poruka": "Prvo izaberi štampač."}), 400
+    if _je_solja_stampac(profili.ucitaj(), ime):
+        return jsonify({"ok": False, "poruka": "Za štampač šolja drajver se podešava u Šolji."}), 400
+    k = _kljuc_drajvera(ime, medij)
+    if t.get("stanje"):
+        return jsonify({"ok": True, "drajveri": _drajveri_za(ime)})
+    if t.get("zaboravi"):
+        with profili.BRAVA:
+            d = profili.ucitaj(); (d.setdefault("drajveri", {})).pop(k, None); profili.sacuvaj(d)
+        return jsonify({"ok": True, "drajveri": _drajveri_za(ime)})
+    try:
+        staro = _zapamceno_drajver(ime, medij) or stampa_win.pocetno(ime, medij)
+        z = stampa_win.zapamti_podesavanja(ime, staro)
+    except Exception as e:
+        dnevnik.greska("stampac", e, "drajver " + ime)
+        return jsonify({"ok": False, "poruka": str(e)}), 500
+    if z is None:
+        return jsonify({"ok": False, "otkazano": True})
+    uz = (z.get("polja") or {}).get("MediaType")
+    with profili.BRAVA:
+        d = profili.ucitaj()
+        d.setdefault("drajveri", {})[k] = z
+        profili.sacuvaj(d)
+    dnevnik.upisi("stampac", "zapamćena podešavanja drajvera", stampac=ime, medij=medij, u_prozoru=uz)
+    return jsonify({"ok": True, "drajveri": _drajveri_za(ime),
+                    "drugi_papir": bool(uz) and int(uz) != medij})
 
 
 @app.post("/api/stampac")
@@ -2296,11 +2359,19 @@ def _printer_slike(pp: dict, listovi: list, dpi: int, mala: bool = False) -> lis
     return out
 
 
+def _printer_marke(pp: dict) -> bool:
+    return not pp["jedna"] and pp.get("marke", True)
+
+
 def _printer_slika_lista(pp: dict, listovi: list, razmera: float = 3.0) -> Image.Image:
     """Prvi list posla kao slika (pregled pre štampe i sličica u biblioteci)."""
     (R, gotove), = _printer_slike(pp, listovi[:1], dpi=int(razmera * 25.4), mala=True)
     W, H = R["list"]
     im = Image.new("RGB", (int(W * razmera), int(H * razmera)), "white")
+    if _printer_marke(pp):
+        crt = ImageDraw.Draw(im)
+        for x0, y0, x1, y1 in printer.linije_reza([m for _, m in gotove], W, H):
+            crt.line([x0 * razmera, y0 * razmera, x1 * razmera, y1 * razmera], fill=(153, 153, 153), width=1)
     for sl, m in gotove:
         im.paste(sl.resize((max(1, int(m[2] * razmera)), max(1, int(m[3] * razmera)))),
                  (int(m[0] * razmera), int(m[1] * razmera)))
@@ -2445,6 +2516,10 @@ def printer_pdf():
         W, H = R["list"]
         for _ in range(kopija):
             c.setPageSize((W * MM, H * MM))
+            if _printer_marke(pp):
+                c.setStrokeColorRGB(0.6, 0.6, 0.6); c.setLineWidth(0.2 * MM)
+                for x0, y0, x1, y1 in printer.linije_reza([printer.kalibrisi(m, R["list"], f) for _, m in gotove], W, H):
+                    c.line(x0 * MM, (H - y0) * MM, x1 * MM, (H - y1) * MM)
             for sl, m in gotove:
                 x, y, w, h = printer.kalibrisi(m, R["list"], f)
                 c.drawImage(ImageReader(sl), x * MM, (H - y - h) * MM, w * MM, h * MM)
@@ -2474,7 +2549,7 @@ def printer_stampaj():
         return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
     medij = pp["medij"]                 # Printer ima svoj papir (podrazumevano običan), ne Ramićev
     try:
-        strane = []
+        strane, linije = [], []
         for R, gotove in _printer_slike(pp, listovi, dpi=350):
             strana = []
             for sl, m in gotove:
@@ -2484,9 +2559,10 @@ def printer_stampaj():
                     sl = sl.rotate(90, expand=True)
                 strana.append((sl, k))
             strane.append(strana)
+            linije.append(printer.linije_reza([k for _, k in strana], 210.0, 297.0) if _printer_marke(pp) else [])
         izv = stampa_win.odstampaj_listove(strane, stampac=ime, medij=medij, ulaz=ulaz, kopija=kopija,
                                            bez_ivica=printer.bez_ivica(pp),
-                                           probno=bool(t.get("probno")))
+                                           probno=bool(t.get("probno")), linije=linije)
     except Exception as e:
         dnevnik.greska("stampa", e, "printer, %d listova na %s" % (len(listovi) * kopija, ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
