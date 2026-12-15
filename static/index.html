@@ -534,7 +534,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 .sazetak{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
 .sazetak div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .sazetak span:first-child{color:var(--prigusen)}
-#pregled-stampe{width:100%;max-height:min(30dvh,220px);object-fit:contain;
+#pregled-stampe{width:100%;max-height:min(40dvh,320px);object-fit:contain;
   border:1px solid var(--ivica);border-radius:9px;background:var(--traka);display:block;padding:8px}
 #dnevnik-telo{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.65;
   white-space:pre-wrap;word-break:break-word;margin:0;color:var(--tekst)}
@@ -3476,7 +3476,8 @@ async function osveziSazetak(){
   if(MODUL==='ramic'){
     const z=idsPosla(p); komada=z.ids.length*z.kopija;
     listova=Math.ceil(komada/Math.max(1,PODACI.raspored.po_tabaku));
-    if(z.ids[0]) src='/api/pregled/'+z.ids[0]+'?dpi=100&t='+Date.now();
+    if(z.ids[0]) src='/api/tabak_pregled?lenjir='+($('#lenjir').checked?1:0)   // ceo prvi tabak, kao u kartici Tabak (1.37.5)
+      +'&kopija='+z.kopija+'&ids='+z.ids.join(',')+'&t='+Date.now();
   } else if(MODUL==='printer'){
     const z=idsPosla(p), jedna=!PR || PR.podesavanja.jedna, mesta=PR ? Math.max(1,PR.raspored.mesta.length) : 1;
     if(p.izvor==='ova'){ komada=(jedna?1:mesta)*z.kopija; listova=z.kopija; }

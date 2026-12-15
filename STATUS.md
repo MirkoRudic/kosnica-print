@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.37.4**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.37.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 15.12 (1.37.5): Pre štampe u Ramiću pokazuje ceo tabak.
 - 15.12 (1.37.4): štampa Ramića beleži vreme u dnevnik (kao Prelom). Izmereno na radionici: Ramić probni 0,7 s, Prelom probni 0,4 s, Prelom tabak 0,8 s.
 - 15.12 (1.37.3): probni otisak sa sivim linijama za sečenje kao na šolji.
 - 15.12 (1.37.2): probni otisak Ramića bez napusta (ivica = rez).

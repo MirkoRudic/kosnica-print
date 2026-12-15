@@ -179,3 +179,4 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - **Ramić — ručke (1.37.1):** oko slike je ljubičast okvir sa kružićima na uglovima, kao u editoru; vučenje ugla menja veličinu slike srazmerno, a suprotni ugao ostaje na mestu (točkić i dalje radi). Slika se ne razvlači samo po jednoj strani, jer bi se izobličila.
 - **Probni otisak Ramića (1.37.2):** komad je gotov, bez napusta — ivica slike na papiru je linija reza (kao u Prelomu), pa se seče tačno po ivici. Do 1.37.1 je išao sa napustom i bez markera.
 - **Linije za sečenje na probnom otisku (1.37.3):** tanke sive linije preko celog lista na svakoj ivici reza, kao na listu šolja; komadi idu preko njih, pa se vide samo u razmacima i na marginama. Isto u prozoru pre štampe. Printer (ceo list) ih nema.
+- **Pre štampe u Ramiću (1.37.5):** pregled pokazuje ceo prvi tabak (A4 sa rasporedom komada, kao kartica Tabak), ne samo jednu sliku.

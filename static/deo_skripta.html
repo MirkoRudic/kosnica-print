@@ -1957,7 +1957,8 @@ async function osveziSazetak(){
   if(MODUL==='ramic'){
     const z=idsPosla(p); komada=z.ids.length*z.kopija;
     listova=Math.ceil(komada/Math.max(1,PODACI.raspored.po_tabaku));
-    if(z.ids[0]) src='/api/pregled/'+z.ids[0]+'?dpi=100&t='+Date.now();
+    if(z.ids[0]) src='/api/tabak_pregled?lenjir='+($('#lenjir').checked?1:0)   // ceo prvi tabak, kao u kartici Tabak (1.37.5)
+      +'&kopija='+z.kopija+'&ids='+z.ids.join(',')+'&t='+Date.now();
   } else if(MODUL==='printer'){
     const z=idsPosla(p), jedna=!PR || PR.podesavanja.jedna, mesta=PR ? Math.max(1,PR.raspored.mesta.length) : 1;
     if(p.izvor==='ova'){ komada=(jedna?1:mesta)*z.kopija; listova=z.kopija; }
