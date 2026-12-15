@@ -83,6 +83,15 @@ def _scena(s) -> dict:
     return {"pozadina": _boja(s.get("pozadina"), "#FFFFFF"), "objekti": obj}
 
 
+def _pomocne(p) -> dict:
+    p = p if isinstance(p, dict) else {}
+    out = {}
+    for k in ("v", "h"):
+        l = p.get(k) if isinstance(p.get(k), list) else []
+        out[k] = [round(float(x), 2) for x in l if isinstance(x, (int, float)) and -500 < x < 1000][:40]
+    return out
+
+
 def sredi(d: dict | None) -> dict:
     """Dopuni i ograniči dokument: pokvaren prelom.json ne obara app."""
     d = d if isinstance(d, dict) else {}
@@ -103,6 +112,7 @@ def sredi(d: dict | None) -> dict:
         "napust": _broj(d.get("napust"), 3.0, 0, 10),
         "sigurno": _broj(d.get("sigurno"), 4.0, 0, 20),
         "vodice": bool(d.get("vodice", True)),
+        "pomocne": _pomocne(d.get("pomocne")),   # vodilje povučene iz lenjira, mm od linije reza (1.36.0)
         "strane": strane,
         "tabak": {"papir": papir,
                   "kolicina": int(_broj(t.get("kolicina"), pt["kolicina"], 1, 9999)),

@@ -2701,7 +2701,7 @@ function color_mix(boja, alfa){
 
 /* --- vuci i zumiraj --- */
 let vuce=null;
-const MAGNET_PX=6, BOJA_VODICE='#00A3C4', BOJA_RAZMAKA='#E0218A';      // kao u Canvi: blizu sredine slika se zalepi i pojavi se tanka crta
+const MAGNET_PX=6, BOJA_VODICE='#00A3C4', BOJA_RAZMAKA='#E0218A', BOJA_POMOCNE='#16A34A';      // kao u Canvi: blizu sredine slika se zalepi i pojavi se tanka crta
 /* boje pomoćnih linija (1.26.1): crvena = rez, tamnoplava isprekidano = sigurna zona, cijan = sredina i magnet,
    ljubičasta = izabrani element (kao u Canvi); nijedna boja se ne ponavlja */
 const BOJA_IZBORA='#7D2AE8';
@@ -4320,7 +4320,8 @@ function plLenjir(){
   /* isti lenjir kao u Ramiću i Printeru: 0 je na ivici reza, traka = komad, naglašeno = sigurna zona */
   const c=$('#pl-lenjir'), p=$('#pl-povrs'); if(!PL.dok || !p.clientWidth) return;
   const o=plCv && plCv.getActiveObject();
-  if(!lin('lenjir') && !lin('rez') && !o){ c.width=c.width; return; }
+  const pom=plPomocne();
+  if(!lin('lenjir') && !lin('rez') && !o && !pom.v.length && !pom.h.length && !PL.vuceVod){ c.width=c.width; return; }
   const d=Math.min(2, devicePixelRatio||1), W=p.clientWidth, H=p.clientHeight;
   c.style.top=p.offsetTop+'px'; c.style.width=W+'px'; c.style.height=H+'px';
   c.width=W*d; c.height=H*d;
@@ -4338,9 +4339,81 @@ function plLenjir(){
       g.beginPath(); g.arc(ox+C[t].x*k, oy+C[t].y*k, 4.5, 0, 7); g.fillStyle='#fff'; g.fill(); g.stroke(); });
     g.restore();
   }   // makaze na liniji reza, i kad je ona na ivici platna
+  plCrtajPomocne(g, W, H, rez, mm);
   if(lin('lenjir')) crtajLenjire(W,H,rez,{x:rez.x+s, y:rez.y+s, w:rez.w-2*s, h:rez.h-2*s},f.w,f.h,g,mm);
 }
 $('#pl-povrs').addEventListener('scroll', plLenjir);
+/* 1.36.0: vodilje (kao u Photoshopu/Canvi) — vuku se iz levog i gornjeg lenjira, ima ih koliko treba,
+   nestaju kad se vrate na lenjir; čuvaju se u dokumentu u mm od linije reza; magnet ih hvata */
+function plPomocne(){ if(!PL.dok) return {v:[], h:[]}; const p=PL.dok.pomocne=PL.dok.pomocne||{};
+  p.v=p.v||[]; p.h=p.h||[]; return p; }
+function plGeom(){       // isto što plLenjir: početak reza na površi i px po mm
+  const p=$('#pl-povrs'), pr=p.getBoundingClientRect(), cr=plCv.lowerCanvasEl.getBoundingClientRect(), mm=PL_K*PL.zum, n=plN()*mm;
+  return {pr, x0:cr.left-pr.left+n, y0:cr.top-pr.top+n, mm};
+}
+function plCrtajPomocne(g, W, H, rez, mm){
+  const pom=plPomocne(), v=PL.vuceVod;
+  g.save(); g.lineWidth=1;
+  const crta=(os, m, akt)=>{ g.strokeStyle=BOJA_POMOCNE; g.globalAlpha=akt?1:0.85; g.beginPath();
+    if(os==='v'){ const x=Math.round(rez.x+m*mm)+.5; g.moveTo(x,LENJIR); g.lineTo(x,H); }
+    else { const y=Math.round(rez.y+m*mm)+.5; g.moveTo(LENJIR,y); g.lineTo(W,y); }
+    g.stroke(); };
+  pom.v.forEach((m,i)=>{ if(!(v && v.os==='v' && v.i===i)) crta('v', m); });
+  pom.h.forEach((m,i)=>{ if(!(v && v.os==='h' && v.i===i)) crta('h', m); });
+  if(v && !v.brisi){
+    crta(v.os, v.mm, true);
+    const t=(Math.round(v.mm*10)/10).toFixed(1).replace(/\.0$/,'').replace('.',',')+' mm';
+    g.font='600 11px ui-monospace,"Cascadia Mono",Consolas,monospace'; g.textBaseline='middle';
+    const w=g.measureText(t).width+10, x=v.os==='v' ? rez.x+v.mm*mm+6 : v.mx+12, y=v.os==='v' ? v.my-9 : rez.y+v.mm*mm-22;
+    g.globalAlpha=1; g.fillStyle=BOJA_POMOCNE; g.beginPath(); g.roundRect(x,y,w,18,5); g.fill(); g.fillStyle='#fff'; g.fillText(t,x+5,y+9.5);
+  }
+  g.restore();
+}
+function plVodiljaNa(e){   // {os, i?} kad klik počinje vodilju: na lenjiru nova, pored postojeće ta
+  if(!plCv || !PL.dok || e.button!==0 || e.target.closest('.alati, button, input, select')) return null;
+  const G=plGeom(), x=e.clientX-G.pr.left, y=e.clientY-G.pr.top;
+  if(x<0 || y<0 || x>G.pr.width || y>G.pr.height) return null;
+  if(lin('lenjir')){
+    if(y<LENJIR && x>LENJIR) return {os:'h', nova:1};
+    if(x<LENJIR && y>LENJIR) return {os:'v', nova:1};
+  }
+  const pom=plPomocne(); let best=null;
+  pom.v.forEach((m,i)=>{ const d=Math.abs(G.x0+m*G.mm-x); if(d<=4 && (!best || d<best.d)) best={os:'v', i, d}; });
+  pom.h.forEach((m,i)=>{ const d=Math.abs(G.y0+m*G.mm-y); if(d<=4 && (!best || d<best.d)) best={os:'h', i, d}; });
+  return best;
+}
+$('#pl-povrs').addEventListener('mousedown', e=>{
+  const h=plVodiljaNa(e); if(!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const pom=plPomocne();
+  if(h.nova){ pom[h.os].push(0); h.i=pom[h.os].length-1; }
+  PL.vuceVod={os:h.os, i:h.i, mm:pom[h.os][h.i]};
+  const pomeri=ev=>{
+    const G=plGeom(), x=ev.clientX-G.pr.left, y=ev.clientY-G.pr.top, v=PL.vuceVod;
+    v.mx=x; v.my=y;
+    let m=((v.os==='v' ? x-G.x0 : y-G.y0)/G.mm);
+    const f=PL.dok.format, prag=6/G.mm;          // lepi se na ivice reza, sredinu i sigurnu zonu
+    [0, (v.os==='v'?f.w:f.h)/2, v.os==='v'?f.w:f.h, PL.dok.sigurno, (v.os==='v'?f.w:f.h)-PL.dok.sigurno].forEach(c=>{ if(Math.abs(m-c)<prag) m=c; });
+    v.mm=Math.round(m*10)/10;
+    v.brisi = v.os==='v' ? x<LENJIR : y<LENJIR;   // vraćena na lenjir
+    plLenjir();
+  };
+  const pusti=()=>{
+    window.removeEventListener('mousemove', pomeri); window.removeEventListener('mouseup', pusti);
+    const v=PL.vuceVod; PL.vuceVod=null; if(!v) return;
+    if(v.brisi || v.mx===undefined && h.nova) pom[v.os].splice(v.i,1); else pom[v.os][v.i]=v.mm;
+    if(PL.menja<0) PL.izm[PL.mod]=true;
+    plSnimi(); plLenjir(); if(typeof tabCrtaj==='function') tabCrtaj();
+  };
+  window.addEventListener('mousemove', pomeri); window.addEventListener('mouseup', pusti);
+  pomeri(e);
+}, true);
+$('#pl-povrs').addEventListener('mousemove', e=>{
+  if(e.buttons || PL.vuceVod) return;
+  const h=plVodiljaNa(e), p=$('#pl-povrs');
+  if(h){ p.style.cursor = h.os==='v' ? 'col-resize' : 'row-resize'; p.dataset.vod='1'; }
+  else if(p.dataset.vod){ p.style.cursor=''; delete p.dataset.vod; }
+});
 /* 1.35.4: ručke i telo izabranog elementa van strane se hvataju i sa stola oko strane — klik se prosledi Fabricu
    sa istim koordinatama (Fabric posle prati miš na celom dokumentu, pa vučenje radi i van platna) */
 function plVanStrane(e){
@@ -4363,7 +4436,8 @@ $('#pl-povrs').addEventListener('mousedown', e=>{
 }, true);
 $('#pl-povrs').addEventListener('mousemove', e=>{
   if(e.buttons) return;
-  const p=$('#pl-povrs'), h=plVanStrane(e);
+  const p=$('#pl-povrs'); if(p.dataset.vod) return;      // kursor vodilje ima prednost
+  const h=plVanStrane(e);
   p.style.cursor = !h ? '' : h.ugao ? (h.ugao==='mtr' ? 'crosshair' : (h.o.controls[h.ugao].cursorStyleHandler(e, h.o.controls[h.ugao], h.o) || 'move')) : 'move';
 });
 const plUklopi=()=> plZumiraj(1, true);
@@ -4392,6 +4466,8 @@ function plMagnet(e){
   let br=o.getBoundingRect(true,true);
   const moje={x:[br.left, br.left+br.width/2, br.left+br.width], y:[br.top, br.top+br.height/2, br.top+br.height]};
   const kand={x:[{v:p.x, a:0, b:H, str:1}], y:[{v:p.y, a:0, b:W, str:1}]};    // sredina strane: crta preko cele strane
+  { const pom=plPomocne(), n=plN()*PL_K;     // vodilje iz lenjira (1.36.0)
+    pom.v.forEach(m=> kand.x.push({v:n+m*PL_K, a:0, b:H, str:1, pom:1})); pom.h.forEach(m=> kand.y.push({v:n+m*PL_K, a:0, b:W, str:1, pom:1})); }
   plCv.getObjects().forEach(x=>{ if(ja.includes(x) || x.visible===false) return;
     const r=x.getBoundingRect(true,true);
     [r.left, r.left+r.width/2, r.left+r.width].forEach(v=> kand.x.push({v, r}));
