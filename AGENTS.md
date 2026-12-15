@@ -196,7 +196,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - `profili.json` → `app.brendovi` (zajedničko za sve delove); server `BREND = "@brend"` u `_unutar`, `_brendovi()` (poziva `pripremi`), `_moj_disk()` (`<disk>/My Drive`), `/api/biblioteka/diskovi` vraća i `moj_disk` i `brendovi`, `/api/biblioteka/patern {put, w, h}` → `_upisi`. Testovi: `helpers.fresh` postavlja `brendovi` u test fasciklu (inače bi se pravila u Documents).
 - Pregledač: `crtajDrvo` (Brendovi → finali → omiljene → crta → `@pc` Ovaj računar, Desktop, My Drive), `napuniGranu('@pc')` crta `DISKOVI`; `granaZa(..., omiljena)`: `true` puna, `false` prazna na prelaz, `null` bez zvezdice (već u omiljenima), `'sistem'` providna. `naStoIzBiblioteke`: u editoru putanja čija fascikla sadrži „patern“ (1.28.1, ranije tačno ime) → `/api/biblioteka/patern` + `plDodajPozadinu`, sadrži „pozadin“ → `plDodajPozadinu` (pokrije `plW×plH`, `sendToBack`).
 
-- 1.35.2: `crtajDrvo` gradi u odvojenom `div`-u i menja `#drvo` tek na kraju, samo ako je poslednji poziv (`DRVO_Z`); vraća false kad ga je pretekao noviji — inače dva istovremena poziva (uvoz fascikle + `focus`) nadovežu drvo dvaput.
+- 1.35.3: `crtajDrvo` gradi u odvojenom `div`-u i menja `#drvo` tek na kraju, samo ako je poslednji poziv (`DRVO_Z`); vraća false kad ga je pretekao noviji — inače dva istovremena poziva (uvoz fascikle + `focus`) nadovežu drvo dvaput.
 - Osveži (1.30.0): `osveziDrvo` pamti `.grana.otvorena` po `data-put`, zove `crtajDrvo` (koji sad čeka `await g.onclick()` za otvorene grane) i redom ih otvara; `#osvezi-drvo`, F5, `window` focus (najviše na 5 s).
 
 ## Ukloni pozadinu (1.18.0)

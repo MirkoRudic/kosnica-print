@@ -2186,7 +2186,7 @@ async function crtajSklonjene(){
 let DRVO_Z=0;
 async function crtajDrvo(){
   /* gore: Brendovi (ista fascikla za sve delove), finali dela app, omiljene; crta; pa Ovaj računar, Desktop i My Drive (1.26.0)
-     1.35.2: gradi se van ekrana i menja tek na kraju, i to samo poslednji poziv — dva poziva u isto vreme (uvoz fascikle + povratak fokusa) su crtala drvo dvaput */
+     1.35.3: gradi se van ekrana i menja tek na kraju, i to samo poslednji poziv — dva poziva u isto vreme (uvoz fascikle + povratak fokusa) su crtala drvo dvaput */
   const z=++DRVO_Z;
   const [d, sis, om] = await Promise.all([sadrzaj(''),
     fetch('/api/biblioteka/diskovi').then(r=>r.json()).catch(()=>({})),
