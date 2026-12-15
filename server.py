@@ -959,8 +959,10 @@ def stampaj():
     ime, medij, ulaz = _cilj(d)
     if _je_solja_stampac(d, ime):
         return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
+    t0 = time.time()
     try:
         slike = _otisci(ids, kopija, r)
+        t1 = time.time()
         rasp = tabak.raspored(r, d["tabak"], f, lenjir)
         izv = stampa_win.odstampaj_tabake(slike, r, d["tabak"], rasp, f, stampac=ime,
                                           lenjir=lenjir, probno=bool(t.get("probno")),
@@ -969,8 +971,9 @@ def stampaj():
         dnevnik.greska("stampa", e, "%d slika na %s" % (len(ids), ime))
         return jsonify({"ok": False, "poruka": str(e)}), 500
     izv["ok"] = True
-    dnevnik.upisi("stampa", "%d otisaka na %d tabaka, %s" %
-                  (len(slike), izv.get("tabaka", 1), ime))
+    dnevnik.upisi("stampa", "ramić: %d otisaka na %d tabaka, %s" %
+                  (len(slike), izv.get("tabaka", 1), ime),
+                  sekundi_ukupno=round(time.time() - t0, 1), sekundi_priprema=round(t1 - t0, 1))
     return jsonify(izv)
 
 
