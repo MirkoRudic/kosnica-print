@@ -1124,6 +1124,19 @@ function crtajPlatno(){
 
   // 4) pomoćne linije (ploča dole levo)
   linijeRamica(puna, rez, '255,253,248', SW, SH, r);
+  // 5) okvir slike sa ručkama na uglovima, kao u editoru (1.37.1): vuče se ugao = veličina, suprotni ugao stoji
+  ctx.save(); ctx.strokeStyle=BOJA_IZBORA; ctx.lineWidth=1.2; ctx.setLineDash([]);
+  ctx.strokeRect(g.x+.5, g.y+.5, g.nw-1, g.nh-1);
+  ramicUglovi(g).forEach(u=>{ ctx.beginPath(); ctx.arc(u.x, u.y, 5, 0, 7); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke(); });
+  ctx.restore();
+}
+function ramicUglovi(g){
+  return [{k:'tl', x:g.x, y:g.y}, {k:'tr', x:g.x+g.nw, y:g.y}, {k:'br', x:g.x+g.nw, y:g.y+g.nh}, {k:'bl', x:g.x, y:g.y+g.nh}];
+}
+function ramicUgaoNa(e){       // ugao slike pod mišem (Ramić), ili null
+  const t=tekuca(); if(MODUL!=='ramic' || !t || !IZVOR.width || !VID) return null;
+  const r=platno.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  return ramicUglovi(geom(t)).find(u=> Math.hypot(u.x-x, u.y-y)<=9) || null;
 }
 function linijeRamica(puna, rez, c, SW, SH, r){   // ništa od ovoga se ne štampa; uključuje se u ploči dole levo
   if(lin('mreza')) crtajMrezu(ctx, puna, MM*lin('korak'));
@@ -1244,11 +1257,27 @@ platno.addEventListener('pointerdown', e=>{
   if(MODUL==='printer'){ printerDole(e); return; }
   const t=tekuca(); if(!t) return;
   platno.setPointerCapture(e.pointerId); platno.classList.add('vuce');
+  const u=ramicUgaoNa(e);
+  if(u){ const g=geom(t), suprotan={tl:'br', tr:'bl', br:'tl', bl:'tr'}[u.k];
+    vuce={ugao:u.k, fix:ramicUglovi(g).find(x=>x.k===suprotan), g0:g}; return; }
   vuce={x:e.clientX,y:e.clientY,px:t.pod.pomak_x,py:t.pod.pomak_y};
 });
 platno.addEventListener('pointermove', e=>{
-  if(!vuce) return;
+  if(!vuce){                       // kursor ručke (Ramić)
+    const u=ramicUgaoNa(e); platno.style.cursor = u ? (u.k==='tl'||u.k==='br' ? 'nwse-resize' : 'nesw-resize') : '';
+    return; }
   if(vuce.mesto){ printerVuci(e); return; }
+  if(vuce.ugao){                   // ugao: srazmerna veličina, suprotni ugao ostaje na mestu
+    const t=tekuca(); if(!t||!IZVOR.width) return;
+    const r=platno.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, f=vuce.fix, g0=vuce.g0;
+    const k=Math.max(Math.abs(x-f.x)/g0.nw, Math.abs(y-f.y)/g0.nh);
+    const zum=ogr(g0.zum*k, 0.25, 3), s=zum/g0.zum, nw=g0.nw*s, nh=g0.nh*s;
+    const nx = vuce.ugao.includes('l') ? f.x-nw : f.x, ny = vuce.ugao.includes('t') ? f.y-nh : f.y;
+    t.pod.zum=zum;
+    t.pod.pomak_x = Math.abs(VID.w-nw)>1 ? ogr((nx-VID.x)/(VID.w-nw)) : 0.5;
+    t.pod.pomak_y = Math.abs(VID.h-nh)>1 ? ogr((ny-VID.y)/(VID.h-nh)) : 0.5;
+    postaviZum(zum); crtajPlatno(); return;
+  }
   const t=tekuca(); if(!t||!IZVOR.width) return;
   const g=geom(t);
   const slobX=VID.w-g.nw, slobY=VID.h-g.nh;        // predznak resava smer

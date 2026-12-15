@@ -140,6 +140,10 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 - Brojač: tekst sa `brojac:true`; „Dodaj u korpu“ sa N pravi N snimaka sa brojevima redom.
 - Nova slika dobija `NEUTRALNO` u `_upisi` (svi delovi).
 
+## Ramić — ručke (1.37.1)
+
+- `crtajPlatno` crta okvir i 4 ugla (`ramicUglovi(geom)`); `ramicUgaoNa(e)` u `pointerdown` pravi `vuce={ugao, fix, g0}`, `pointermove` računa `zum` (0,25–3) i `pomak_x/y` tako da `fix` stoji (isto `geom`/`obrada.smesti`); bez `vuce` postavlja kursor. Kraj ide kroz postojeći `krajVuce` → `posalji`.
+
 ## Printer — zamke
 
 - Raspored računa samo `printer.raspored` na serveru; pregledač dobija mesta u mm (`/api/printer`) i po njima crta. Ne prepisivati raspored u JS.

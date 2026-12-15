@@ -175,3 +175,5 @@ Stvarni poslovi u radionici, od početka do štampe ili PDF-a:
 - Prelom na Windows-u: štampa lica i poleđine, A3 iz drajvera, Windows fontovi u PDF-u.
 - Printer na Windows-u: štampa, položen list, bez ivica (traženje A4 bez ivica u Epsonovom drajveru).
 - Pristup spolja preko Cloudflare Tunnel-a + Access — dogovoren pravac, nije počet.
+
+- **Ramić — ručke (1.37.1):** oko slike je ljubičast okvir sa kružićima na uglovima, kao u editoru; vučenje ugla menja veličinu slike srazmerno, a suprotni ugao ostaje na mestu (točkić i dalje radi). Slika se ne razvlači samo po jednoj strani, jer bi se izobličila.
