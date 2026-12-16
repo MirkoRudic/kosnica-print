@@ -391,9 +391,17 @@ function plVanStrane(e){
   if(ugao) return {o, ugao};
   return o.containsPoint(plCv.restorePointerVpt(p)) && !plZakljucan(o) ? {o, ugao:null} : null;
 }
+function plOdselektujVan(e){   // 1.40.3: klik na tamnu površinu van strane skida izbor (Mirko)
+  if(!plCv || PL.krop || e.defaultPrevented || !plCv.getActiveObject()) return;
+  if(e.target===plCv.upperCanvasEl || e.target.closest('.canvas-container, .alati, .ploca-dno, button, input, select')) return;
+  const cr=plCv.upperCanvasEl.getBoundingClientRect();
+  if(e.clientX>=cr.left && e.clientX<=cr.right && e.clientY>=cr.top && e.clientY<=cr.bottom) return;
+  plCv.discardActiveObject(); plCv.requestRenderAll();
+}
 $('#pl-povrs').addEventListener('mousedown', e=>{
   if(e.button!==0) return;
-  const h=plVanStrane(e); if(!h) return;
+  const h=plVanStrane(e);
+  if(!h){ plOdselektujVan(e); return; }
   e.preventDefault(); e.stopPropagation();
   plCv.upperCanvasEl.dispatchEvent(new MouseEvent('mousedown', {bubbles:true, cancelable:true, view:window,
     clientX:e.clientX, clientY:e.clientY, screenX:e.screenX, screenY:e.screenY, button:0, buttons:1,
