@@ -533,7 +533,7 @@ function vuciIzBiblioteke(el, put){   // fascikla, priprema ili slika se prevla�
 async function premestiUBiblioteci(od, u){
   const r=await JSONP('/api/biblioteka/premesti',{od, u});
   if(!r.ok){ poruka(r.poruka||'Nije premešteno.'); return; }
-  if(!r.isto) await crtajDrvo();
+  if(!r.isto) await crtajDrvo([od, (u ? u+'/' : '')+String(od).split('/').pop()]);
 }
 async function postaviOmiljenu(put, dodaj){
   const r=await JSONP('/api/biblioteka/omiljena',{put, dodaj});
@@ -643,7 +643,8 @@ async function preimenujUBiblioteci(f){   // samo u finalima (1.25.0); brisanja 
     if(ED() && PL.dok && PL.dok.ime===f.ime){ PL.dok.ime=r.ime; plOpis(); plSnimi(true); }
     tabSacuvaj(); tabCrtaj();
   }
-  await crtajDrvo();
+  const i=f.put.lastIndexOf('/');
+  await crtajDrvo([f.put, (i>=0 ? f.put.slice(0,i+1) : '')+(r.ime||ime)]);
 }
 async function duplirajUBiblioteci(f){   // kopija pored originala, „<ime> (kopija)“ (Mirko 16.12.2026)
   const r=await JSONP('/api/biblioteka/dupliraj',{put:f.put});
@@ -701,7 +702,7 @@ async function crtajSklonjene(){
   });
 }
 let DRVO_Z=0;
-async function crtajDrvo(){
+async function gradiDrvo(){
   /* gore: Brendovi (ista fascikla za sve delove), finali dela app, omiljene; crta; pa Ovaj računar, Desktop i My Drive (1.26.0)
      1.35.3: gradi se van ekrana i menja tek na kraju, i to samo poslednji poziv — dva poziva u isto vreme (uvoz fascikle + povratak fokusa) su crtala drvo dvaput */
   const z=++DRVO_Z;
@@ -740,17 +741,25 @@ async function crtajDrvo(){
   $('#drvo').replaceChildren(...l.childNodes); return true;
 }
 
-async function osveziDrvo(){
-  /* ponovo pročita disk (npr. posle premeštanja u Exploreru), a otvorene fascikle ostaju otvorene, od vrha ka dnu (1.30.0) */
+let DRVO_MOD=null;
+async function crtajDrvo(zamena){
+  /* posle svake akcije drvo se ponovo čita, a otvorene fascikle ostaju otvorene i skrol ostaje (Mirko 16.12.2026:
+     drvo se zatvara samo klikom na strelicu). zamena = [staro, novo] kad se otvorena fascikla preimenuje ili premesti. */
   const l=$('#drvo'), skrol=l.scrollTop;
-  const otv=[...l.querySelectorAll('.grana.otvorena')].map(g=>g.dataset.put);
-  const b=$('#osvezi-drvo'); if(b) b.classList.add('vrti');
-  if(!await crtajDrvo()){ if(b) b.classList.remove('vrti'); return; }
+  let otv = DRVO_MOD===MODUL ? [...l.querySelectorAll('.grana.otvorena')].map(g=>g.dataset.put) : [];
+  if(zamena) otv=otv.map(p=> p===zamena[0] ? zamena[1] : p.startsWith(zamena[0]+'/') ? zamena[1]+p.slice(zamena[0].length) : p);
+  DRVO_MOD=MODUL;
+  if(!await gradiDrvo()) return false;
   for(const put of otv){
     const g=[...l.querySelectorAll('.grana')].find(x=>x.dataset.put===put);
     if(g && !g.classList.contains('otvorena')) await g.onclick();
   }
-  l.scrollTop=skrol; if(b) b.classList.remove('vrti');
+  l.scrollTop=skrol; return true;
+}
+async function osveziDrvo(){       // ponovo pročita disk (npr. posle premeštanja u Exploreru), sa vrtnjom dugmeta
+  const b=$('#osvezi-drvo'); if(b) b.classList.add('vrti');
+  await crtajDrvo();
+  if(b) b.classList.remove('vrti');
 }
 $('#osvezi-drvo').onclick=()=> osveziDrvo();
 let OSVEZENO=Date.now();

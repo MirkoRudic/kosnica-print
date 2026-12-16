@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.40.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.40.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 16.12 (1.40.1): drvo ostaje otvoreno posle svake akcije (bilo je kolapsiranje posle Dupliraj).
 - 16.12 (1.40.0): Sačuvaj kao… u svim delovima (dugme, meni, Ctrl+Shift+S); Dupliraj na desni klik u finalima.
 - 15.12 (1.39.0): „Podesi drajver za ovaj papir…“ u Pre štampe (pamti Epsonov prozor po štampaču i papiru) — NIJE probano na Windowsu; Printer — marke za sečenje kod više slika.
 - 15.12 (1.38.0): Ramić — prekidač za marke za sečenje; korpa — broj komada klikom na „× n“. Ram Barokni na radionici: rez 74,7 × 53,3 (rupa 76,11 × 54,65).
