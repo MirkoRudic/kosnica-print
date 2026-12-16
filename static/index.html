@@ -918,6 +918,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="alati-servis">
             <button class="mini" id="r-nova" data-savet="Nova (prazan radni sto)" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="r-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu" disabled><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="r-sacuvaj-kao-ik" data-savet="Sačuvaj kao… (Ctrl+Shift+S)" aria-label="Sačuvaj kao" disabled><svg class="ik"><use href="#i-kopija"/></svg></button>
             <button class="mini" id="r-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="r-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="r-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
@@ -950,6 +951,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="alati-servis">
             <button class="mini" id="pl-nova" data-savet="Nova prazna priprema" aria-label="Nova"><svg class="ik"><use href="#i-nova"/></svg></button>
             <button class="mini" id="pl-sacuvaj-ik" data-savet="Sačuvaj pripremu (Ctrl+S)" aria-label="Sačuvaj pripremu"><svg class="ik"><use href="#i-sacuvaj"/></svg></button>
+            <button class="mini" id="pl-sacuvaj-kao-ik" data-savet="Sačuvaj kao… (Ctrl+Shift+S)" aria-label="Sačuvaj kao"><svg class="ik"><use href="#i-kopija"/></svg></button>
             <button class="mini" id="pl-probni" data-savet="Probni otisak na običnom papiru" aria-label="Probni otisak"><svg class="ik"><use href="#i-stampac"/></svg></button>
             <button class="mini" id="pl-undo" data-savet="Poništi (Ctrl+Z)" aria-label="Poništi" disabled><svg class="ik"><use href="#i-ponisti"/></svg></button>
             <button class="mini" id="pl-redo" data-savet="Ponovi (Ctrl+Y)" aria-label="Ponovi" disabled><svg class="ik"><use href="#i-ponovi"/></svg></button>
@@ -1976,7 +1978,7 @@ function crtajRed(){
   });
   const t=tekuca();
   if(!['prelom','solja'].includes(MODUL)) $('#ime-fajla').textContent = t ? t.ime : '';
-  $('#dugme-sacuvaj').disabled = !t; $('#r-sacuvaj-ik').disabled = !t;
+  $('#dugme-sacuvaj').disabled = !t; $('#r-sacuvaj-ik').disabled = !t; $('#r-sacuvaj-kao-ik').disabled = !t;
   $('#dugme-korpa').disabled = !t;
   $('#dugme-stampaj').disabled = !(t || KORPA.length);
   $$('#alatke button').forEach(b=> b.disabled=!t);
@@ -2134,6 +2136,7 @@ async function napuniGranu(gde, put, nivo){
       appwin.menu(e, [['', ED() ? 'Stavi na stranu' : 'Otvori', ()=> naStoIzBiblioteke(s.put)],
         s.omiljena===false ? [ikona('i-zvezda'), 'Dodaj u Omiljeno', ()=> slikaUOmiljeno(s, b.querySelector('.zvezda'))] : null, '-',
         uFinalima(s.put) ? ['', 'Preimenuj…', ()=> preimenujUBiblioteci(s)] : null,
+        uFinalima(s.put) ? [ikona('i-kopija'), 'Dupliraj', ()=> duplirajUBiblioteci(s)] : null,
         [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(s)]].filter(Boolean)); };
     gde.appendChild(b);
   });
@@ -2152,6 +2155,7 @@ function meniFascikle(e, f, otvori, g){   // desni klik na fasciklu ili pripremu
          ()=> postaviOmiljenu(f.put, !f.omiljena)],
     f.koren ? null : '-',
     (f.koren || !uFinalima(f.put)) ? null : ['', 'Preimenuj…', ()=> preimenujUBiblioteci(f)],
+    (f.koren || !uFinalima(f.put) || !pripr) ? null : [ikona('i-kopija'), 'Dupliraj', ()=> duplirajUBiblioteci(f)],
     f.koren ? null : [ikona('i-x'), 'Skloni iz biblioteke', ()=> skloniIzBiblioteke(f)]].filter(Boolean));
 }
 const uFinalima = put => !!put && (!put.startsWith('@') || put.startsWith('@omiljeno/'));   // finali (bez prefiksa) i unutar Omiljenog (1.37.0)
@@ -2168,6 +2172,11 @@ async function preimenujUBiblioteci(f){   // samo u finalima (1.25.0); brisanja 
     tabSacuvaj(); tabCrtaj();
   }
   await crtajDrvo();
+}
+async function duplirajUBiblioteci(f){   // kopija pored originala, „<ime> (kopija)“ (Mirko 16.12.2026)
+  const r=await JSONP('/api/biblioteka/dupliraj',{put:f.put});
+  if(!r.ok){ poruka(r.poruka||'Nije duplirano.'); return; }
+  await oznaciUBiblioteci(r.ime);
 }
 async function skloniIzBiblioteke(f){
   const r=await JSONP('/api/biblioteka/skloni',{put:f.put});
@@ -2409,6 +2418,7 @@ $('#platno').addEventListener('contextmenu', e=>{
   appwin.menu(e, [
     ['', 'Nova', novaRamic, {disabled:nema && !(PR && PR.ids && PR.ids.some(Boolean))}],
     [ik('i-sacuvaj'), 'Sačuvaj pripremu', klikni('#dugme-sacuvaj'), {key:'Ctrl+S', disabled:nema}],
+    [ik('i-sacuvaj'), 'Sačuvaj kao…', ()=> sacuvajRamic(true), {key:'Ctrl+Shift+S', disabled:nema}],
     [ik('i-kopija'), 'Napravi duplikat', ()=> duplikatSlike(t), {disabled:nema}],
     [ik('i-stampac'), 'Probni otisak…', otvoriProbni, {disabled:nema && MODUL!=='printer'}], '-',
     [ik('i-ponisti'), 'Poništi', klikni('#r-undo'), {key:'Ctrl+Z', disabled:$('#r-undo').disabled}],
@@ -2915,10 +2925,14 @@ async function vratiPod(iz, u){
   IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziTabak(); osveziPrinter(); crtajPlatno();
 }
 $('#r-sacuvaj-ik').onclick=klikni('#dugme-sacuvaj'); $('#pl-sacuvaj-ik').onclick=klikni('#pl-sacuvaj');
+$('#r-sacuvaj-kao-ik').onclick=()=>{ if(!$('#dugme-sacuvaj').disabled) sacuvajRamic(true); };
+$('#pl-sacuvaj-kao-ik').onclick=()=>{ if(!$('#pl-sacuvaj').disabled) plSacuvaj(true); };
 document.addEventListener('keydown',e=>{      // Ctrl+S: Sačuvaj pripremu u svakom delu app
   if(!(e.ctrlKey||e.metaKey) || e.key.toLowerCase()!=='s' || document.querySelector('dialog[open]')) return;
   e.preventDefault();
-  if(ED() && e.shiftKey){ if(!$('#pl-sacuvaj').disabled) plSacuvaj(true); return; }   // Ctrl+Shift+S: Sačuvaj kao…
+  if(e.shiftKey){                                    // Ctrl+Shift+S: Sačuvaj kao… (svi delovi)
+    if(ED()){ if(!$('#pl-sacuvaj').disabled) plSacuvaj(true); } else if(!$('#dugme-sacuvaj').disabled) sacuvajRamic(true);
+    return; }
   klikni(ED() ? '#pl-sacuvaj' : '#dugme-sacuvaj')();
 });
 $('#r-undo').onclick=()=>vratiPod('undo','redo'); $('#r-redo').onclick=()=>vratiPod('redo','undo');
@@ -3633,9 +3647,10 @@ $('#dugme-ugasi').onclick = async ()=>{
 };
 
 /* ============================================ čuvanje pripreme */
-$('#dugme-sacuvaj').onclick = async ()=>{
+async function sacuvajRamic(kao){    // kao = Sačuvaj kao… (uvek nova priprema, stara ostaje; Mirko 16.12.2026)
   const t=tekuca(); if(!t) return;
-  const odg=await pitajNaziv(t.ime.replace(/\.[^.]+$/,''), t.priprema||null, 'priprema');
+  const predlog = kao && t.priprema ? t.priprema+' (kopija)' : t.ime.replace(/\.[^.]+$/,'');
+  const odg=await pitajNaziv(predlog, kao ? null : t.priprema||null, 'priprema');
   if(!odg) return;
   const {naziv, prepisi, projekat}=odg;
   const r = MODUL==='printer'      // Printer čuva ceo list: podešavanja, slike i mesta
@@ -3645,7 +3660,8 @@ $('#dugme-sacuvaj').onclick = async ()=>{
   const f=r.fascikla || r.zapis.fascikla;
   t.priprema=f; if(MODUL==='printer') await povuci();
   oznaciUBiblioteci(f, projekat);
-};
+}
+$('#dugme-sacuvaj').onclick=()=> sacuvajRamic(false);
 
 /* ============================================ dnevnik */
 let tDnevnik=null;
@@ -4397,7 +4413,7 @@ function plDugmad(){
   plOpis();
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-sacuvaj-kao-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length);   // 1.31.3: štampa i dok je otvorena stavka iz korpe
 }
 function plImaSadrzaj(){
@@ -5387,6 +5403,7 @@ async function plKrajIzmene(vrati){
 async function plSacuvaj(kao){      // true kad je sačuvano; već sačuvana priprema se čuva bez pitanja (1.35.1), „kao“ = Sačuvaj kao…
   if(!plImaSadrzaj()) return false;
   const odg=(PL.dok.ime && !kao && PL.menja<0) ? {naziv:PL.dok.ime, prepisi:PL.dok.ime, projekat:null}
+    : kao ? await pitajNaziv(PL.dok.ime ? PL.dok.ime+' (kopija)' : (plSol()?'Šolja':PL.dok.format.ime+' prelom'), null, 'priprema')   // Sačuvaj kao…: uvek nova
     : await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.menja<0 ? PL.dok.ime||null : null, 'priprema'); if(!odg) return false;
   const {naziv, prepisi, projekat}=odg;
   plSnimi(false); await plSnimi(true);

@@ -245,7 +245,7 @@ function plDugmad(){
   plOpis();
   $('#pl-undo').disabled=!(PL.undo[plKljuc()]||[]).length; $('#pl-redo').disabled=!(PL.redo[plKljuc()]||[]).length;
   const druga=PL.strana==='lice'?'ledja':'lice', prazno=!plCv.getObjects().length && !(PL.dok.strane[druga].scena.objekti||[]).length;
-  $('#pl-sacuvaj').disabled=prazno; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
+  $('#pl-sacuvaj').disabled=prazno; $('#pl-sacuvaj-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-sacuvaj-kao-ik').disabled=$('#pl-sacuvaj').disabled; $('#pl-korpa').disabled=prazno;   // kao u Ramiću i Printeru
   $('#pl-stampaj').disabled=(prazno && !KORPA.length);   // 1.31.3: štampa i dok je otvorena stavka iz korpe
 }
 function plImaSadrzaj(){
@@ -1235,6 +1235,7 @@ async function plKrajIzmene(vrati){
 async function plSacuvaj(kao){      // true kad je sačuvano; već sačuvana priprema se čuva bez pitanja (1.35.1), „kao“ = Sačuvaj kao…
   if(!plImaSadrzaj()) return false;
   const odg=(PL.dok.ime && !kao && PL.menja<0) ? {naziv:PL.dok.ime, prepisi:PL.dok.ime, projekat:null}
+    : kao ? await pitajNaziv(PL.dok.ime ? PL.dok.ime+' (kopija)' : (plSol()?'Šolja':PL.dok.format.ime+' prelom'), null, 'priprema')   // Sačuvaj kao…: uvek nova
     : await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.menja<0 ? PL.dok.ime||null : null, 'priprema'); if(!odg) return false;
   const {naziv, prepisi, projekat}=odg;
   plSnimi(false); await plSnimi(true);

@@ -1834,8 +1834,64 @@ def biblioteka_preimenuj():
     except OSError as e:
         dnevnik.greska("biblioteka", e, "preimenovanje " + pun)
         return jsonify({"ok": False, "poruka": "Nije preimenovano (fajl je možda otvoren u drugom programu)."}), 500
+    if os.path.isdir(novo):
+        _ime_u_pripremi(novo, ime)
+    d = profili.ucitaj()
+    a = profili.app_iz(d)
+    k = _kljuc_puta(pun)
+    nova = lambda p: novo + p[len(pun):] if _kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep) else p
+    a["sklonjene"] = [nova(p) for p in (a.get("sklonjene") or [])]
+    a["omiljene"] = {m: [nova(p) for p in l] for m, l in (a.get("omiljene") or {}).items()}
+    profili.sacuvaj(d)
+    dnevnik.upisi("biblioteka", "preimenovano " + pun + " → " + ime)
+    return jsonify({"ok": True, "ime": ime})
+
+
+@app.post("/api/biblioteka/dupliraj")
+@profili.menja
+def biblioteka_dupliraj():
+    """Kopija pripreme ili slike pored originala, „<ime> (kopija)“ — samo u finalima (Mirko 16.12.2026)."""
+    t = request.get_json(force=True, silent=True) or {}
+    try:
+        pun = _unutar(_koren(), t.get("put") or "")
+    except ValueError:
+        return jsonify({"ok": False, "poruka": "Nedozvoljena putanja."}), 400
+    if not _u_finalima(pun):
+        return jsonify({"ok": False, "poruka": "Duplira se samo u fascikli sa finalima."}), 400
+    if not os.path.exists(pun):
+        return jsonify({"ok": False, "poruka": "Toga više nema na disku."}), 404
+    gde = os.path.dirname(pun)
+    if os.path.isfile(pun):
+        osnova, nast = os.path.splitext(os.path.basename(pun))
+        ime, n = "%s (kopija)%s" % (osnova, nast), 2
+        while os.path.exists(os.path.join(gde, ime)):
+            ime, n = "%s (kopija %d)%s" % (osnova, n, nast), n + 1
+    else:
+        osnova = os.path.basename(pun)
+        ime, n = "%s (kopija)" % osnova, 2
+        while os.path.exists(os.path.join(gde, ime)):
+            ime, n = "%s (kopija %d)" % (osnova, n), n + 1
+    novo = os.path.join(gde, ime)
+    try:
+        if os.path.isfile(pun):
+            shutil.copy2(pun, novo)
+        else:
+            shutil.copytree(pun, novo)
+    except OSError as e:
+        dnevnik.greska("biblioteka", e, "dupliranje " + pun)
+        return jsonify({"ok": False, "poruka": "Nije duplirano."}), 500
+    if os.path.isdir(novo):
+        _ime_u_pripremi(novo, ime)
+    dnevnik.upisi("biblioteka", "duplirano " + pun + " → " + ime)
+    stari = (t.get("put") or "").replace("\\", "/").rstrip("/")
+    rel = (stari.rsplit("/", 1)[0] + "/" + ime) if "/" in stari else ime
+    return jsonify({"ok": True, "ime": ime, "put": rel})
+
+
+def _ime_u_pripremi(fascikla: str, ime: str) -> None:
+    """Ime u priprema/solja/prelom.json prati ime fascikle, da „Sačuvaj“ nađe pravu."""
     for jf, polja in (("priprema.json", ("naziv", "fascikla")), ("solja.json", ("ime",)), ("prelom.json", ("ime",))):
-        f = os.path.join(novo, jf)              # ime u pripremi prati fasciklu, da „Sačuvaj“ nađe pravu
+        f = os.path.join(fascikla, jf)
         if os.path.isfile(f):
             try:
                 with open(f, "r", encoding="utf-8") as h:
@@ -1847,15 +1903,6 @@ def biblioteka_preimenuj():
                 os.replace(f + ".tmp", f)
             except (OSError, ValueError) as e:
                 dnevnik.greska("biblioteka", e, "ime u " + f)
-    d = profili.ucitaj()
-    a = profili.app_iz(d)
-    k = _kljuc_puta(pun)
-    nova = lambda p: novo + p[len(pun):] if _kljuc_puta(p) == k or _kljuc_puta(p).startswith(k + os.sep) else p
-    a["sklonjene"] = [nova(p) for p in (a.get("sklonjene") or [])]
-    a["omiljene"] = {m: [nova(p) for p in l] for m, l in (a.get("omiljene") or {}).items()}
-    profili.sacuvaj(d)
-    dnevnik.upisi("biblioteka", "preimenovano " + pun + " → " + ime)
-    return jsonify({"ok": True, "ime": ime})
 
 
 @app.get("/api/biblioteka/sklonjene")
