@@ -1625,7 +1625,9 @@ async function postaviModul(m, cuvaj){
   if(cuvaj) fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modul:m})});
   if(!prazan && bilo!==m && cuvaj!==false){ await povuci(); crtajRed(); osveziPresete(); crtajDrvo(); }
   if(!prazan) await povuciKorpu();                     // korpa je po delu app
-  if(ed){ await ucitajEditor(m); if(TAB_SPREMNO && tabAkt(m).izm) PL.izm[m]=true; tabUhvati(m); tabCrtaj(); return; }
+  if(ed){ await ucitajEditor(m); if(TAB_SPREMNO && tabAkt(m).izm) PL.izm[m]=true;
+    if(TAB_SPREMNO && tabAkt(m).dok && !tabAkt(m).dok.ime && PL.dok) PL.dok.ime='';   // 1.40.2: ime skinuto zbog duplikata
+    tabUhvati(m); tabCrtaj(); return; }
   tabCrtaj();
   IZVOR_ZA=null; if(!prazan) ucitajIzvor();   // Printer slika je cela, Ramić skida beli rub ako je uključeno
   if(pr) osveziPrinter(); else if(!prazan) setTimeout(crtajPlatno,30);
@@ -1846,6 +1848,7 @@ function sacuvajKorpu(){
   return fetch('/api/korpa',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stavke:KORPA})});
 }
 let korpaVuce=-1;
+let KORPA_N=-1, KORPA_MOD=null;
 function crtajKorpu(){
   const l=$('#korpa'); l.innerHTML='';
   const menja=(typeof PL!=='undefined' && ['prelom','solja'].includes(MODUL)) ? PL.menja : -1;
@@ -1870,6 +1873,10 @@ function crtajKorpu(){
     l.append(r);
   });
   if(!KORPA.length) l.innerHTML='<div class="poruka" style="padding:3px 6px">prazna</div>';
+  if(KORPA_N>=0 && KORPA.length>KORPA_N && KORPA_MOD===MODUL){   // 1.40.2: dodata stavka se vidi (spisak ide na dole)
+    const z=l.lastElementChild; if(z){ z.scrollIntoView({block:'nearest', behavior:'smooth'});
+      z.classList.add('sveze'); setTimeout(()=>z.classList.remove('sveze'),2500); } }
+  KORPA_N=KORPA.length; KORPA_MOD=MODUL;
   $('#korpa-isprazni').hidden=!KORPA.length;
   const t=tekuca(); $('#dugme-stampaj').disabled=!(t || KORPA.length);
 }
@@ -2383,6 +2390,9 @@ function tabT(m){ m=m||MODUL; if(!TABOVI[m]) TABOVI[m]={lista:[], akt:0}; const 
 const tabAkt=m=>{ const t=tabT(m); return t.lista[t.akt]; };
 async function tabUcitaj(){
   try{ const r=await (await fetch('/api/tabovi')).json(); TABOVI=r.tabovi||{}; TAB_NAJVISE=r.najvise||8; }catch(e){ TABOVI={}; }
+  for(const m of ['prelom','solja']){              // 1.40.2: ista priprema u više tabova -> ime ostaje samo prvom
+    const vid=new Set(); ((TABOVI[m]||{}).lista||[]).forEach(x=>{ const i=x.dok && x.dok.ime; if(!i) return;
+      if(vid.has(i)){ x.dok.ime=''; x.izm=true; } else vid.add(i); }); }
   TAB_SPREMNO=true;
 }
 function tabSacuvaj(){

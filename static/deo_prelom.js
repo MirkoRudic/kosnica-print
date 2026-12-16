@@ -1234,7 +1234,8 @@ async function plKrajIzmene(vrati){
 
 async function plSacuvaj(kao){      // true kad je sačuvano; već sačuvana priprema se čuva bez pitanja (1.35.1), „kao“ = Sačuvaj kao…
   if(!plImaSadrzaj()) return false;
-  const odg=(PL.dok.ime && !kao && PL.menja<0) ? {naziv:PL.dok.ime, prepisi:PL.dok.ime, projekat:null}
+  const deli=plImeUDrugomTabu(PL.dok.ime);           // 1.40.2: ista priprema u dva taba se ne prepisuje bez pitanja
+  const odg=(PL.dok.ime && !kao && PL.menja<0 && !deli) ? {naziv:PL.dok.ime, prepisi:PL.dok.ime, projekat:null}
     : kao ? await pitajNaziv(PL.dok.ime ? PL.dok.ime+' (kopija)' : (plSol()?'Šolja':PL.dok.format.ime+' prelom'), null, 'priprema')   // Sačuvaj kao…: uvek nova
     : await pitajNaziv(plSol()?'Šolja':PL.dok.format.ime+' prelom', PL.menja<0 ? PL.dok.ime||null : null, 'priprema'); if(!odg) return false;
   const {naziv, prepisi, projekat}=odg;
@@ -1242,8 +1243,15 @@ async function plSacuvaj(kao){      // true kad je sačuvano; već sačuvana pri
   const r=await JSONP(PL.api+'/sacuvaj',{naziv, prepisi, projekat});
   if(!r.ok){ poruka(r.poruka||'Priprema nije sačuvana.'); return false; }
   PL.dok.ime=r.fascikla; PL.izm[PL.mod]=false; plOpis(); plSnimi(true);
+  const t=tabT(PL.mod);                              // drugi tab sa istim imenom više nije ta priprema na disku
+  t.lista.forEach((x,i)=>{ if(i!==t.akt && x.dok && x.dok.ime===r.fascikla){ x.dok.ime=''; x.izm=true; } });
+  tabUhvati(); tabSacuvaj();
   oznaciUBiblioteci(r.fascikla, projekat);
   tabCrtaj(); return true;
+}
+function plImeUDrugomTabu(ime){
+  if(!ime || typeof tabT!=='function') return false;
+  const t=tabT(PL.mod); return t.lista.some((x,i)=> i!==t.akt && x.dok && x.dok.ime===ime);
 }
 $('#pl-sacuvaj').onclick=()=> plSacuvaj();
 async function plPreZamene(){       // pre nego što se tekuća priprema zameni drugom: sme li?

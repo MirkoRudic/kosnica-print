@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.40.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.40.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 16.12 (1.40.2): korpa se pomera do dodate stavke; u radionici su 4 taba Šolje nosila isto ime („Šolja v1 - Branko“, sadržaj Dženi/Mersida/David) i Ctrl+S ih je prepisivao preko v1 (dnevnik 15:56–16:06). Kako su tabovi dobili isto ime nije nađeno (ponovljeni koraci iz dnevnika rade ispravno); zaštita: Ctrl+S pita kad ime deli drugi tab, duplikati pri startu gube ime.
 - 16.12 (1.40.1): drvo ostaje otvoreno posle svake akcije (bilo je kolapsiranje posle Dupliraj).
 - 16.12 (1.40.0): Sačuvaj kao… u svim delovima (dugme, meni, Ctrl+Shift+S); Dupliraj na desni klik u finalima.
 - 15.12 (1.39.0): „Podesi drajver za ovaj papir…“ u Pre štampe (pamti Epsonov prozor po štampaču i papiru) — NIJE probano na Windowsu; Printer — marke za sečenje kod više slika.
