@@ -1634,6 +1634,7 @@ async function postaviModul(m, cuvaj){
   setTimeout(()=>{ osveziLinije(); prikaziZum(); }, 40);
 }
 $$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
+vpill($('#vrste'), '.aktivan');   // UI33: istaknut deo app klizi
 document.addEventListener('keydown', e=>{   // UI27: Ctrl+A ne obeležava interfejs, samo tekst u polju
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)
      && !document.activeElement.isContentEditable && !(plCv && plIz() && plIz().isEditing)) e.preventDefault();
@@ -2176,14 +2177,12 @@ $('#dnevnik-dana').onchange=ucitajDnevnik;
 $('#dnevnik-greske').onchange=ucitajDnevnik;
 $('#dnevnik-trazi').oninput=()=>{ clearTimeout(tDnevnik); tDnevnik=setTimeout(ucitajDnevnik,250); };
 
-$('#dnevnik-obrisi').onclick=async ()=>{
+vhold($('#dnevnik-obrisi'), async ()=>{   // UI33: nepovratno → držanje ~1 s umesto potvrde
   const d=$('#dnevnik-starost').value;
-  if(!await potvrdi('Obrisati zapise starije od '+d+' dana?',
-                    'Dnevnik','Obriši')) return;
   const r=await (await fetch('/api/dnevnik?stariji_od='+d,{method:'DELETE'})).json();
   await ucitajDnevnik();
   if(!r.obrisano) poruka('Nema zapisa starijih od '+d+' dana.','Dnevnik');
-};
+});
 
 /* ============================================ podešavanja */
 const dij=$('#dij-podesavanja');

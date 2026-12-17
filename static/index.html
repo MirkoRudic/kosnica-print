@@ -11,20 +11,27 @@
   --prigusen:#7A7265; --naglasak:#8A5A3B; --naglasak-tekst:#FFFDF8;
   --scena:#E4DED2; --traka:#EFEADF;
   --senka:0 1px 2px rgba(46,42,36,.07), 0 6px 16px rgba(46,42,36,.06);
+  --uzdignuto:#FFFFFF;   /* UI37: dijalog, meni, poruka - bliže = svetlije */
+  --ease-out:cubic-bezier(.22,1,.36,1); --ease-in-out:cubic-bezier(.65,0,.35,1); --t-brzo:150ms; --t:220ms;
 }
 :root[data-tema="tamna"]{
   --papir:#1C1A17; --ploca:#26231F; --ivica:#3A3630; --tekst:#EDE7DC;
   --prigusen:#9A9183; --naglasak:#C98A5E; --naglasak-tekst:#1C1A17;
   --scena:#151310; --traka:#211E1A;
   --senka:0 1px 2px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.3);
+  --uzdignuto:#302C27;
 }
 :root[data-tema="sepija"]{
   --papir:#EFE3CE; --ploca:#FAF2E2; --ivica:#D8C5A4; --tekst:#3B2F1E;
   --prigusen:#8A7756; --naglasak:#9C6B2F; --naglasak-tekst:#FAF2E2;
   --scena:#E0D1B4; --traka:#EADCC2;
   --senka:0 1px 2px rgba(59,47,30,.09), 0 6px 16px rgba(59,47,30,.07);
+  --uzdignuto:#FDF7EB;
 }
 *{box-sizing:border-box}
+/* UI36: bez pokreta kad Windows traži smanjeno kretanje; pritisnuto dugme 97 % */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
+#dnevnik-obrisi{--hold-fill:var(--naglasak)}
 html,body{height:100%}
 /* UI27: interfejs se ne obeležava mišem; samo polja, dnevnik i poruke */
 body,dialog,.aw-menu,.broj-pop,.font-pop{-webkit-user-select:none;user-select:none}   /* UI27: dijalozi su u gornjem sloju i ne nasleđuju od body */
@@ -49,7 +56,7 @@ svg.ik{width:16px;height:16px;flex:none;display:block}
 /* ---- čekboks ---- */
 input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;
   width:17px;height:17px;flex:none;border:1.5px solid var(--ivica);border-radius:5px;
-  background:var(--ploca);cursor:pointer;position:relative;transition:.12s}
+  background:var(--ploca);cursor:pointer;position:relative;transition:.12s var(--ease-out)}
 input[type=checkbox]:hover{border-color:var(--naglasak)}
 input[type=checkbox]:checked{background:var(--naglasak);border-color:var(--naglasak)}
 input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.5px;
@@ -60,7 +67,7 @@ input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1.
 /* ---- zaglavlje: delovi app (Ramić, Printer...) ---- */
 .zaglavlje{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
   padding:7px 12px;background:var(--traka);border-bottom:1px solid var(--ivica)}
-.vrste{display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
+.vrste{--pill:var(--naglasak);display:flex;gap:3px;padding:3px;background:var(--ploca);border:1px solid var(--ivica);border-radius:10px}
 .vrste button{white-space:nowrap;border:none;background:none;color:var(--prigusen);
   font-size:13px;padding:6px 15px;border-radius:7px;cursor:pointer}
 .vrste button:hover{color:var(--tekst)}
@@ -94,7 +101,7 @@ body.pan-mod, body.pan-mod *{cursor:grabbing!important}
 .kutija>.spisak{border:none;border-radius:0;background:none;min-height:0}
 .kutija-dno{flex:none;display:flex;justify-content:flex-end;gap:4px;padding:2px 6px 5px;min-height:24px}
 .kutija-dno .mini{border:none;background:none;color:var(--prigusen);cursor:pointer;padding:3px;border-radius:6px;line-height:0}
-.kutija-dno #korpa-isprazni{opacity:.3;transition:opacity .15s}
+.kutija-dno #korpa-isprazni{opacity:.3;transition:opacity .15s var(--ease-out)}
 .kutija-dno #korpa-isprazni:hover,.kutija-dno #korpa-isprazni:focus-visible{opacity:1}
 .kutija-dno .mini:hover{color:var(--tekst);background:color-mix(in srgb,var(--naglasak) 12%,transparent)}
 .crta-drveta{border:none;border-top:1px solid var(--ivica);margin:5px 2px}
@@ -102,7 +109,7 @@ body.pan-mod, body.pan-mod *{cursor:grabbing!important}
 .spisak.korpa{min-height:30px;gap:1px}
 /* desni klik: sopstveni meni (appwindow.js 1.1, kao base.css .aw-menu) */
 .aw-menu{position:fixed;z-index:1100;min-width:220px;padding:5px;display:flex;flex-direction:column;gap:1px;
-  background:var(--ploca);border:1px solid var(--ivica);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+  background:var(--uzdignuto);border:1px solid var(--ivica);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
 .aw-menu button{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;background:transparent;border:0;
   border-radius:6px;color:var(--tekst);text-align:left;cursor:pointer}
 .aw-menu button:hover:not(:disabled){background:var(--traka)}
@@ -249,7 +256,7 @@ html{overflow-x:hidden}
   padding:4px 5px;border-radius:7px}
 .grana:hover{background:color-mix(in srgb,var(--naglasak) 9%,transparent)}
 .grana.otvorena > .strelica{transform:rotate(90deg)}
-.grana .strelica{color:var(--prigusen);transition:transform .14s;width:13px;height:13px}
+.grana .strelica{color:var(--prigusen);transition:transform .14s var(--ease-out);width:13px;height:13px}
 .grana .fas{color:var(--naglasak);width:15px;height:15px}
 .grana b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grana .zvezda{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;color:var(--prigusen);opacity:0}
@@ -399,7 +406,7 @@ svg.ik.malo{width:12px;height:12px}
 .glavno,.sporedno,.tiho{border-radius:9px;cursor:pointer;padding:8px 13px;font-size:12.5px;
   border:1px solid var(--ivica);background:var(--ploca);color:var(--tekst);
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  transition:background .12s,border-color .12s}
+  transition:background .12s var(--ease-out),border-color .12s var(--ease-out)}
 .glavno{background:var(--naglasak);border-color:var(--naglasak);color:var(--naglasak-tekst);font-weight:600}
 .glavno:hover:not(:disabled){filter:brightness(1.08)}
 .sporedno:hover:not(:disabled){background:color-mix(in srgb,var(--naglasak) 10%,transparent)}
@@ -441,7 +448,7 @@ label.cek{display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointe
 /* oblačić (data-savet) crta JS u gornjem sloju (#savet), pa ga ne seče okvir i ne izlazi iz prozora (1.23.4) */
 #savet{position:fixed;z-index:2000;pointer-events:none;white-space:nowrap;background:var(--tekst);color:var(--papir);
   font-size:11px;line-height:1.3;padding:4px 7px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);
-  opacity:0;transition:opacity .12s;-webkit-user-select:none;user-select:none}
+  opacity:0;transition:opacity .12s var(--ease-out);-webkit-user-select:none;user-select:none}
 #savet.vidi{opacity:1}
 
 /* ---- dnevnik: filter i veličina ---- */
@@ -489,7 +496,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .probni-list{display:grid;place-items:center;background:var(--scena);border-radius:10px;padding:14px;margin-bottom:10px}
 .probni-list img{height:min(52vh,460px);aspect-ratio:210/297;object-fit:contain;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #dij-probni .dij-telo{display:flex;flex-direction:column;gap:6px}
-.broj-pop{position:fixed;z-index:1100;overflow-y:auto;padding:4px;background:var(--ploca);border:1px solid var(--ivica);
+.broj-pop{position:fixed;z-index:1100;overflow-y:auto;padding:4px;background:var(--uzdignuto);border:1px solid var(--ivica);
   border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:1px}
 .broj-pop button{border:none;background:none;color:var(--tekst);font:inherit;font-family:var(--mono, monospace);font-size:12.5px;
   padding:5px 8px;border-radius:6px;cursor:pointer;text-align:center}
@@ -498,7 +505,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 input.kratko+.korak,.kopije.korak:has(input.kratko){width:auto}
 
 /* ---- dijalozi ---- */
-dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var(--ploca);
+dialog{border:1px solid var(--ivica);border-radius:14px;padding:0;background:var(--uzdignuto);
   color:var(--tekst);box-shadow:var(--senka);max-height:90dvh}
 dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 #dij-podesavanja{width:min(900px,94vw)}
@@ -549,7 +556,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
 .vv-st{font-size:12px;display:flex;align-items:center;gap:4px}
 .vv-ok{color:#4caf50}.vv-muted{color:var(--prigusen)}.vv-new{color:var(--naglasak)}
 .vv-bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;background:var(--traka);border-bottom:1px solid var(--ivica);font-size:13px}
-.vv-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ploca);border:1px solid var(--ivica);border-radius:8px;padding:8px 14px;box-shadow:var(--senka);z-index:9999}
+.vv-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--uzdignuto);border:1px solid var(--ivica);border-radius:8px;padding:8px 14px;box-shadow:var(--senka);z-index:9999}
 </style>
 </head>
 <body>
@@ -1459,7 +1466,7 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
             <option value="7">starije od 7 dana</option><option value="30" selected>starije od 30 dana</option>
             <option value="90">starije od 90 dana</option>
           </select>
-          <button class="sporedno" id="dnevnik-obrisi">Obriši</button>
+          <button class="sporedno" id="dnevnik-obrisi">Drži za brisanje</button>
         </div>
       </div>
     </div>
@@ -1525,6 +1532,80 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
   }
 
   window.appwin = { centerInView, menu, closeMenu: close };
+})();
+</script>
+<script>
+// VAJB pill.js 1.0 - the highlight of the chosen tab / mode slides to the new one (RULES_UI.md UI33, UI36).
+// The app keeps setting .on on its buttons as before; the pill follows (MutationObserver). Leading edge moves first,
+// trailing arrives. Edges animate left/right (not transform) so the radius stays round; it is one small element.
+// Look: --pill (fill, default --border) and --pill-border (1 px edge, default none) on the host.
+// Use: vpill(navEl)   - navEl holds the buttons; optional second argument: class selector of the active one (default ".on", e.g. ".aktivan")
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.vpill-host{position:relative;isolation:isolate}
+.vpill-host>.vpill-cur{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.vpill{position:absolute;top:0;bottom:0;left:0;right:100%;z-index:-1;pointer-events:none;opacity:0;border-radius:6px;
+background:var(--pill,var(--border));box-shadow:inset 0 0 0 1px var(--pill-border,transparent);transition:left var(--t,220ms) var(--ease-out,ease-out),right var(--t,220ms) var(--ease-out,ease-out),opacity var(--t-fast,150ms)}`;
+  document.head.appendChild(st);
+
+  window.vpill = function (host, sel = ".on") {
+    host.classList.add("vpill-host");
+    const p = document.createElement("span"); p.className = "vpill"; host.prepend(p);
+    let last = null;
+    const place = (anim) => {
+      const b = host.querySelector(":scope > " + sel);
+      if (!b || b.offsetWidth === 0) {
+        p.style.opacity = "0"; last = null;
+        for (const x of host.querySelectorAll(":scope > .vpill-cur")) x.classList.remove("vpill-cur");
+        return;
+      }
+      const L = b.offsetLeft, R = host.clientWidth - L - b.offsetWidth;
+      if (!anim || last === null) {
+        p.style.transition = "none"; p.style.left = L + "px"; p.style.right = R + "px"; void p.offsetWidth; p.style.transition = "";
+      } else {
+        const fwd = L > last;                         // to the right: right edge leads
+        p.style.transitionDelay = fwd ? "60ms, 0ms, 0ms" : "0ms, 60ms, 0ms";
+        p.style.left = L + "px"; p.style.right = R + "px";
+      }
+      p.style.top = b.offsetTop + "px"; p.style.bottom = host.clientHeight - b.offsetTop - b.offsetHeight + "px";   // hosts with padding
+      p.style.borderRadius = getComputedStyle(b).borderRadius;
+      p.style.opacity = "1"; last = L;
+      for (const x of host.querySelectorAll(":scope > .vpill-cur")) if (x !== b) x.classList.remove("vpill-cur");
+      if (!b.classList.contains("vpill-cur")) b.classList.add("vpill-cur");   // its fill and edge go to the pill (add() always records a mutation)
+    };
+    new MutationObserver(() => place(true)).observe(host, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    new ResizeObserver(() => place(false)).observe(host);
+    place(false);
+  };
+})();
+// VAJB hold.js 1.0 - irreversible action by holding the button ~1 s instead of a confirm dialog (RULES_UI.md UI33).
+// The button fills while held; release early = it empties and nothing happens. Mouse, touch, Enter and Space.
+// Use: vhold(button, () => doIt())   (optional third argument: ms, default 1000)
+// Fill colour: --hold-fill on the button (default --danger; use #fff on a red button).
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.vhold{position:relative;overflow:hidden;isolation:isolate;touch-action:none}
+.vhold::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hold-fill,var(--danger,#e5484d));opacity:.2;
+transform:scaleX(0);transform-origin:left;transition:transform var(--t,220ms) var(--ease-out,ease-out)}
+.vhold.holding::before{transform:scaleX(1);transition:transform var(--hold,1000ms) linear}`;
+  document.head.appendChild(st);
+
+  window.vhold = function (el, done, ms = 1000) {
+    el.classList.add("vhold"); el.style.setProperty("--hold", ms + "ms");
+    let t = 0;
+    const stop = () => { clearTimeout(t); t = 0; el.classList.remove("holding"); };
+    const start = () => {
+      if (t || el.disabled) return;
+      el.classList.add("holding");
+      t = setTimeout(() => { stop(); done(); }, ms);
+    };
+    el.addEventListener("pointerdown", (e) => { if (e.button) return; el.setPointerCapture?.(e.pointerId); start(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, stop);
+    el.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } });
+    el.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") stop(); });
+    el.addEventListener("blur", stop);
+    return el;
+  };
 })();
 </script>
 <script>
@@ -3163,6 +3244,7 @@ async function postaviModul(m, cuvaj){
   setTimeout(()=>{ osveziLinije(); prikaziZum(); }, 40);
 }
 $$('#vrste button').forEach(b=> b.onclick=()=> postaviModul(b.dataset.modul, true));
+vpill($('#vrste'), '.aktivan');   // UI33: istaknut deo app klizi
 document.addEventListener('keydown', e=>{   // UI27: Ctrl+A ne obeležava interfejs, samo tekst u polju
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)
      && !document.activeElement.isContentEditable && !(plCv && plIz() && plIz().isEditing)) e.preventDefault();
@@ -3705,14 +3787,12 @@ $('#dnevnik-dana').onchange=ucitajDnevnik;
 $('#dnevnik-greske').onchange=ucitajDnevnik;
 $('#dnevnik-trazi').oninput=()=>{ clearTimeout(tDnevnik); tDnevnik=setTimeout(ucitajDnevnik,250); };
 
-$('#dnevnik-obrisi').onclick=async ()=>{
+vhold($('#dnevnik-obrisi'), async ()=>{   // UI33: nepovratno → držanje ~1 s umesto potvrde
   const d=$('#dnevnik-starost').value;
-  if(!await potvrdi('Obrisati zapise starije od '+d+' dana?',
-                    'Dnevnik','Obriši')) return;
   const r=await (await fetch('/api/dnevnik?stariji_od='+d,{method:'DELETE'})).json();
   await ucitajDnevnik();
   if(!r.obrisano) poruka('Nema zapisa starijih od '+d+' dana.','Dnevnik');
-};
+});
 
 /* ============================================ podešavanja */
 const dij=$('#dij-podesavanja');

@@ -34,7 +34,7 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `dnevnik.py` | tanak sloj nad `applog.py` (kopija iz `moduli/`) |
 | `version.py` | kopija iz `moduli/`; `APP_NAME` i `VERSION` se podižu pri slanju na git |
 | `stl_mere.py` | merenje prozora rama iz STL fajla |
-| `sastavi.py` | sastavlja `static/index.html` iz delova |
+| `sastavi.py` | sastavlja `static/index.html` iz delova (i VAJB moduli `pill.js`, `hold.js`, kopije iz `vajb-osnova/moduli/static`) |
 | `prozor.py` | P3/P4: sopstveni prozor (`appwindow.py`, VAJB modul, WebView2, localStorage u `podaci/webview`; server tada ide u svoju nit, prozor na glavnu), Edge `--app` (profil `podaci/edge`) ako WebView2 nije dostupan ili uz `--edge`; ikonica pored sata (pystray), X i Ugasi gase app |
 | `localguard.py` | F9 (VAJB 1.0): `before_request` u `server.py` odbija tuđ Host i izmene sa tuđe stranice |
 | `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9 (svoj `podaci/tmp/tests`) |
