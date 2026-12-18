@@ -67,7 +67,7 @@ async function ucitajEditor(mod){
     const r=await (await fetch(PL.api)).json();
     PL.dok=r.dok; PL.fontovi=r.fontovi;
     if(r.formati){ PL.formati=r.formati; PL.papiri=r.papiri; }
-    if(mod==='solja') PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija};
+    if(mod==='solja') PL.sol={stampac:r.stampac, drajver:r.drajver, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija, tabak:r.tabak};
   }catch(e){ PL.prelaz=false; poruka('Editor nije učitan: '+e, mod==='solja'?'Šolja':'Prelom'); return; }
   if(zeton!==PL.zeton) return;                     // u međuvremenu je izabran drugi deo
   if(!plCv) plNapraviPlatno();

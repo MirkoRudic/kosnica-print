@@ -12,7 +12,7 @@ function plStranaSolje(t){
 
 /* ---------- kartica Tabak: 1-3 iste šolje na A4, po šablonu ---------- */
 function plTabakSolje(t){
-  const s=PL.dok.sol, src=plSlicica({format:'jpeg', quality:.8, multiplier:Math.min(1, 420/(plW()*PL.zum))});
+  const s=(PL.sol&&PL.sol.tabak)||PL.dok.sol, src=plSlicica({format:'jpeg', quality:.8, multiplier:Math.min(1, 420/(plW()*PL.zum))});
   let el='';
   for(let i=0;i<s.kom;i++) el+='<image href="'+src+'" x="0" y="'+(i*100)+'" width="210" height="100" preserveAspectRatio="none"/>';
   if(s.linije) for(let i=1;i<=s.kom;i++) if(i*100<297) el+='<line x1="0" x2="210" y1="'+(i*100)+'" y2="'+(i*100)+'" stroke="#999" stroke-width=".5"/>';
@@ -22,12 +22,18 @@ function plTabakSolje(t){
     +[1,2,3].slice(0,PL.sol?PL.sol.maks:3).map(n=>'<button data-kom="'+n+'" class="'+(s.kom===n?'aktivan':'')+'">'+n+'</button>').join('')+'</div>'
     +'<label class="cek"><input type="checkbox" data-sol="linije" '+(s.linije?'checked':'')+'> Marke za sečenje</label></section>';
 }
+async function plSolTabak(x){   // 1.41.0: važi za sve pripreme i za korpu, ne samo za otvorenu
+  const t=Object.assign({}, (PL.sol&&PL.sol.tabak)||PL.dok.sol, x);
+  if(PL.sol) PL.sol.tabak=t; Object.assign(PL.dok.sol, x); plPanel();
+  try{ const r=await JSONP('/api/solja/tabak', x); if(r.ok && PL.sol) PL.sol.tabak=r.tabak; }catch(e){}
+  plSnimi();
+}
 function plKlikSolje(b){
-  if(b.dataset.kom){ PL.dok.sol.kom=+b.dataset.kom; plSnimi(); plPanel(); return; }
+  if(b.dataset.kom){ plSolTabak({kom:+b.dataset.kom}); return; }
   return plKlikStrane(b);
 }
 function plPoljeSolje(i){
-  if(i.dataset.sol==='linije'){ PL.dok.sol.linije=i.checked; plSnimi(); plPanel(); }
+  if(i.dataset.sol==='linije'){ plSolTabak({linije:i.checked}); }
 }
 
 /* ---------- 3D šolja (three.js, lokalno /static/three.min.js); vrti se mišem ---------- */
@@ -242,7 +248,7 @@ function sSolja3d(){
 
 /* ---------- podešavanja: štampač za šolje ---------- */
 async function sPodesavanja(){
-  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, opis:r.drajver_opis, korekcija:r.korekcija_sive!==false, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija}; }catch(e){ return; } }
+  if(!PL.sol || PL.sol.kalibracija==null){ try{ const r=await (await fetch('/api/solja')).json(); PL.sol={stampac:r.stampac, drajver:r.drajver, opis:r.drajver_opis, korekcija:r.korekcija_sive!==false, solja:r.solja, maks:r.maks_kom, kalibracija:r.kalibracija, tabak:r.tabak}; }catch(e){ return; } }
   $('#so-kal-faktor').value=(PL.sol.kalibracija/100).toFixed(4)+'  ('+(+PL.sol.kalibracija).toFixed(2)+' %)';
   const st=STAMPAC && STAMPAC.ok ? STAMPAC.stampaci : [];
   puniSelect($('#so-izbor-stampaca'), st, PL.sol.stampac||'', 'ime', 'ime');

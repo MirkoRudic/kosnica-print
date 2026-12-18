@@ -2848,7 +2848,7 @@ def solja_stanje():
                     "drajver": bool(drj) and drj.get("stampac") == st,
                     "drajver_opis": _opis_drajvera(drj) if drj.get("stampac") == st else None,
                     "kalibracija": float(sp.get("kalibracija") or 100.0),
-                    "maks_kom": solja.MAKS_KOM, "korekcija_sive": bool(sp.get("korekcija_sive", True))})
+                    "maks_kom": solja.MAKS_KOM, "tabak": _solja_tabak(), "korekcija_sive": bool(sp.get("korekcija_sive", True))})
 
 
 @app.post("/api/solja")
@@ -2882,9 +2882,21 @@ def solja_slika(sid):
     return odg
 
 
+def _solja_tabak() -> dict | None:
+    """1.41.0: broj šolja po tabaku i marke su podešavanje Šolje (kartica Tabak), ne pojedine pripreme —
+    inače korpa štampa po 1 jer stavke nose staro `sol` (Mirko, 18.12.2026: 14 šolja, a 3 na tabak)."""
+    g = _solja_podesavanja(profili.ucitaj()).get("tabak")
+    if not isinstance(g, dict):
+        return None
+    return {"kom": int(max(1, min(solja.MAKS_KOM, int(g.get("kom") or 1)))), "linije": bool(g.get("linije", True))}
+
+
 def _solja_stranice(t: dict):
-    """A4 tabaci posla; broj šolja po tabaku i linije uzima iz tekuće šolje (kartica Tabak)."""
+    """A4 tabaci posla; broj šolja po tabaku i linije iz kartice Tabak (zajedničko za sve pripreme Šolje)."""
     tek = _solja_dizajn()
+    g = _solja_tabak()
+    if g:
+        tek["sol"] = g
     stavke, popuni = _posao(t, "solja")
     if not stavke:
         return tek, [], popuni
@@ -2969,6 +2981,20 @@ def solja_izaberi_stampac():
         sp.pop("drajver", None)            # podešavanja su vezana za štampač
     profili.sacuvaj(d)
     return solja_stanje()
+
+
+@app.post("/api/solja/tabak")
+def solja_tabak():
+    t = request.get_json(force=True, silent=True) or {}
+    with profili.BRAVA:
+        d = profili.ucitaj()
+        g = _solja_podesavanja(d).setdefault("tabak", {"kom": 1, "linije": True})
+        if "kom" in t:
+            g["kom"] = int(max(1, min(solja.MAKS_KOM, int(t.get("kom") or 1))))
+        if "linije" in t:
+            g["linije"] = bool(t["linije"])
+        profili.sacuvaj(d)
+    return jsonify({"ok": True, "tabak": _solja_tabak()})
 
 
 @app.post("/api/solja/drajver")

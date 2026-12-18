@@ -1,9 +1,10 @@
 # Košnica Print — stanje (07.12.2026)
 
-Verzija **1.40.4** (grana `ui33-37`, nije spojena). Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **1.41.0** (grana `ui33-37`, nije spojena). Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md`. Ramovi (3D model) ne pripadaju ovde — `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 18.12 (1.41.0): Šolja — komada na tabaku i marke važe za ceo deo, i za korpu (14 šolja po 3 = 5 tabaka).
 - 17.12 (1.40.4): RULES_UI UI33–UI37 — pill.js (delovi app u zaglavlju), hold.js (brisanje dnevnika), sloj `--uzdignuto` za dijaloge, menije i poruke u sve tri teme, krive `ease-out`, bez pokreta uz smanjeno kretanje. Moduli se ulepljuju kroz `sastavi.py`. Testovi prolaze, proba u Chrome-u (Linux); Windows nije proveren.
 - 16.12 (1.40.3): klik van strane u editoru skida izbor.
 - 16.12 (1.40.2): korpa se pomera do dodate stavke; u radionici su 4 taba Šolje nosila isto ime („Šolja v1 - Branko“, sadržaj Dženi/Mersida/David) i Ctrl+S ih je prepisivao preko v1 (dnevnik 15:56–16:06). Kako su tabovi dobili isto ime nije nađeno (ponovljeni koraci iz dnevnika rade ispravno); zaštita: Ctrl+S pita kad ime deli drugi tab, duplikati pri startu gube ime.

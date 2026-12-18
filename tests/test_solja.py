@@ -148,3 +148,17 @@ class KorekcijaSiveTest(unittest.TestCase):
         self.assertGreater(o[1][2] - 217, 25)          # 15 %: oko +32
         self.assertEqual(o[2], (230, 30, 30))          # zasićena crvena ostaje
         self.assertEqual(o[3], (255, 255, 255))        # belo ostaje belo
+
+
+class SoljaTabakZajednickiTest(unittest.TestCase):
+    """1.41.0: broj šolja po tabaku važi i za korpu, bez obzira na `sol` u stavkama."""
+
+    def test_korpa_po_tri(self):
+        s = fresh(); c = s.app.test_client(); h = {**H, "X-Modul": "solja"}
+        dok = c.get("/api/solja", headers=h).json["dok"]
+        c.post("/api/korpa", json={"stavke": [{"id": "a%d" % i, "kom": 1, "naziv": "x", "dok": dok} for i in range(14)]}, headers=h)
+        self.assertEqual(c.post("/api/solja/plan", json={"izvor": "korpa"}, headers=h).json["tabaka"], 14)
+        c.post("/api/solja/tabak", json={"kom": 3}, headers=h)
+        r = c.post("/api/solja/plan", json={"izvor": "korpa"}, headers=h).json
+        self.assertEqual((r["tabaka"], r["po_tabaku"]), (5, 3))
+        self.assertEqual(c.get("/api/solja", headers=h).json["tabak"]["kom"], 3)
