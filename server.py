@@ -53,6 +53,33 @@ os.makedirs(IZLAZ, exist_ok=True)
 app = Flask(__name__, static_folder=None)
 
 
+def _tekst_greske(e: BaseException, zamena: str) -> str:
+    """L4: naša poruka (ValueError / RuntimeError iz koda app) ide korisniku, tuđ izuzetak samo u dnevnik."""
+    tb = e.__traceback__
+    while tb and tb.tb_next:
+        tb = tb.tb_next
+    gde = tb.tb_frame.f_code.co_filename if tb else ""
+    if type(e) in (ValueError, RuntimeError) and os.path.dirname(os.path.abspath(gde)) == OVDE:
+        return str(e)
+    return zamena
+
+
+def _greska(radnja: str, e: BaseException, zamena: str, kontekst: str = "", kod: int = 500):
+    """L4: pun traceback u dnevnik (sa rutom), korisniku kratka poruka."""
+    dnevnik.greska(radnja, e, ("%s %s %s" % (request.method, request.path, kontekst)).strip())
+    poruka = _tekst_greske(e, zamena)
+    return jsonify({"ok": False, "poruka": poruka, "greska": poruka}), kod
+
+
+@app.errorhandler(Exception)
+def _neuhvacena(e):
+    """L5: greška koju ruta nije uhvatila ide u dnevnik (pythonw nema stderr), ne kao HTML 500."""
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    return _greska("ruta", e, "Nešto nije uspelo. Detalji su u dnevniku.")
+
+
 RED_FAJL = os.path.join(OVDE, "podaci", "red.json")
 
 
@@ -142,12 +169,15 @@ def ucitaj_red() -> None:
 def _posle(odg):
     if request.method in ("POST", "DELETE") and request.path.startswith("/api/"):
         _sacuvaj_red()
+    # tuđa stranica u okviru: klik u njemu je same-origin, pa ga localguard ne vidi
+    odg.headers["X-Frame-Options"] = "DENY"
+    odg.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
     return odg
 
 
 @app.before_request
 def _samo_svoj_prozor():
-    """F9 (localguard 1.0): tuđ Host (DNS rebinding) i izmene sa tuđe stranice (CSRF) se odbijaju."""
+    """F9 (localguard 1.2): tuđ Host (DNS rebinding) i svaki zahtev sa tuđe stranice (CSRF, i GET) se odbijaju."""
     r = localguard.check(request.host, request.method, request.headers.get("Origin"),
                          request.headers.get("Sec-Fetch-Site"))
     if r:
@@ -194,6 +224,15 @@ def _stanje():
     return d, profili.ram_iz(d)
 
 
+def _ne_staje(d: dict, i: int | None = None, lenjir: bool | None = None) -> str | None:
+    """Jedna provera za sve što menja ram, tabak ili kalibraciju: poruka ako na list ne staje nijedan magnet."""
+    r, t = profili.ram_iz(d, i), d["tabak"]
+    if tabak.raspored(r, t, profili.faktor(d), lenjir)["po_tabaku"] >= 1:
+        return None
+    return ("Ram „%s“ sa napustom ne staje na list %.0f × %.0f mm uz marginu %g mm. "
+            "Smanji marginu ili izaberi manji ram." % (r.naziv, t["sirina"], t["visina"], t["ivica"]))
+
+
 # ----------------------------------------------------------------- interfejs
 
 @app.get("/")
@@ -219,6 +258,7 @@ def podaci():
                 "preklop": [r.preklop_s, r.preklop_v], "odnos": r.odnos},
         "preseti": [{"kljuc": k, "ime": v[0]} for k, v in PRESETI.items()],
         "raspored": tabak.raspored(r, d["tabak"], profili.faktor(d)),
+        "ne_staje": _ne_staje(d),
         "slike": [{"id": i, "ime": SLIKE[i]["ime"], "pod": SLIKE[i]["pod"],
                    "priprema": SLIKE[i].get("priprema"), "bez_pozadine": bool(SLIKE[i].get("original"))}
                   for i in _red()],
@@ -237,9 +277,11 @@ def sacuvaj_podatke():
         if not isinstance(d["ramovi"], list) or not d["ramovi"]:
             raise TypeError("ramovi")
         profili.ram_iz(d), profili.stampac_iz(d), profili.faktor(d)
-        tabak.raspored(profili.ram_iz(d), d["tabak"], profili.faktor(d))
+        nema = _ne_staje(d)
     except (KeyError, TypeError, ValueError, IndexError, AttributeError) as e:
-        return jsonify({"ok": False, "poruka": "Podešavanja nisu ispravna (%s)." % e}), 400
+        return jsonify({"ok": False, "poruka": "Podešavanja nisu ispravna."}), 400
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     return jsonify({"ok": True})
 
@@ -266,6 +308,9 @@ def kalibracija():
         return jsonify({"ok": False, "poruka": "Ukupna ispravka bi bila %.1f %%. Odštampaj novi kontrolni list "
                         "i izmeri njega." % f}), 400
     profili.stampac_iz(d)["kalibracija"] = f
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("kalibracija", "izmereno %.1f mm" % izm, faktor=round(f, 3))
     return jsonify({"ok": True, "faktor": f})
@@ -356,7 +401,8 @@ def uvoz():
                 os.remove(put)
             except OSError:
                 pass
-            odbijene.append({"ime": ime, "razlog": str(e)})
+            dnevnik.greska("uvoz", e, ime)
+            odbijene.append({"ime": ime, "razlog": _tekst_greske(e, "fajl nije slika ili je oštećen")})
             continue
         dodate.append(_upisi(ime, put))
         dnevnik.upisi("uvoz", ime, piksela="%dx%d" % im.size)
@@ -552,8 +598,7 @@ def probni_stampaj():
         izv = stampa_win.odstampaj_listove([strana], stampac=ime, medij=1, ulaz=ulaz,
                                            probno=bool(t.get("probno")), naziv="Košnica Print - probni otisak")
     except Exception as e:
-        dnevnik.greska("stampa", e, "probni otisak, %s na %s" % (modul, ime))
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "probni otisak, %s na %s" % (modul, ime))
     izv["ok"] = True
     dnevnik.upisi("stampa", "probni otisak: %s, %d kom, %s" % (modul, len(stavke), ime),
                   sekundi_ukupno=round(time.time() - t0, 1), sekundi_slanje=izv.get("sekundi_slanje"))
@@ -640,7 +685,7 @@ def slika_pozadina(sid):
                 pass
             prvi = not os.listdir(MODELI) if os.path.isdir(MODELI) else True
             return jsonify({"ok": False, "poruka": ("Model za uklanjanje pozadine nije preuzet — proveri internet "
-                            "(prvi put se skida oko 170 MB)." if prvi else "Pozadina nije uklonjena: " + str(e))})
+                            "(prvi put se skida oko 170 MB)." if prvi else "Pozadina nije uklonjena. Detalji su u dnevniku.")})
         s["original"], s["putanja"] = s["putanja"], cilj
         dnevnik.upisi("pozadina", "uklonjena " + s["ime"])
     elif not ukloni and s.get("original"):
@@ -694,6 +739,10 @@ def pdf():
 
     d, r = _stanje()
     f = profili.faktor(d)
+    lenjir = bool(telo.get("lenjir", d["tabak"].get("lenjir", True)))
+    nema = _ne_staje(d, lenjir=lenjir)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema, "greska": nema}), 400
     slike = []
     for sid in redosled:
         if sid not in SLIKE:
@@ -704,8 +753,7 @@ def pdf():
 
     ime = "magneti_%s.pdf" % time.strftime("%Y%m%d_%H%M%S")
     put = os.path.join(IZLAZ, ime)
-    info = tabak.slozi_pdf(slike, r, d["tabak"], put, faktor=f,
-                           lenjir=bool(telo.get("lenjir", d["tabak"].get("lenjir", True))))
+    info = tabak.slozi_pdf(slike, r, d["tabak"], put, faktor=f, lenjir=lenjir)
     info["ime"] = ime
     return jsonify(info)
 
@@ -747,7 +795,8 @@ def _izbor_fajla(naslov: str, pocetak: str, ime: str) -> tuple[str | None, str |
             k.destroy()
             rezultat["put"] = p or None
         except Exception as e:
-            rezultat["greska"] = str(e)
+            dnevnik.greska("dijalog", e, naslov)
+            rezultat["greska"] = "Prozor za izbor nije otvoren. Detalji su u dnevniku."
 
     n = threading.Thread(target=dijalog)
     n.start()
@@ -856,7 +905,7 @@ def stampaci():
                         "ulazi": stampa_win.izvori_papira(ime),
                         "medij": medij, "ulaz": ulaz, "drajveri": _drajveri_za(ime)})
     except Exception as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampac", e, "Štampač nije pročitan. Detalji su u dnevniku.", ime)
 
 
 def _kljuc_drajvera(ime: str, medij) -> str:
@@ -908,8 +957,7 @@ def stampac_drajver():
         staro = _zapamceno_drajver(ime, medij) or stampa_win.pocetno(ime, medij)
         z = stampa_win.zapamti_podesavanja(ime, staro)
     except Exception as e:
-        dnevnik.greska("stampac", e, "drajver " + ime)
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampac", e, "Podešavanja drajvera nisu zapamćena. Detalji su u dnevniku.", "drajver " + ime)
     if z is None:
         return jsonify({"ok": False, "otkazano": True})
     uz = (z.get("polja") or {}).get("MediaType")
@@ -960,7 +1008,7 @@ def kontrolni_stampa():
         izv["ok"] = True
         return jsonify(izv)
     except Exception as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "kontrolni list na " + ime)
 
 
 def _otisci(ids, kopija, ram):
@@ -984,7 +1032,7 @@ def pre_stampe():
     f = profili.faktor(d)
     rasp = tabak.raspored(r, d["tabak"], f, bool(t.get("lenjir", d["tabak"].get("lenjir", True))))
     ukupno = len(ids) * kopija
-    po = max(1, rasp["po_tabaku"])
+    po = rasp["po_tabaku"]                          # 0 kad ništa ne staje
     try:
         import stampa_win
         s = profili.stampac_iz(d)
@@ -997,8 +1045,8 @@ def pre_stampe():
     except Exception:
         ime, papir, dostupna = "—", "—", False
     return jsonify({"ok": True, "slika": len(ids), "kopija": kopija,
-                    "otisaka": ukupno, "po_tabaku": po,
-                    "tabaka": max(1, math.ceil(ukupno / po)),
+                    "otisaka": ukupno if po else 0, "po_tabaku": po,
+                    "tabaka": max(1, math.ceil(ukupno / po)) if po else 0,
                     "stampac": ime, "papir": papir, "stampa_moguca": dostupna})
 
 
@@ -1019,6 +1067,9 @@ def stampaj():
     kopija = max(1, int(t.get("kopija", 1)))
     lenjir = bool(t.get("lenjir", d["tabak"].get("lenjir", True)))
     f = profili.faktor(d)
+    nema = _ne_staje(d, lenjir=lenjir)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     ime, medij, ulaz = _cilj(d)
     if _je_solja_stampac(d, ime):
         return jsonify({"ok": False, "poruka": "%s je štampač za šolje (sublimaciona boja). Izaberi drugi štampač." % ime}), 400
@@ -1031,8 +1082,7 @@ def stampaj():
                                           lenjir=lenjir, probno=bool(t.get("probno")),
                                           medij=medij, ulaz=ulaz)
     except Exception as e:
-        dnevnik.greska("stampa", e, "%d slika na %s" % (len(ids), ime))
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "%d slika na %s" % (len(ids), ime))
     izv["ok"] = True
     dnevnik.upisi("stampa", "ramić: %d otisaka na %d tabaka, %s" %
                   (len(slike), izv.get("tabaka", 1), ime),
@@ -1100,7 +1150,7 @@ def popuna_slika(kljuc):
             jezgro = smesti(mala, px(r.prozor_s), px(r.prozor_v), p)
             puna = napust(jezgro, r, p.dpi, kljuc, boja)
         except Exception as e:
-            return jsonify({"greska": str(e)}), 500
+            return _greska("prsten", e, "Slika nije napravljena. Detalji su u dnevniku.")
         w, h = puna.size
         rub = h * (r.napust + r.preklop_v) / r.puna_v        # napust + preklop, u px
         visina = max(8, int(rub * 2.4))
@@ -1166,17 +1216,15 @@ def sacuvaj_ram():
         return jsonify({"ok": False,
                         "poruka": "Rez mora biti veći od prozora, inače nema preklopa."}), 400
 
-    r_nov = profili.Ram(naziv=nov["naziv"], prozor_s=nov["prozor_s"], prozor_v=nov["prozor_v"],
-                        rez_s=nov["rez_s"], rez_v=nov["rez_v"], napust=nov["napust"], ostro=nov["ostro"])
-    if tabak.raspored(r_nov, d["tabak"], profili.faktor(d))["po_tabaku"] < 1:
-        return jsonify({"ok": False, "poruka": "Ram sa napustom ne staje na list (%.0f×%.0f mm)."
-                        % (d["tabak"]["sirina"], d["tabak"]["visina"])}), 400
     i = int(t.get("indeks", -1))
     if 0 <= i < len(d["ramovi"]):
         d["ramovi"][i] = nov
     else:
         d["ramovi"].append(nov)
         i = len(d["ramovi"]) - 1
+    nema = _ne_staje(d, i)                          # i kad se menja ram koji nije izabran
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     if t.get("izaberi", True):
         d["izabrani_ram"] = i
     profili.sacuvaj(d)
@@ -1194,6 +1242,9 @@ def izaberi_ram(i):
     if not (0 <= i < len(d["ramovi"])):
         return jsonify({"ok": False, "poruka": "Nema tog rama."}), 404
     d["izabrani_ram"] = i
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("ram", "izabran " + d["ramovi"][i].get("naziv", "?"))
     return jsonify({"ok": True, "izabrani_ram": i})
@@ -1208,7 +1259,12 @@ def obrisi_ram(i):
     if not (0 <= i < len(d["ramovi"])):
         return jsonify({"ok": False, "poruka": "Nema tog rama."}), 404
     obrisan = d["ramovi"].pop(i)
+    if i < d["izabrani_ram"]:                       # izabrani ram ostaje izabran i kad se spisak pomeri
+        d["izabrani_ram"] -= 1
     d["izabrani_ram"] = min(d["izabrani_ram"], len(d["ramovi"]) - 1)
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": "Posle brisanja bi bio izabran drugi ram. " + nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("ram", "obrisan " + obrisan.get("naziv", "?"))
     return jsonify({"ok": True, "ramovi": d["ramovi"], "izabrani_ram": d["izabrani_ram"]})
@@ -1235,7 +1291,7 @@ def iz_stl():
                              "Unesi mere ručno.")
         return jsonify(izv)
     except Exception as e:
-        return jsonify({"ok": False, "poruka": "Ne mogu da pročitam STL: %s" % e}), 400
+        return _greska("stl", e, "Ne mogu da pročitam STL.", kod=400)
     finally:
         try:
             os.remove(put)
@@ -1257,9 +1313,12 @@ def podesi_app():
             continue
         if k in t:
             a[k] = t[k]
-    for k in ("ivica", "razmak", "lenjir", "lenjir_duzina", "marke"):
-        if k in t:
-            d["tabak"][k] = t[k]
+    nov = dict(d["tabak"], **{k: t[k] for k in ("ivica", "razmak", "lenjir", "lenjir_duzina", "marke") if k in t})
+    if nov != d["tabak"]:                           # tema i fascikle se čuvaju i kad u starom profilu ništa ne staje
+        nema = _ne_staje(dict(d, tabak=nov))
+        if nema:
+            return jsonify({"ok": False, "poruka": nema}), 400
+        d["tabak"] = nov
     profili.sacuvaj(d)
     dnevnik.upisi("podesavanja", "", **{k: v for k, v in t.items() if not k.startswith("biblioteka")})
     return jsonify({"ok": True, "app": a, "tabak": d["tabak"]})
@@ -1346,7 +1405,8 @@ def _izbor_fascikle(naslov: str, pocetak: str | None) -> tuple[str | None, str |
             k.destroy()
             rezultat["put"] = p or None
         except Exception as e:
-            rezultat["greska"] = str(e)
+            dnevnik.greska("dijalog", e, naslov)
+            rezultat["greska"] = "Prozor za izbor nije otvoren. Detalji su u dnevniku."
 
     n = threading.Thread(target=dijalog)
     n.start()
@@ -1988,7 +2048,7 @@ def pregledaj():
                               "bajtova": os.path.getsize(p),
                               "omiljena": None if u_om else _otisak(p) in om_slike})   # None = već u Omiljenom
     except OSError as e:
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("biblioteka", e, "Folder nije pročitan. Detalji su u dnevniku.", rel)
     return jsonify({"ok": True, "koren": koren, "put": rel.replace("\\", "/"),
                     "gore": os.path.dirname(rel.rstrip("/")).replace("\\", "/") if rel else None,
                     "fascikle": fascikle, "slike": slike})
@@ -2032,8 +2092,7 @@ def otvori_iz_biblioteke():
     oznaka, ime = None, None
     if os.path.isfile(zapis):
         try:
-            with open(zapis, "r", encoding="utf-8") as f:
-                z = json.load(f)
+            z = biblioteka.procitaj_json(zapis)          # pokvaren → rezerva (F8)
             pod = z.get("podesavanja")
             oznaka = os.path.basename(fas)
             if not os.path.basename(pun).lower().startswith("izvor."):
@@ -2075,7 +2134,7 @@ def biblioteka_patern():
         put = brendovi.poplocaj(pun, w, h, RADNA)
     except Exception as e:
         dnevnik.greska("biblioteka", e, "patern " + pun)
-        return jsonify({"ok": False, "poruka": "Patern nije napravljen: " + str(e)}), 500
+        return jsonify({"ok": False, "poruka": "Patern nije napravljen. Detalji su u dnevniku."}), 500
     nova = _upisi(os.path.splitext(os.path.basename(pun))[0], put)
     _sacuvaj_red()
     return jsonify({"ok": True, "slika": nova})
@@ -2154,8 +2213,7 @@ def biblioteka_sacuvaj():
                                 "ostro": r.ostro},
                                pregled=im, prepisi=t.get("prepisi") or None)
     except Exception as e:
-        dnevnik.greska("priprema", e, naziv)
-        return jsonify({"ok": False, "poruka": "Ne mogu da snimim: %s" % e}), 500
+        return _greska("priprema", e, "Priprema nije sačuvana. Detalji su u dnevniku.", naziv)
     s["priprema"] = z["fascikla"]
     dnevnik.upisi("priprema", "sačuvana " + z["fascikla"])
     return jsonify({"ok": True, "zapis": z})
@@ -2218,6 +2276,9 @@ def tabak_maks():
                         "ivica": ivica, "razmak": razmak})
     d["tabak"]["ivica"] = ivica
     d["tabak"]["razmak"] = razmak
+    nema = _ne_staje(d)
+    if nema:
+        return jsonify({"ok": False, "poruka": nema}), 400
     profili.sacuvaj(d)
     dnevnik.upisi("tabak", "najgušći raspored", ivica=ivica, razmak=razmak,
                   po_tabaku=rasp["po_tabaku"])
@@ -2254,7 +2315,7 @@ def tabak_pregled():
     niz = []
     for sid in ids:
         niz.extend([sid] * kopija)
-    po_tabaku = max(1, k * red)
+    po_tabaku = k * red                              # 0 kad ništa ne staje: prazan list
     prvi = niz[:po_tabaku]
 
     kes = {}
@@ -2452,24 +2513,23 @@ def printer_sacuvaj():
             return jsonify({"ok": False, "poruka": "Neispravno ime pripreme."}), 400
         if not os.path.isfile(os.path.join(put, "list.json")):
             return jsonify({"ok": False, "poruka": "Nema te pripreme u biblioteci."}), 404
-        shutil.rmtree(os.path.join(put, "slike"), ignore_errors=True)
     else:
         put = os.path.join(koren, biblioteka._jedinstveno(koren, biblioteka._bezbedno(t.get("naziv") or "List")))
-    os.makedirs(os.path.join(put, "slike"))
-    slike, fajl = [], {}
+    slike, fajl, parovi = [], {}, []
     for x in [sid] + [m for m in mesta if m]:
         if x in fajl or x not in SLIKE:
             continue
         src = SLIKE[x]["putanja"]
         ime = x + os.path.splitext(src)[1].lower()
-        shutil.copy2(src, os.path.join(put, "slike", ime))
         fajl[x] = "slike/" + ime
+        parovi.append((src, fajl[x]))
         slike.append({"fajl": fajl[x], "ime": SLIKE[x]["ime"],
                       "pod": {k: SLIKE[x]["pod"].get(k) for k in BOJA_POLJA}})
     zapis = {"printer": {k: v for k, v in pp.items() if k not in ("mesta", "medij")},
              "tekuca": fajl[sid], "mesta": [fajl.get(m) for m in mesta], "slike": slike}
-    with open(os.path.join(put, "list.json"), "w", encoding="utf-8") as f:
-        json.dump(zapis, f, ensure_ascii=False, indent=1)
+    biblioteka.slike_u_pripremu(put, parovi)       # F8: slike, pa zapis, pa tek onda brisanje starih slika
+    biblioteka.upisi_json(os.path.join(put, "list.json"), zapis, indent=1)
+    biblioteka.ocisti_slike(put, "list.json")
     try:
         _, listovi = _printer_listovi([sid], sid)
         im = _printer_slika_lista(pp, listovi, 1.5)
@@ -2490,13 +2550,12 @@ def printer_otvori():
     t = request.get_json(force=True, silent=True) or {}
     try:
         put = _unutar(_koren("printer"), t.get("put", ""))
-        with open(os.path.join(put, "list.json"), "r", encoding="utf-8") as f:
-            z = json.load(f)
+        z = biblioteka.procitaj_json(os.path.join(put, "list.json"))
     except (ValueError, OSError):
         return jsonify({"ok": False, "poruka": "List nije pronađen."}), 404
     novi = {}
     for x in z.get("slike") or []:
-        src = os.path.join(put, x.get("fajl", ""))
+        src = biblioteka.u_pripremi(put, x.get("fajl"))
         if not os.path.isfile(src):
             continue
         pod = {k: v for k, v in (x.get("pod") or {}).items() if v is not None}
@@ -2611,8 +2670,7 @@ def printer_stampaj():
                                            bez_ivica=printer.bez_ivica(pp),
                                            probno=bool(t.get("probno")), linije=linije)
     except Exception as e:
-        dnevnik.greska("stampa", e, "printer, %d listova na %s" % (len(listovi) * kopija, ime))
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "printer, %d listova na %s" % (len(listovi) * kopija, ime))
     izv["ok"] = True
     dnevnik.upisi("stampa", "printer: %d listova, %s" % (izv.get("listova", 0), ime),
                   sekundi_ukupno=round(time.time() - t_start, 1), sekundi_slanje=izv.get("sekundi_slanje"),
@@ -3014,8 +3072,7 @@ def solja_drajver():
     try:
         z = stampa_win.zapamti_podesavanja(ime, staro)
     except Exception as e:
-        dnevnik.greska("solja", e, "drajver " + ime)
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("solja", e, "Podešavanja drajvera nisu zapamćena. Detalji su u dnevniku.", "drajver " + ime)
     if z is None:
         return jsonify({"ok": False, "otkazano": True})
     with profili.BRAVA:
@@ -3056,8 +3113,7 @@ def solja_stampaj():
                 b = solja.pdf_tabaka([st], _obojena, tek["sol"]["linije"])
                 izv = stampa_win.odstampaj_list_solja(ime, drj, _za_solju(prelom.iscrtaj(b, 300)[0], f, d), 1)
     except Exception as e:
-        dnevnik.greska("stampa", e, "šolja na " + ime)
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "šolja na " + ime)
     izv["listova"] = kopija
     dnevnik.upisi("stampa", "šolja: %d listova, %s" % (kopija, ime),
                   sekundi_ukupno=round(time.time() - t0, 1), kopije_drajver=izv.get("kopije_drajver"))
@@ -3092,8 +3148,7 @@ def solja_kontrolni():
         b = solja.pdf_tabaka([[prazna] * solja.MAKS_KOM], _obojena, True)
         stampa_win.odstampaj_list_solja(ime, drj, _za_solju(prelom.iscrtaj(b, 300)[0], f, d), 1)
     except Exception as e:
-        dnevnik.greska("stampa", e, "kontrolni list šolje")
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "kontrolni list šolje")
     dnevnik.upisi("stampa", "kontrolni list šolje, " + ime)
     return jsonify({"ok": True})
 
@@ -3135,25 +3190,23 @@ def _sacuvaj_dok(dok: dict, koren: str, naziv: str, ime_json: str, pregled_fn, p
             return jsonify({"ok": False, "poruka": "Neispravno ime pripreme."}), 400
         if not os.path.isfile(os.path.join(put, ime_json)):
             return jsonify({"ok": False, "poruka": "Nema te pripreme u biblioteci."}), 404
-        shutil.rmtree(os.path.join(put, "slike"), ignore_errors=True)
     else:
         put = os.path.join(koren, biblioteka._jedinstveno(koren, naziv))
-    os.makedirs(os.path.join(put, "slike"))
+    parovi = {}
     objekti = [o for s in dok["strane"].values() for o in s["scena"]["objekti"]] + list(dok.get("stari") or [])
     for o in objekti:
         if o.get("t") == "slika" and o.get("sid") in SLIKE:
             src = SLIKE[o["sid"]]["putanja"]
             ime = o["sid"] + os.path.splitext(src)[1].lower()
-            dest = os.path.join(put, "slike", ime)
-            if not os.path.exists(dest):
-                shutil.copy2(src, dest)
+            parovi["slike/" + ime] = src
             o["fajl"] = "slike/" + ime
             o["ime"] = SLIKE[o["sid"]]["ime"]
             o["boja"] = {k: SLIKE[o["sid"]]["pod"].get(k) for k in
                          ("crna", "bela", "zasicenje", "jasnoca", "preset", "jacina_preseta")}
     dok["ime"] = os.path.basename(put)
-    with open(os.path.join(put, ime_json), "w", encoding="utf-8") as f:
-        json.dump(dok, f, ensure_ascii=False)
+    biblioteka.slike_u_pripremu(put, [(src, rel) for rel, src in parovi.items()])   # F8: isto kao list Printera
+    biblioteka.upisi_json(os.path.join(put, ime_json), dok)
+    biblioteka.ocisti_slike(put, ime_json)
     try:
         pregled_fn().save(os.path.join(put, "pregled.jpg"), "JPEG", quality=85)
     except Exception as e:
@@ -3197,8 +3250,7 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
     """Sačuvan dokument: slike idu u Nedavno tekućeg dela app i dobijaju nov sid."""
     try:
         put = _unutar(koren, rel)
-        with open(os.path.join(put, ime_json), "r", encoding="utf-8") as f:
-            dok = sredi_fn(json.load(f))
+        dok = sredi_fn(biblioteka.procitaj_json(os.path.join(put, ime_json)))
     except (ValueError, OSError):
         return None
     novi = {}
@@ -3207,7 +3259,7 @@ def _otvori_dok(koren: str, rel: str, ime_json: str, sredi_fn):
             if o.get("t") != "slika" or not o.get("fajl"):
                 continue
             if o["fajl"] not in novi:
-                src = os.path.join(put, o["fajl"])
+                src = biblioteka.u_pripremi(put, o["fajl"])
                 if not os.path.isfile(src):
                     continue
                 isti = _ista_u_redu(o.get("ime") or os.path.basename(src), src, o.get("boja") or NEUTRALNO)
@@ -3408,8 +3460,7 @@ def prelom_okretanje():
         r = stampa_win.odstampaj_listove([[(sl, m)]], stampac=ime, medij=1, ulaz=ulaz, kopija=1,
                                          naziv="Košnica Print - okretanje")
     except Exception as e:
-        dnevnik.greska("stampa", e, "probni list okretanja")
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "probni list okretanja")
     return jsonify({"ok": True, **r})
 
 
@@ -3476,8 +3527,7 @@ def prelom_stampaj():
                 izv["upozorenja"] += r.get("upozorenja") or []
                 izv["listova"] += r.get("listova", 0)
     except Exception as e:
-        dnevnik.greska("stampa", e, "prelom %s na %s" % (strana, ime))
-        return jsonify({"ok": False, "poruka": str(e)}), 500
+        return _greska("stampa", e, "Štampa nije uspela. Detalji su u dnevniku.", "prelom %s na %s" % (strana, ime))
     izv["ok"] = True
     # napust i marke uvek idu u rub štampača; to nije greška pa se ne javlja (1.32.3)
     izv["upozorenja"] = [u for u in izv.get("upozorenja") or [] if not u.startswith("deo slike pada u rub")]
@@ -3513,6 +3563,82 @@ def vec_radi(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _health(url: str) -> dict | None:
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "/health", timeout=2) as o:
+            z = json.loads(o.read())
+        return z if z.get("app") == version.APP_NAME else None
+    except Exception:
+        return None  # nema servera ili nije ova app: pozivalac odlučuje šta dalje
+
+
+def prikazi_postojeci(url: str) -> bool:
+    """P3: drugi start (Windows mu je dao prvi plan) prenosi to pravo na pokrenutu app, pa tek onda /api/prikazi."""
+    import urllib.request
+    pid = (_health(url) or {}).get("pid")
+    if pid:
+        prozor.appwindow.allow_foreground(pid)
+    try:
+        z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
+                                   method="POST")
+        return b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")
+    except Exception:
+        return False  # ne odgovara: prozor otvara pozivalac
+
+
+def port_slobodan(port: int) -> bool:
+    """V2: stari server prestane da odgovara pre nego što pusti port, zato bind, a ne connect."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if sys.platform != "win32":     # TIME_WAIT ne smeta; na Windows-u SO_REUSEADDR bi prošao i na zauzetom portu
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def _cekaj_port(port: int, sekundi: float) -> bool:
+    kraj = time.time() + sekundi
+    while not port_slobodan(port):
+        if time.time() >= kraj:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def ugasi_stari(port: int, cekaj: float = 15.0) -> bool:
+    """V2: /api/ugasi, pa čekanje porta; ako ga stari server ove app i dalje drži, gasi se njegov pid (iz /health).
+    False = port je zauzet i novi server se ne diže."""
+    import urllib.request
+    url = "http://127.0.0.1:%d" % port
+    pid = (_health(url) or {}).get("pid")
+    try:
+        z = urllib.request.Request(url + "/api/ugasi", data=b'{"ostavi_prozor": true}',
+                                   headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(z, timeout=3).read()
+    except Exception as e:
+        dnevnik.upisi("restart", "stari server ne odgovara na /api/ugasi", razlog=type(e).__name__)
+    if _cekaj_port(port, cekaj):
+        return True
+    if pid and int(pid) != os.getpid():
+        dnevnik.upisi("restart", "stari server nije pustio port, gasim ga", pid=pid)
+        try:
+            if sys.platform == "win32":
+                import subprocess
+                subprocess.run(["taskkill", "/F", "/PID", str(int(pid))], capture_output=True, creationflags=0x08000000)
+            else:
+                import signal
+                os.kill(int(pid), signal.SIGTERM)
+        except OSError as e:
+            dnevnik.greska("restart", e, "stari server (pid %s) nije ugašen" % pid)
+        if _cekaj_port(port, 5.0):
+            return True
+    dnevnik.applog.get("restart").error("port %d je i dalje zauzet, novi server se ne pokreće", port)
+    return False
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8733))
     url = "http://127.0.0.1:%d" % port
@@ -3521,28 +3647,12 @@ if __name__ == "__main__":
 
     if "--restart" in sys.argv:
         # posle azuriranja: stari server se gasi (prozor ostaje i sam se ucita), pa se dize novi
-        import urllib.request
-        try:
-            z = urllib.request.Request(url + "/api/ugasi", data=b'{"ostavi_prozor": true}',
-                                       headers={"Content-Type": "application/json"}, method="POST")
-            urllib.request.urlopen(z, timeout=3).read()
-        except Exception:
-            pass
-        for _ in range(60):
-            if not vec_radi(port):
-                break
-            time.sleep(0.5)
+        if not ugasi_stari(port):
+            sys.exit(1)
         sys.argv.append("--bez-pregledaca")
     # Dvoklik dok vec radi: ne rusi se na "port zauzet", samo otvori prozor.
     elif vec_radi(port):
-        import urllib.request
-        try:
-            z = urllib.request.Request(url + "/api/prikazi", data=b"{}", headers={"Content-Type": "application/json"},
-                                       method="POST")
-            prikazan = b'"ok":true' in urllib.request.urlopen(z, timeout=3).read().replace(b" ", b"")
-        except Exception:
-            prikazan = False
-        if not prikazan:
+        if not prikazi_postojeci(url):
             prozor.otvori(url)
         sys.exit(0)
 

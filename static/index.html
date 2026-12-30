@@ -212,9 +212,13 @@ aside,main{min-height:0;min-width:0;display:flex;flex-direction:column}
 html{overflow-x:hidden}
 /* UI1: uzak prozor (telefon, pola ekrana) - kolone jedna ispod druge, editor ostaje vidljiv, bez bočnog skrola */
 @media (max-width:860px){
+  html,body{height:auto}
+  html{overflow-y:scroll;scrollbar-gutter:stable}
+  body{overflow:visible}
   .ljuska{height:auto;min-height:100dvh}
   .app{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
   main.sredina{order:-1;min-height:62dvh}
+  .desno-prelom{grid-column:1;grid-row:auto}
   aside.levo{min-height:300px}
 }
 
@@ -967,10 +971,10 @@ dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
           <div class="alati-alati">
             <div class="seg" id="pl-strane"><button data-s="lice" class="aktivan">Lice</button><button data-s="ledja">Poleđina</button></div>
             <span class="razmak"></span>
-            <button class="mini" data-alat="tekst" data-savet="Tekst (T)" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
-            <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik (R)" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
-            <button class="mini" data-alat="krug" data-savet="Krug (O)" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
-            <button class="mini" data-alat="linija" data-savet="Linija (L)" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
+            <button class="mini" data-alat="tekst" data-savet="Tekst" aria-label="Tekst"><svg class="ik"><use href="#i-tekst"/></svg></button>
+            <button class="mini" data-alat="pravougaonik" data-savet="Pravougaonik" aria-label="Pravougaonik"><svg class="ik"><use href="#i-kvadrat"/></svg></button>
+            <button class="mini" data-alat="krug" data-savet="Krug" aria-label="Krug"><svg class="ik"><use href="#i-krug"/></svg></button>
+            <button class="mini" data-alat="linija" data-savet="Linija" aria-label="Linija"><svg class="ik"><use href="#i-linija"/></svg></button>
             <span class="razmak"></span>
             <button class="mini" id="pl-krop" data-savet="Iseci sliku (C) · Enter primeni, Esc odustani" aria-label="Iseci sliku" disabled><svg class="ik"><use href="#i-krop"/></svg></button>
           </div>
@@ -2030,8 +2034,13 @@ async function povuci(){
   puniSelect($('#t-ram'), PODACI.podesavanja.ramovi.map((r,i)=>({i, ime:r.naziv+' · '+r.prozor_s.toFixed(1)+' × '+r.prozor_v.toFixed(1)})),
              PODACI.podesavanja.izabrani_ram, 'i', 'ime');
 }
+async function izaberiRam(i){         // ram koji ne staje na list server odbija; povuci() posle vraća stari izbor
+  const r=await (await fetch('/api/izaberi_ram/'+i,{method:'POST'})).json();
+  if(!r.ok) poruka(r.poruka||'Ram nije izabran.');
+  return r.ok;
+}
 $('#t-ram').onchange=async ()=>{     // ram se bira tu gde se radi; mere i nov ram su u Podešavanja → Ramovi
-  await fetch('/api/izaberi_ram/'+$('#t-ram').value,{method:'POST'});
+  await izaberiRam($('#t-ram').value);
   await povuci(); IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziPresete();
 };
 
@@ -3189,24 +3198,26 @@ function osveziTabak(){
       +'&kopija='+z.kopija+'&ids='+z.ids.join(',')+'&t='+Date.now();
   }, 60);
 }
-$('#lenjir').onchange = async ()=>{
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({lenjir:$('#lenjir').checked})});
-  $('#p-lenjir').checked=$('#lenjir').checked; await povuci();
-};
-async function upisiTabak(){
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({ivica:Math.max(3,+$('#t-ivica').value||10),
-                         razmak:Math.max(5,+$('#t-razmak').value||12)})});
+async function upisiApp(telo){       // odbijena izmena: poruka, a povuci() vraća polja na sačuvano
+  const r=await (await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(telo)})).json();
   await povuci();
+  if(!r.ok) poruka(r.poruka||'Podešavanje nije sačuvano.');
+  return r.ok;
+}
+$('#lenjir').onchange = async ()=>{
+  await upisiApp({lenjir:$('#lenjir').checked}); $('#p-lenjir').checked=$('#lenjir').checked;
+};
+function upisiTabak(){
+  return upisiApp({ivica:Math.max(3,+$('#t-ivica').value||10), razmak:Math.max(5,+$('#t-razmak').value||12)});
 }
 $('#t-ivica').onchange=upisiTabak;
-$('#t-marke').onchange=async ()=>{ await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({marke:$('#t-marke').checked})}); await povuci(); osveziTabak(); };
+$('#t-marke').onchange=async ()=>{ await upisiApp({marke:$('#t-marke').checked}); osveziTabak(); };
 $('#t-razmak').onchange=upisiTabak;
 $('#dugme-maks').onclick = async ()=>{
   const r=await (await fetch('/api/tabak_maks',{method:'POST'})).json();
-  if(r.ok) await povuci();
+  await povuci();
+  if(!r.ok) poruka(r.poruka||'Raspored nije promenjen.');
 };
 
 /* ============================================ Printer: slike na A4 bez rama (SPEC §5) */
@@ -3605,8 +3616,9 @@ async function osveziSazetak(){
   $('#s-oddo').hidden = p.izvor!=='deo';
   if(!ok) poruke.push('Štampa nije dostupna na ovoj mašini — sačuvaj kao PDF.');
   if(MODUL==='ramic'){
-    const z=idsPosla(p); komada=z.ids.length*z.kopija;
-    listova=Math.ceil(komada/Math.max(1,PODACI.raspored.po_tabaku));
+    const z=idsPosla(p), po=PODACI.raspored.po_tabaku;
+    komada=po ? z.ids.length*z.kopija : 0; listova=po ? Math.ceil(komada/po) : 0;
+    if(PODACI.ne_staje) poruke.push(PODACI.ne_staje);
     if(z.ids[0]) src='/api/tabak_pregled?lenjir='+($('#lenjir').checked?1:0)   // ceo prvi tabak, kao u kartici Tabak (1.37.5)
       +'&kopija='+z.kopija+'&ids='+z.ids.join(',')+'&t='+Date.now();
   } else if(MODUL==='printer'){
@@ -3857,8 +3869,8 @@ function crtajListuRamova(){
       +'<b>'+ucini(r.naziv)+'</b><span class="mono">'
       +r.prozor_s.toFixed(1)+'×'+r.prozor_v.toFixed(1)+'</span>';
     b.onclick=async ()=>{
-      RAM_INDEKS=i;
-      await fetch('/api/izaberi_ram/'+i,{method:'POST'});
+      RAM_INDEKS=i;                               // i odbijen ram ostaje u obrascu, da može da se izmeni
+      await izaberiRam(i);
       await povuci();
       crtajListuRamova(); napuniPoljaRama();
       IZVOR_ZA=null; ucitajIzvor(); osveziPrsten(); osveziPresete();
@@ -3964,8 +3976,7 @@ $('#kal-upisi').onclick = async ()=>{
   await povuci(); napuniPodesavanja();
 };
 async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugmeta (kao ram i kalibracija)
-  await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
+  const ok=await upisiApp({
       tema:document.documentElement.dataset.tema,
       biblioteka:$('#p-biblioteka').value.trim()||null,
       biblioteka_printer:$('#p-biblioteka-printer').value.trim()||null,
@@ -3976,8 +3987,9 @@ async function sacuvajApp(){      // podešavanja app se čuvaju odmah, bez dugm
       ledja_180:$('#p-ledja-180').checked,
       svi_papiri:$('#p-svi-papiri').checked,
       obrezi_rub:$('#p-obrezi-rub').checked,
-      lenjir:$('#p-lenjir').checked})});
-  await povuci(); await crtajDrvo(); povuciStampac();
+      lenjir:$('#p-lenjir').checked});
+  if(!ok) napuniPodesavanja();
+  await crtajDrvo(); povuciStampac();
 };
 ['#p-svi-papiri','#p-obrezi-rub','#p-lenjir','#p-biblioteka','#p-biblioteka-printer','#p-biblioteka-prelom','#p-biblioteka-solja','#p-brendovi','#p-omiljeno','#p-ledja-180']
   .forEach(x=> $(x).addEventListener('change', sacuvajApp));

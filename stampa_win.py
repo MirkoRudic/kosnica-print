@@ -422,7 +422,7 @@ def zapamti_podesavanja(ime: str, sacuvano: dict | None = None) -> dict | None:
             raise RuntimeError("Epsonov prozor nije uspeo (kod %s)" % r.returncode)
         z = json.loads(tekst)
         if isinstance(z, dict) and z.get("greska"):
-            raise RuntimeError(z["greska"])
+            raise OSError(z["greska"])
         return z or None
     finally:
         try:

@@ -36,8 +36,8 @@ dnevnik. Ništa se ne deli između te dve aplikacije.
 | `stl_mere.py` | merenje prozora rama iz STL fajla |
 | `sastavi.py` | sastavlja `static/index.html` iz delova (i VAJB moduli `pill.js`, `hold.js`, kopije iz `vajb-osnova/moduli/static`) |
 | `prozor.py` | P3/P4: sopstveni prozor (`appwindow.py`, VAJB modul, WebView2, localStorage u `podaci/webview`; server tada ide u svoju nit, prozor na glavnu), Edge `--app` (profil `podaci/edge`) ako WebView2 nije dostupan ili uz `--edge`; ikonica pored sata (pystray), X i Ugasi gase app |
-| `localguard.py` | F9 (VAJB 1.0): `before_request` u `server.py` odbija tuđ Host i izmene sa tuđe stranice |
-| `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9 (svoj `podaci/tmp/tests`) |
+| `localguard.py` | F9 (VAJB 1.2): `before_request` u `server.py` odbija tuđ Host i svaki zahtev sa tuđe stranice, i GET; `_posle` zabranjuje uramljivanje (X-Frame-Options, CSP) |
+| `tests/` | `python -m unittest discover tests` — mere, kalibracija, profili, putanje, red slika, F9, prekinuto čuvanje, ram koji ne staje; UI testovi (`test_uzak`, `test_ram_staje`, `test_tabak_ivica`) traže Playwright, bez njega se preskaču (svoj `podaci/tmp/tests`; dva pokretanja u istom folderu odjednom smetaju jedno drugom) |
 | `requirements.txt` | paketi (do 1.3.0 se zvao `zahtevi.txt`; preimenovan da `update.py` pokrene pip kad se promeni) |
 | `Install Kosnica Print.vbs`, `install.pyw` | prva instalacija git kopije (P14, modul `moduli/install/`); `pokreni.bat` ostaje samo za gledanje grešaka |
 | `PripremaMagneta.vbs` | pokretanje bez konzole; prečicu „Košnica Print“ na Desktopu pravi/osvežava pri svakom pokretanju |
@@ -247,3 +247,7 @@ Folder na računaru je git klon MirkoRudic/kosnica-print (od 24.11.2026). `updat
 
 - Sadržaj dela **Magnet**.
 - Šolja: prava mera šolje (Mirko meri), provera štampe i zapamćenog preseta na L8050.
+- 1.41.1: pripreme se čuvaju kroz `biblioteka.upisi_json` (`.cuva` + fsync + `os.replace`, prethodna verzija `.rezerva`) i čitaju kroz `procitaj_json`. Prelom, Šolja i list Printera: `slike_u_pripremu` → `upisi_json` → `ocisti_slike` (briše samo ono što ne pominju ni zapis ni rezerva). Taj redosled ne menjati. Putanja iz zapisa ide kroz `u_pripremi`.
+- 1.41.1: `_ne_staje(d)` je jedina provera da li magnet staje na list; svaka nova ruta koja menja ram, tabak ili kalibraciju zove nju pre `profili.sacuvaj`.
+- 1.41.1: ruta ne vraća `str(e)` za nepoznat izuzetak nego `_greska(...)`. Korisnik vidi tekst samo ako je `ValueError` ili `RuntimeError` podignut u kodu app.
+- `_unutar` ne zabranjuje simboličke linkove koji vode van biblioteke (QA 08.12, B-04 nije prenet): biblioteka namerno pregleda ceo disk (`@aps:`), a zabrana bi prekinula postojeće linkove.
