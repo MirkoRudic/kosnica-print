@@ -65,8 +65,8 @@ class RestartTest(unittest.TestCase):
         import time
         import server
         t = time.time()
-        self.assertTrue(server.ugasi_stari(PORT, cekaj=5.0))
-        self.assertLess(time.time() - t, 4)
+        self.assertTrue(server.ugasi_stari(PORT, cekaj=15.0))
+        self.assertLess(time.time() - t, 10)      # na Windows-u odbijena veza traje oko 2 s, a ima ih dve
 
 
 if __name__ == "__main__":

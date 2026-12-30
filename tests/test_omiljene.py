@@ -87,11 +87,11 @@ class PreimenujTest(unittest.TestCase):
     def test_rename_only_in_finali_keeps_extension_and_name_in_json(self):
         s = fresh(); c = s.app.test_client()
         kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Klijent", "Šolja 1"))
-        open(os.path.join(kor, "Klijent", "Šolja 1", "solja.json"), "w").write('{"ime": "Šolja 1"}')
+        open(os.path.join(kor, "Klijent", "Šolja 1", "solja.json"), "w", encoding="utf-8").write('{"ime": "Šolja 1"}')
         open(os.path.join(kor, "Klijent", "foto.jpg"), "wb").write(b"x")
         d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
         self.assertTrue(c.post("/api/biblioteka/preimenuj", json={"put": "Klijent/Šolja 1", "ime": "Ana šolja"}, headers=H).json["ok"])
-        self.assertEqual(json.load(open(os.path.join(kor, "Klijent", "Ana šolja", "solja.json")))["ime"], "Ana šolja")
+        self.assertEqual(json.load(open(os.path.join(kor, "Klijent", "Ana šolja", "solja.json"), encoding="utf-8"))["ime"], "Ana šolja")
         self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "Klijent/foto.jpg", "ime": "venčanje"}, headers=H).json["ime"], "venčanje.jpg")
         self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "@desktop", "ime": "x"}, headers=H).status_code, 400)
         self.assertEqual(c.post("/api/biblioteka/preimenuj", json={"put": "", "ime": "x"}, headers=H).status_code, 400)
@@ -104,7 +104,7 @@ class RacunarTest(unittest.TestCase):
     def test_abs_paths_drives_and_projects(self):
         s = fresh(); c = s.app.test_client()
         kor = str(D / "finali"); os.makedirs(os.path.join(kor, "Mladen i Ana")); os.makedirs(os.path.join(kor, "Stara priprema"))
-        open(os.path.join(kor, "Stara priprema", "solja.json"), "w").write("{}")
+        open(os.path.join(kor, "Stara priprema", "solja.json"), "w", encoding="utf-8").write("{}")
         d = s.profili.ucitaj(); s.profili.app_iz(d)["biblioteka"] = kor; s.profili.sacuvaj(d)
         drugde = str(D / "Google Drive" / "Deca Crteži"); os.makedirs(drugde)
         self.assertTrue(c.get("/api/biblioteka/diskovi", headers=H).json["diskovi"])

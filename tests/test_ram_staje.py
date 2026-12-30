@@ -154,7 +154,9 @@ class RamStajeUiTest(unittest.TestCase):
         with sync_playwright() as p:
             b, pg = self.strana(p)
             try:
+                pg.click("#vrste button[data-modul=ramic]")
                 pg.click("#dugme-podesavanja")
+                pg.click("#pod-moduli button[data-modul=ramic]")
                 pg.evaluate("()=>vsn.show(document.querySelector('#dij-podesavanja .dij-telo'),'Ramovi')")
                 pg.locator(".ram-red").nth(0).click()
                 pg.wait_for_selector("#dij-poruka[open]", timeout=3000)
