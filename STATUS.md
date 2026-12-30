@@ -3,7 +3,7 @@
 Starije verzije i detalji: `STATUS_HISTORY.md`. Ne čita se na početku, samo se pretraži kad treba. Novi unos ide u „Poslednje“; kad ih je više od pet, najstariji se seli na vrh istorije.
 
 ## Gde smo
-- 1.41.0 je u `main`; 1.41.1 je na grani `popravke-qa` i čeka Mirkovo odobrenje. Računar u radionici: `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, ažuriranje iz Podešavanja → Verzija.
+- 1.41.1 je u `main`. Računar u radionici: `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-print`, port 8733, ažuriranje iz Podešavanja → Verzija.
 - Delovi app: Printer, Šolja, Magnet, Ramić i Prelom. Ramovi (3D model) ne pripadaju ovde nego u `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Poslednje
